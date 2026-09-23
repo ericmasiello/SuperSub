@@ -424,14 +424,6 @@ final class SettingsViewUITests: XCTestCase {
             alert.buttons["Cancel"].tap()
             XCTAssertTrue(waitForNonExistence(of: alert), "Alert should dismiss on cancel")
         }
-
-        XCTContext.runActivity(named: "Reset All Player Times can be cancelled") { _ in
-            app.buttons["Reset All Player Times"].tap()
-            let alert = app.alerts["Reset All Player Times"]
-            XCTAssertTrue(alert.waitForExistence(timeout: 2), "Confirmation alert should appear")
-            alert.buttons["Cancel"].tap()
-            XCTAssertTrue(waitForNonExistence(of: alert), "Alert should dismiss on cancel")
-        }
     }
 
     // MARK: - Integration Tests

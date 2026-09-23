@@ -53,9 +53,6 @@ struct CloudKitSchemaTests {
     @Test func fullSchemaInitializesUnderCloudKitConfiguration() throws {
         let schema = Schema([
             Player.self,
-            AppConfiguration.self,
-            Session.self,
-            OrderManager.self,
             Team.self,
             RosterMembership.self,
             Game.self,

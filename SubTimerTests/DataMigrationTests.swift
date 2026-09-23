@@ -43,8 +43,8 @@ struct DataMigrationTests {
         // declare — defeating the point of seeding a genuine pre-#57 store.
         context.insert(SchemaV1.Player(name: "Alice"))
         context.insert(SchemaV1.Player(name: "Bob"))
-        context.insert(AppConfiguration(preferredPlayTimeSeconds: 240, activePlayersCount: 6))
-        context.insert(Session(
+        context.insert(SchemaV1.AppConfiguration(preferredPlayTimeSeconds: 240, activePlayersCount: 6))
+        context.insert(SchemaV1.Session(
             startDate: Date(timeIntervalSince1970: 1_000),
             endDate: Date(timeIntervalSince1970: 1_900),
             duration: 900,
@@ -57,7 +57,7 @@ struct DataMigrationTests {
     }
 
     private func openMigratedStore(at url: URL) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV3.self)
         let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         return try ModelContainer(
             for: schema,
@@ -121,7 +121,7 @@ struct DataMigrationTests {
         let context = ModelContext(try openMigratedStore(at: url))
         let team = try #require(try context.fetch(FetchDescriptor<Team>()).first)
 
-        #expect(team.preferredPlayTimeSeconds == AppConfiguration.defaultPreferredPlayTimeSeconds)
-        #expect(team.activePlayersCount == AppConfiguration.defaultActivePlayersCount)
+        #expect(team.preferredPlayTimeSeconds == Team.defaultPreferredPlayTimeSeconds)
+        #expect(team.activePlayersCount == Team.defaultActivePlayersCount)
     }
 }

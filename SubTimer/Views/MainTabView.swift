@@ -26,5 +26,5 @@ struct MainTabView: View {
 
 #Preview {
     MainTabView()
-        .modelContainer(for: [Player.self, AppConfiguration.self, Session.self], inMemory: true)
+        .modelContainer(for: [Player.self, Team.self, RosterMembership.self, Game.self, Stint.self], inMemory: true)
 }

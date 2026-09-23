@@ -4,80 +4,44 @@
 //
 //  Created by SubTimer on 2/13/26.
 //
-//  PHASE 2.4 FINAL - CONSOLIDATED SETTINGSVIEW
-//
-//  ARCHITECTURE OVERVIEW:
-//  This view is the main settings screen with a clean separation of concerns:
-//  • UI Presentation (lines 1-150): SwiftUI view hierarchy
-//  • Business Logic Extension (lines 151-205): All action handlers
-//
-//  10 EXTRACTED COMPONENTS:
-//
-//  Player Management Components (4):
-//    • SettingsPlayerRowView - Individual player row with edit button
-//    • PlayerListSectionView - Player list with add/delete/move
-//    • AddPlayerSheetView - Sheet for adding new players
-//    • EditPlayerSheetView - Sheet for editing player details
-//
-//  Configuration Components (3):
-//    • ActivePlayersStepperView - Active player count stepper
-//    • PreferredTimePickerView - Preferred play time picker
-//    • ConfigurationSectionView - Complete configuration section
-//
-//  Session Management Components (3):
-//    • SessionRowView - Individual session row display
-//    • SessionHistoryView - Session history list with empty state
-//    • SessionManagementSectionView - Session management section
-//
-//  RESPONSIBILITIES:
-//  • Render settings UI using composition of smaller components
-//  • Manage sheet presentation state (@State variables)
-//  • Coordinate player CRUD operations (extension methods)
-//  • Handle configuration updates
-//  • Manage session history and clearing
-//
-//  METRICS:
-//  • Original: 425 lines
-//  • Final: 205 lines
-//  • Reduction: 220 lines (52% smaller)
-//  • Components created: 10
-//  • Preview states: 43
-//
 
 import SwiftData
 import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Player.sortOrder) private var players: [Player]
-    @Query private var configurations: [AppConfiguration]
-    @Query(sort: \Session.startDate, order: .reverse) private var sessions: [Session]
-    @Query private var orderManagers: [OrderManager]
+    @Query private var teams: [Team]
+    @Query private var games: [Game]
 
     @State private var showingAddPlayer = false
     @State private var newPlayerName = ""
     @State private var editingPlayer: Player?
     @State private var showingClearSessionAlert = false
-    @State private var showingResetTimesAlert = false
 
-    private var configuration: AppConfiguration {
-        if let config = configurations.first {
-            return config
+    var team: Team {
+        if let firstTeam = teams.first {
+            return firstTeam
         } else {
-            let newConfig = AppConfiguration()
-            modelContext.insert(newConfig)
-            return newConfig
+            let newTeam = Team(name: "My Team", sport: "Soccer")
+            modelContext.insert(newTeam)
+            return newTeam
         }
     }
 
-    private var benchManager: OrderManager {
-        if let manager = orderManagers.first(where: { $0.role == .bench }) {
-            return manager
-        } else {
-            let newManager = OrderManager(role: .bench)
-            modelContext.insert(newManager)
-            return newManager
-        }
+    var currentGame: Game? {
+        games.first(where: { $0.team?.id == team.id && $0.endDate == nil })
+    }
+
+    var teamManager: TeamManager {
+        TeamManager(context: modelContext)
+    }
+
+    var gameManager: GameManager {
+        GameManager(context: modelContext)
+    }
+
+    var roster: [Player] {
+        teamManager.rosterPlayers(for: team)
     }
 
     var body: some View {
@@ -102,14 +66,6 @@ struct SettingsView: View {
             } message: {
                 Text("This will reset all player times and end the current session. This cannot be undone.")
             }
-            .alert("Reset All Player Times", isPresented: $showingResetTimesAlert) {
-                Button("Cancel", role: .cancel) {}
-                Button("Reset", role: .destructive) {
-                    resetAllPlayerTimes()
-                }
-            } message: {
-                Text("This will reset all player times to zero. This cannot be undone.")
-            }
         }
     }
 
@@ -117,10 +73,24 @@ struct SettingsView: View {
 
     private var playerManagementSection: some View {
         PlayerListSectionView(
-            players: players,
+            players: roster,
+            statusResolver: { player in
+                if let currentGame {
+                    let bucket = gameManager.status(playerId: player.id, in: currentGame)
+                    switch bucket {
+                    case .active:
+                        return "Currently Playing"
+                    case .benched:
+                        return "On Bench"
+                    case .temporarilyOut:
+                        return "Temporarily Out"
+                    }
+                } else {
+                    return "On Bench"
+                }
+            },
             onEdit: { player in editingPlayer = player },
             onDelete: deletePlayers,
-            onMove: movePlayers,
             onAdd: { showingAddPlayer = true }
         )
     }
@@ -129,16 +99,22 @@ struct SettingsView: View {
 
     private var configurationSection: some View {
         ConfigurationSectionView(
-            activePlayersCount: configuration.activePlayersCount,
-            maxPlayers: players.count,
-            preferredTimeSeconds: configuration.preferredPlayTimeSeconds,
+            activePlayersCount: team.activePlayersCount,
+            maxPlayers: roster.count,
+            preferredTimeSeconds: team.preferredPlayTimeSeconds,
             onActivePlayersChange: { newValue in
-                configuration.activePlayersCount = newValue
-                configuration.lastModifiedDate = Date()
+                teamManager.updateDefaults(
+                    team: team,
+                    preferredPlayTimeSeconds: team.preferredPlayTimeSeconds,
+                    activePlayersCount: newValue
+                )
             },
             onPreferredTimeChange: { newValue in
-                configuration.preferredPlayTimeSeconds = newValue
-                configuration.lastModifiedDate = Date()
+                teamManager.updateDefaults(
+                    team: team,
+                    preferredPlayTimeSeconds: newValue,
+                    activePlayersCount: team.activePlayersCount
+                )
             }
         )
     }
@@ -158,12 +134,6 @@ struct SettingsView: View {
             } label: {
                 Label("Clear Current Session", systemImage: "trash")
             }
-
-            Button(role: .destructive) {
-                showingResetTimesAlert = true
-            } label: {
-                Label("Reset All Player Times", systemImage: "gobackward")
-            }
         } header: {
             Text("Session Management")
         }
@@ -171,10 +141,39 @@ struct SettingsView: View {
 
     // MARK: - Session History View
 
+    // Excludes the currently-open Game (no `endDate` yet): unlike the old
+    // `Session`-backed history (which had no such filter and would have
+    // listed an in-progress session too), a Game now has to exist just to
+    // hold rotation state before any timer session starts, so without this
+    // filter every fresh install would show a "completed" history entry that
+    // was never actually a finished occasion.
     private var sessionHistoryView: some View {
-        SessionHistoryView(
-            sessions: sessions,
-            onDelete: deleteSessions
+        let historyData = games
+            .filter { $0.team?.id == team.id && $0.endDate != nil }
+            .sorted(by: { $0.startDate > $1.startDate })
+            .map { game in
+                let duration = game.duration
+                let hours = Int(duration) / 3600
+                let minutes = (Int(duration) % 3600) / 60
+                let seconds = Int(duration) % 60
+                let formattedDuration = hours > 0 ?
+                    String(format: "%d:%02d:%02d", hours, minutes, seconds) :
+                    String(format: "%d:%02d", minutes, seconds)
+
+                let playerCount = game.activeOrder.count + game.benchOrder.count + game.temporarilyOut.count
+
+                return SessionHistoryRowData(
+                    id: game.id,
+                    startDate: game.startDate,
+                    formattedDuration: formattedDuration,
+                    substitutionCount: game.substitutionCount,
+                    playerNamesCount: playerCount
+                )
+            }
+
+        return SessionHistoryView(
+            sessions: historyData,
+            onDelete: deleteGames
         )
     }
 
@@ -194,11 +193,16 @@ struct SettingsView: View {
     // MARK: - Edit Player Sheet
 
     private func editPlayerSheet(player: Player) -> some View {
-        EditPlayerSheetView(
-            player: player,
-            onSave: { name, status in
+        let currentDur = currentGame.map { gameManager.currentPlayDuration(playerId: player.id, in: $0) } ?? 0
+        let totalDur = currentGame.map { gameManager.totalPlayTime(playerId: player.id, in: $0) } ?? 0
+
+        return EditPlayerSheetView(
+            playerName: player.name,
+            currentPlayDuration: currentDur,
+            totalPlayTime: totalDur,
+            createdDate: player.createdDate,
+            onSave: { name in
                 player.name = name
-                player.status = status
                 editingPlayer = nil
             },
             onCancel: {
@@ -208,75 +212,50 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - Business Logic Extension
-
-/// Extension containing all business logic and action handlers
-/// Separated for clarity while maintaining access to private properties
 extension SettingsView {
-    // MARK: - Player Actions
-
     func addPlayer() {
         let trimmedName = newPlayerName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return }
 
-        let newPlayer = Player(name: trimmedName, sortOrder: players.count)
+        let newPlayer = Player(name: trimmedName)
         modelContext.insert(newPlayer)
+
+        do {
+            try teamManager.addToRoster(player: newPlayer, team: team)
+        } catch {
+            assertionFailure("Failed to add player to roster: \(error)")
+        }
 
         showingAddPlayer = false
         newPlayerName = ""
     }
 
     func deletePlayers(at offsets: IndexSet) {
+        let currentRoster = roster
         for index in offsets {
-            modelContext.delete(players[index])
-        }
-
-        // Reorder remaining players
-        for (index, player) in players.enumerated() {
-            player.sortOrder = index
-        }
-    }
-
-    func movePlayers(from source: IndexSet, to destination: Int) {
-        var revisedPlayers = players.map { $0 }
-        revisedPlayers.move(fromOffsets: source, toOffset: destination)
-
-        for (index, player) in revisedPlayers.enumerated() {
-            player.sortOrder = index
+            let player = currentRoster[index]
+            do {
+                try teamManager.removeFromRoster(player: player, team: team)
+            } catch {
+                assertionFailure("Failed to remove player from roster: \(error)")
+            }
+            modelContext.delete(player)
         }
     }
-
-    // MARK: - Session Actions
 
     func clearCurrentSession() {
-        for player in players {
-            player.currentPlayDuration = 0
-            player.status = .benched
-        }
-
-        for session in sessions where session.isActive {
-            session.endDate = Date()
+        if let currentGame {
+            currentGame.endDate = Date()
         }
     }
 
-    func deleteSessions(at offsets: IndexSet) {
+    func deleteGames(at offsets: IndexSet) {
+        let sortedGames = games
+            .filter { $0.team?.id == team.id && $0.endDate != nil }
+            .sorted(by: { $0.startDate > $1.startDate })
+
         for index in offsets {
-            modelContext.delete(sessions[index])
+            modelContext.delete(sortedGames[index])
         }
     }
-
-    func resetAllPlayerTimes() {
-        for player in players {
-            player.activatedAtDate = Date()
-            player.currentPlayDuration = 0
-            player.totalPlayTime = 0
-        }
-
-        benchManager.clear()
-    }
-}
-
-#Preview {
-    SettingsView()
-        .modelContainer(for: [Player.self, AppConfiguration.self, Session.self], inMemory: true)
 }

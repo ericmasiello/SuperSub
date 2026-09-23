@@ -103,6 +103,29 @@ struct TeamManagerTests {
         #expect(membership.position == "Forward")
     }
 
+    @Test func rosterPlayersReturnsSortedAlphabetically() throws {
+        let context = try makeContext()
+        let playerA = Player(name: "Charlie")
+        let playerB = Player(name: "Alice")
+        let playerC = Player(name: "Bob")
+        let team = Team(name: "Warriors", sport: "Soccer")
+        context.insert(playerA)
+        context.insert(playerB)
+        context.insert(playerC)
+        context.insert(team)
+        let manager = TeamManager(context: context)
+        try manager.addToRoster(player: playerA, team: team)
+        try manager.addToRoster(player: playerB, team: team)
+        try manager.addToRoster(player: playerC, team: team)
+
+        let sorted = manager.rosterPlayers(for: team)
+
+        #expect(sorted.count == 3)
+        #expect(sorted[0].name == "Alice")
+        #expect(sorted[1].name == "Bob")
+        #expect(sorted[2].name == "Charlie")
+    }
+
     @Test func updateDefaultsChangesTeamPreferredPlayTimeAndActivePlayersCount() throws {
         let context = try makeContext()
         let team = Team(name: "Warriors", sport: "Soccer")

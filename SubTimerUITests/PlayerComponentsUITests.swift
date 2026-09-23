@@ -95,10 +95,10 @@ final class PlayerComponentsUITests: XCTestCase {
     /// scrolls into view. Swipes up until `element` exists or gives up.
     @discardableResult
     private func scrollUntilVisible(_ element: XCUIElement) -> Bool {
-        var remainingSwipes = 4
+        var remainingSwipes = 10
         while !element.exists, remainingSwipes > 0 {
             app.swipeUp()
-            remainingSwipes -= 1
+            remainingSwipes -= element.waitForExistence(timeout: 1) ? 0 : 1
         }
         return element.waitForExistence(timeout: 2)
     }

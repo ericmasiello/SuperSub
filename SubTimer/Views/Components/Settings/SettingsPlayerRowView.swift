@@ -11,7 +11,8 @@ import SwiftUI
 struct SettingsPlayerRowView: View {
     // MARK: - Properties
 
-    let player: Player
+    let playerName: String
+    let statusText: String
     let onEdit: () -> Void
 
     // MARK: - Body
@@ -19,9 +20,9 @@ struct SettingsPlayerRowView: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
-                Text(player.name)
+                Text(playerName)
                     .font(.body)
-                Text(statusText(for: player.status))
+                Text(statusText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -35,22 +36,9 @@ struct SettingsPlayerRowView: View {
                     .foregroundStyle(.appPurple)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Edit \(player.name)")
+            .accessibilityLabel("Edit \(playerName)")
         }
         .accessibilityIdentifier("settings.player.row")
-    }
-
-    // MARK: - Helper Methods
-
-    private func statusText(for status: PlayerStatus) -> String {
-        switch status {
-        case .active:
-            return "Currently Playing"
-        case .benched:
-            return "On Bench"
-        case .temporarilyOut:
-            return "Temporarily Out"
-        }
     }
 }
 
@@ -59,43 +47,9 @@ struct SettingsPlayerRowView: View {
 #Preview("Active Player") {
     List {
         SettingsPlayerRowView(
-            player: Player(name: "Alice", status: .active, sortOrder: 0),
+            playerName: "Alice",
+            statusText: "Currently Playing",
             onEdit: { print("Edit tapped") }
-        )
-    }
-}
-
-#Preview("Benched Player") {
-    List {
-        SettingsPlayerRowView(
-            player: Player(name: "Bob", status: .benched, sortOrder: 1),
-            onEdit: { print("Edit tapped") }
-        )
-    }
-}
-
-#Preview("Temporarily Out Player") {
-    List {
-        SettingsPlayerRowView(
-            player: Player(name: "Charlie", status: .temporarilyOut, sortOrder: 2),
-            onEdit: { print("Edit tapped") }
-        )
-    }
-}
-
-#Preview("Multiple Players") {
-    List {
-        SettingsPlayerRowView(
-            player: Player(name: "Alice", status: .active, sortOrder: 0),
-            onEdit: { print("Edit Alice") }
-        )
-        SettingsPlayerRowView(
-            player: Player(name: "Bob", status: .benched, sortOrder: 1),
-            onEdit: { print("Edit Bob") }
-        )
-        SettingsPlayerRowView(
-            player: Player(name: "Charlie", status: .temporarilyOut, sortOrder: 2),
-            onEdit: { print("Edit Charlie") }
         )
     }
 }

@@ -29,6 +29,14 @@ final class TeamManager {
         self.context = context
     }
 
+    /// Every `Player` on `team`'s roster, resolved via `RosterMembership` and
+    /// sorted alphabetically by name — a roster has no inherent order (see #55).
+    func rosterPlayers(for team: Team) -> [Player] {
+        (team.rosterMemberships ?? [])
+            .compactMap { $0.player }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     /// Creates a `RosterMembership` linking `player` to `team`, throwing
     /// `.duplicateRosterMembership` if one already exists for that pair.
     @discardableResult

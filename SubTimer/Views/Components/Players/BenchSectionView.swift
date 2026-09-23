@@ -121,9 +121,9 @@ struct BenchSectionView: View {
     let totals: [String: TimeInterval] = ["John Doe": 180, "Jane Smith": 240, "Mike Johnson": 120]
     BenchSectionView(
         players: [
-            Player(name: "John Doe", status: .benched),
-            Player(name: "Jane Smith", status: .benched),
-            Player(name: "Mike Johnson", status: .benched)
+            Player(name: "John Doe"),
+            Player(name: "Jane Smith"),
+            Player(name: "Mike Johnson")
         ],
         activePlayersCount: 4,
         maxActiveCount: 4,
@@ -152,8 +152,8 @@ struct BenchSectionView: View {
     let totals: [String: TimeInterval] = ["John Doe": 180, "Jane Smith": 240]
     BenchSectionView(
         players: [
-            Player(name: "John Doe", status: .benched),
-            Player(name: "Jane Smith", status: .benched)
+            Player(name: "John Doe"),
+            Player(name: "Jane Smith")
         ],
         activePlayersCount: 2,
         maxActiveCount: 4,
@@ -169,8 +169,8 @@ struct BenchSectionView: View {
     let totals: [String: TimeInterval] = ["John Doe": 180, "Jane Smith": 240]
     BenchSectionView(
         players: [
-            Player(name: "John Doe", status: .benched),
-            Player(name: "Jane Smith", status: .benched)
+            Player(name: "John Doe"),
+            Player(name: "Jane Smith")
         ],
         activePlayersCount: 4,
         maxActiveCount: 4,
@@ -185,7 +185,7 @@ struct BenchSectionView: View {
 #Preview("Single Bench Player") {
     BenchSectionView(
         players: [
-            Player(name: "Solo Benched", status: .benched)
+            Player(name: "Solo Benched")
         ],
         activePlayersCount: 3,
         maxActiveCount: 4,

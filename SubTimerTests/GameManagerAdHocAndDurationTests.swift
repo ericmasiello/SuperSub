@@ -139,10 +139,5 @@ struct GameManagerAdHocAndDurationTests {
 
         try manager.transition(playerId: player.id, to: .active, in: game)
         _ = try manager.automaticSubstitution(game: game)
-
-        #expect(player.currentPlayDuration == Player.defaultCurrentPlayDuration)
-        #expect(player.totalPlayTime == Player.defaultTotalPlayTime)
-        #expect(bench.currentPlayDuration == Player.defaultCurrentPlayDuration)
-        #expect(bench.totalPlayTime == Player.defaultTotalPlayTime)
     }
 }
