@@ -13,7 +13,12 @@ import Testing
 /// Exercises `SubTimerMigrationPlan` end-to-end: a fixture pre-#57 store is
 /// seeded under `SchemaV1` alone (no migration plan involved yet, matching
 /// what a real pre-#57 install would have on disk), then reopened through the
-/// full plan the way `SubTimerApp` does on every launch.
+/// full plan the way `SubTimerApp` does on every launch. Also covers
+/// `SubTimerApp.openModelContainer`'s recovery from stores the plan alone can't open.
+/// Serialized: these tests and the recovery ones below all open stores through
+/// the nested `SchemaV1`/`SchemaV2` model classes, which share entity names with
+/// the live models and crash SwiftData when two containers resolve them at once.
+@Suite(.serialized)
 struct DataMigrationTests {
     private func makeStoreURL() -> URL {
         FileManager.default.temporaryDirectory
@@ -123,5 +128,75 @@ struct DataMigrationTests {
 
         #expect(team.preferredPlayTimeSeconds == Team.defaultPreferredPlayTimeSeconds)
         #expect(team.activePlayersCount == Team.defaultActivePlayersCount)
+    }
+
+    // MARK: - SubTimerApp.openModelContainer recovery
+
+    /// Seeds a store the way #57 shipped it: all eight models in one flat,
+    /// unversioned `Schema([...])`, so no version identifier is stamped.
+    private func seedUnversionedFlatStore(at url: URL) throws {
+        let schema = Schema(SchemaV2.models)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let context = ModelContext(container)
+
+        context.insert(SchemaV2.Player(name: "Alice"))
+        context.insert(SchemaV2.Player(name: "Bob"))
+        context.insert(SchemaV2.AppConfiguration(preferredPlayTimeSeconds: 240, activePlayersCount: 6))
+        context.insert(SchemaV2.Session(
+            startDate: Date(timeIntervalSince1970: 1_000),
+            endDate: Date(timeIntervalSince1970: 1_900),
+            duration: 900,
+            substitutionCount: 3,
+            preferredPlayTimeSeconds: 240,
+            activePlayersCount: 6
+        ))
+
+        try context.save()
+    }
+
+    private func openViaApp(at url: URL) -> ModelContainer {
+        let schema = Schema(versionedSchema: SchemaV3.self)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        return SubTimerApp.openModelContainer(schema: schema, modelConfiguration: configuration)
+    }
+
+    @Test func unversionedFlatStoreIsMigratedWithoutDataLoss() throws {
+        let url = makeStoreURL()
+        defer { removeStore(at: url) }
+        try seedUnversionedFlatStore(at: url)
+
+        let context = ModelContext(openViaApp(at: url))
+
+        let players = try context.fetch(FetchDescriptor<Player>())
+        #expect(Set(players.map(\.name)) == ["Alice", "Bob"])
+
+        let team = try #require(try context.fetch(FetchDescriptor<Team>()).first)
+        #expect(try context.fetch(FetchDescriptor<Team>()).count == 1)
+        #expect(team.preferredPlayTimeSeconds == 240)
+        #expect(team.activePlayersCount == 6)
+
+        let memberships = try context.fetch(FetchDescriptor<RosterMembership>())
+        #expect(memberships.count == 2)
+        #expect(memberships.allSatisfy { $0.team?.id == team.id })
+
+        let game = try #require(try context.fetch(FetchDescriptor<Game>()).first)
+        #expect(try context.fetch(FetchDescriptor<Game>()).count == 1)
+        #expect(game.team?.id == team.id)
+        #expect(game.startDate == Date(timeIntervalSince1970: 1_000))
+        #expect(game.endDate == Date(timeIntervalSince1970: 1_900))
+        #expect(game.duration == 900)
+        #expect(game.substitutionCount == 3)
+    }
+
+    @Test func corruptStoreFallsBackToDeleteAndRecreate() throws {
+        let url = makeStoreURL()
+        defer { removeStore(at: url) }
+        try Data("not a sqlite database".utf8).write(to: url)
+
+        let context = ModelContext(openViaApp(at: url))
+
+        #expect(try context.fetch(FetchDescriptor<Player>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<Team>()).isEmpty)
     }
 }

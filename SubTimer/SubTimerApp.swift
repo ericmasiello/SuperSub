@@ -32,36 +32,52 @@ struct SubTimerApp: App {
             cloudKitDatabase: .none
         )
 
+        let container = openModelContainer(schema: schema, modelConfiguration: modelConfiguration)
+        if isUITesting {
+            setupTestData(in: container)
+        }
+        return container
+    }
+
+    /// Opens the store, escalating through progressively more destructive
+    /// recovery steps: repair of stores that predate `VersionedSchema` (see
+    /// `UnversionedStoreRepair`), then delete-and-recreate.
+    static func openModelContainer(schema: Schema, modelConfiguration: ModelConfiguration) -> ModelContainer {
+        let url = modelConfiguration.url
+        if UnversionedStoreRepair.isUnversionedFlatStore(at: url) {
+            UnversionedStoreRepair.migrateFlatStore(at: url)
+        }
+
         do {
-            let container = try ModelContainer(
+            return try ModelContainer(
                 for: schema,
                 migrationPlan: SubTimerMigrationPlan.self,
                 configurations: [modelConfiguration]
             )
-
-            // Add test data when in UI testing mode
-            if isUITesting {
-                setupTestData(in: container)
-            }
-
-            return container
         } catch {
             print("ModelContainer creation failed: \(error)")
-            return recoverModelContainer(
-                schema: schema,
-                modelConfiguration: modelConfiguration,
-                isUITesting: isUITesting
-            )
         }
+
+        if UnversionedStoreRepair.stampVersion(at: url) {
+            do {
+                return try ModelContainer(
+                    for: schema,
+                    migrationPlan: SubTimerMigrationPlan.self,
+                    configurations: [modelConfiguration]
+                )
+            } catch {
+                print("ModelContainer creation failed after version stamp: \(error)")
+            }
+        }
+
+        return recoverModelContainer(schema: schema, modelConfiguration: modelConfiguration)
     }
 
     /// Deletes the existing database files and retries container creation.
-    /// Called when the initial `ModelContainer` creation fails, most likely
-    /// due to a schema migration that SwiftData couldn't perform in place.
+    /// Last resort when the store can't be opened or repaired.
     private static func recoverModelContainer(
         schema: Schema,
-        modelConfiguration: ModelConfiguration,
-        isUITesting: Bool
+        modelConfiguration: ModelConfiguration
     ) -> ModelContainer {
         print("Attempting to delete old database and create new one...")
 
@@ -76,15 +92,11 @@ struct SubTimerApp: App {
         )
 
         do {
-            let container = try ModelContainer(
+            return try ModelContainer(
                 for: schema,
                 migrationPlan: SubTimerMigrationPlan.self,
                 configurations: [modelConfiguration]
             )
-            if isUITesting {
-                setupTestData(in: container)
-            }
-            return container
         } catch {
             fatalError("Could not create ModelContainer even after cleanup: \(error)")
         }
