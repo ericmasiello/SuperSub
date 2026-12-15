@@ -10,9 +10,9 @@ import Foundation
 import SwiftData
 import Testing
 
-/// Verifies the full schema — the existing `Player`/`AppConfiguration`/
-/// `Session`/`OrderManager` types plus the new, dormant
-/// `Team`/`RosterMembership`/`Game`/`Stint` types from #57 — satisfies the
+/// Verifies the full live schema — `Player`/`Team`/`RosterMembership`/`Game`/
+/// `Stint` (the legacy `AppConfiguration`/`Session`/`OrderManager` types were
+/// removed in #62) — satisfies the
 /// CloudKit *model-shape* rules: no `@Attribute(.unique)`, every relationship
 /// optional and inverse-paired, every attribute optional or carrying a
 /// default.
