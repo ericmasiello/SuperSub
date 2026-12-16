@@ -160,13 +160,11 @@ struct TeamManagerTests {
 
         let soccerMembership = try #require(manager.membership(player: player, team: soccer))
         manager.updatePreferredPosition(soccerMembership, position: "Goalie")
-        try context.save()
 
         #expect(manager.membership(player: player, team: soccer)?.position == "Goalie")
         #expect(manager.membership(player: player, team: basketball)?.position == "Point Guard")
 
         manager.updatePreferredPosition(soccerMembership, position: nil)
-        try context.save()
 
         #expect(manager.membership(player: player, team: soccer)?.position == nil)
         #expect(manager.membership(player: player, team: basketball)?.position == "Point Guard")
