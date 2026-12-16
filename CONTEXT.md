@@ -21,6 +21,9 @@ The name of the WidgetKit extension target/bundle that hosts the Live Activity a
 **Team**:
 A group of players a coach manages together for a sport and season — e.g. a Spring soccer team or a Winter basketball team. Has its own default Preferred Play Time and Active Players Count, which an individual Game can override for that occasion.
 
+**Current Team**:
+The Team whose Roster, defaults, and Game the app is currently showing. Chosen per device.
+
 **Roster**:
 The set of players currently on a Team. A Player can be on more than one Team's Roster at once — e.g. the same child playing on both a soccer Team in spring and a basketball Team in winter, with a different Preferred Position on each.
 

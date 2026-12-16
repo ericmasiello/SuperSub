@@ -17,6 +17,9 @@ struct SubTimerApp: App {
         // CI runners, so skip them (and speed the suite up) under UI testing.
         if CommandLine.arguments.contains("--uitesting") {
             UIView.setAnimationsEnabled(false)
+            // The UI-test store is in-memory, but the Current Team selection
+            // persists in UserDefaults; start every launch on the fixture Team.
+            UserDefaults.standard.removeObject(forKey: CurrentTeamResolver.storageKey)
         }
     }
 

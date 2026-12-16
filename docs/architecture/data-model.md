@@ -62,10 +62,13 @@ classDiagram
         +setOrder(playerIds: [UUID], for: RotationBucket, in: Game)
     }
     class TeamManager {
+        +createTeam(name: String, sport: String) Team
+        +updateTeam(team: Team, name: String, sport: String)
+        +firstTeamOrCreate() Team
         +addToRoster(player: Player, team: Team) RosterMembership
         +removeFromRoster(player: Player, team: Team)
         +updatePreferredPosition(membership: RosterMembership, position: String?)
-        +updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int)
+        +updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int, openGame: Game?)
         +rosterPlayers(for: Team) Player[]
     }
     class RotationBucket {
@@ -91,8 +94,32 @@ classDiagram
     GameManager --> Game : sole mutator of activeOrder/benchOrder/temporarilyOut
     GameManager --> Stint : sole opener/closer
     TeamManager --> RosterMembership : sole creator/deleter, enforces (Player,Team) uniqueness
-    TeamManager --> Team : reads/updates defaults
+    TeamManager --> Team : creates, renames, updates defaults
 ```
+
+### Current Team
+
+Which Team is current is not stored on any model. `@CurrentTeam` (in `Utilities/CurrentTeam.swift`) reads the selected `Team.id` from `@AppStorage` and resolves it through `CurrentTeamResolver`. If the stored id doesn't match a Team, the first Team by name is used. If no Team exists, `TeamManager.firstTeamOrCreate()` creates one. `TimerView` and `SettingsView` both get their Team this way; see [ADR-0011](../adr/0011-current-team-stored-per-device.md).
+
+```mermaid
+sequenceDiagram
+    participant View as TimerView / SettingsView
+    participant CurrentTeam as @CurrentTeam
+    participant Defaults as @AppStorage currentTeamId
+    participant TeamManager
+
+    View->>CurrentTeam: team
+    CurrentTeam->>Defaults: stored Team.id
+    CurrentTeam->>CurrentTeam: CurrentTeamResolver.resolve(storedId, in: teams)
+    alt no Team exists
+        CurrentTeam->>TeamManager: firstTeamOrCreate()
+    end
+    CurrentTeam-->>View: Current Team
+    View->>CurrentTeam: $team.select(other)
+    CurrentTeam->>Defaults: currentTeamId = other.id
+```
+
+Each Team keeps its own open Game (the one with no `endDate`). When the Current Team changes, `TimerView` resets the running clock and ends the Live Activity, as Reset Timer does, then resumes the new Team's open Game or creates one from its defaults. Neither Team's Game is ended.
 
 `transition` stays a single gateway that updates bucket membership and the open/closed `Stint` together, so the two facts can never drift apart:
 

@@ -19,14 +19,44 @@ enum TeamManagerError: Error, Equatable {
 }
 
 /// Sole creator/deleter of `RosterMembership`, enforcing (Player, Team) uniqueness;
-/// also owns `Team` default updates. Plain (non-`@Model`) class — see #58: nothing in
-/// the app calls this yet, it operates purely on the dormant schema from #57 via an
-/// injected `ModelContext`.
+/// also owns creating `Team`s and updating their name, sport and defaults. Plain
+/// (non-`@Model`) class operating on an injected `ModelContext` (see #58).
 final class TeamManager {
+    /// Name and sport of the Team auto-created when none exists yet.
+    static let fallbackTeamName = "My Team"
+    static let fallbackTeamSport = "Soccer"
+
     private let context: ModelContext
 
     init(context: ModelContext) {
         self.context = context
+    }
+
+    /// Creates a new `Team` with the standard `Team` defaults for Preferred Play
+    /// Time and Active Players Count. Its Roster and Games start empty.
+    @discardableResult
+    func createTeam(name: String, sport: String) -> Team {
+        let team = Team(name: name, sport: sport)
+        context.insert(team)
+        return team
+    }
+
+    /// Renames `team` and/or changes its sport. Leaves its Roster, defaults and
+    /// Games untouched.
+    func updateTeam(_ team: Team, name: String, sport: String) {
+        team.name = name
+        team.sport = sport
+    }
+
+    /// Returns the first `Team` by name, creating the fallback "My Team" if none
+    /// exists. Fetches through the context (pending inserts included), so two
+    /// views resolving the Team in the same render pass don't each create one.
+    func firstTeamOrCreate() -> Team {
+        let teams = (try? context.fetch(FetchDescriptor<Team>())) ?? []
+        if let first = CurrentTeamResolver.sortedByName(teams).first {
+            return first
+        }
+        return createTeam(name: Self.fallbackTeamName, sport: Self.fallbackTeamSport)
     }
 
     /// Every `Player` on `team`'s roster, resolved via `RosterMembership` and
