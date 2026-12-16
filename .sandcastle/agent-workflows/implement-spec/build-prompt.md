@@ -6,7 +6,7 @@ ticket out of a queue.
 - /tmp/spec.md: the spec it came from, for context only. Other tickets cover
   the rest of it.
 
-This repo is SubTimer, an iOS app. Read CODING_STANDARDS.md and CONTEXT.md.
+This repo is SubTimer, an iOS app. Read CODING_STANDARDS.md and GLOSSARY.md.
 
 - Logic goes in `GameManager`, `TeamManager` or a small type in
   SubTimer/Utilities/, behind a function a unit test can call, never inline

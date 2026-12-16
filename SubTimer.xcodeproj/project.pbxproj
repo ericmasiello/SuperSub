@@ -58,7 +58,7 @@
 		4D4D7A5C2F54A87600499044 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		4D4D7A5E2F54A87600499044 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		4DA5CA153034759D0093BCBE /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
-		4DA5CA163034759D0093BCBE /* CONTEXT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CONTEXT.md; sourceTree = "<group>"; };
+		4DA5CA163034759D0093BCBE /* GLOSSARY.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = GLOSSARY.md; sourceTree = "<group>"; };
 		4DA5CA173034759D0093BCBE /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		4DA5CA18303475AD0093BCBE /* 0001-local-only-persistence-no-cloudkit.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "0001-local-only-persistence-no-cloudkit.md"; sourceTree = "<group>"; };
 		4DA5CA19303475AD0093BCBE /* 0002-swipe-actions-for-player-row-actions.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "0002-swipe-actions-for-player-row-actions.md"; sourceTree = "<group>"; };
@@ -199,7 +199,7 @@
 			isa = PBXGroup;
 			children = (
 				4DA5CA153034759D0093BCBE /* AGENTS.md */,
-				4DA5CA163034759D0093BCBE /* CONTEXT.md */,
+				4DA5CA163034759D0093BCBE /* GLOSSARY.md */,
 				4DA5CA173034759D0093BCBE /* README.md */,
 				4D4D7A5C2F54A87600499044 /* WidgetKit.framework */,
 				4D4D7A5E2F54A87600499044 /* SwiftUI.framework */,

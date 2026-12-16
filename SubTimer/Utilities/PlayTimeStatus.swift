@@ -3,7 +3,7 @@
 //  SubTimer
 //
 //  The single rule for whether an Active player's clock is in Overtime
-//  (see CONTEXT.md), shared by the in-app timer views, `LiveActivityManager`
+//  (see GLOSSARY.md), shared by the in-app timer views, `LiveActivityManager`
 //  and the ActiveBench widget so the clock can't turn red at different
 //  instants on different screens or in different processes.
 //

@@ -69,7 +69,7 @@ existing class over adding a new class.
 ## Use the glossary's words
 
 Name types, functions, tests and UI copy with the terms in
-[CONTEXT.md](./CONTEXT.md): Bench, not queue; Stint, not shift; Game, not
+[GLOSSARY.md](./GLOSSARY.md): Bench, not queue; Stint, not shift; Game, not
 Session. If a concept has no term yet, name it there first.
 
 ## Don't silently overturn an ADR
