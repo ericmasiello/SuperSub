@@ -10,23 +10,13 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var teams: [Team]
+    @CurrentTeam private var team: Team
     @Query private var games: [Game]
 
     @State private var showingAddPlayer = false
     @State private var newPlayerName = ""
     @State private var editingPlayer: Player?
     @State private var showingClearSessionAlert = false
-
-    var team: Team {
-        if let firstTeam = teams.first {
-            return firstTeam
-        } else {
-            let newTeam = Team(name: "My Team", sport: "Soccer")
-            modelContext.insert(newTeam)
-            return newTeam
-        }
-    }
 
     var currentGame: Game? {
         games.first(where: { $0.team?.id == team.id && $0.endDate == nil })
@@ -47,10 +37,14 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                teamSection
                 playerManagementSection
                 configurationSection
                 sessionManagementSectionWithNav
             }
+            // Compact spacing absorbs the height the Team section added, so the
+            // rest of the Form stays where it was before Teams (#88).
+            .listSectionSpacing(.compact)
             .navigationTitle("Settings")
             .sheet(isPresented: $showingAddPlayer) {
                 addPlayerSheet
@@ -66,6 +60,24 @@ struct SettingsView: View {
             } message: {
                 Text("This will reset all player times and end the current session. This cannot be undone.")
             }
+        }
+    }
+
+    // MARK: - Team Section
+
+    private var teamSection: some View {
+        TeamSectionView(teamName: team.name, sport: team.sport) {
+            ManageTeamsView(
+                teams: $team.allTeams,
+                currentTeamId: team.id,
+                onSelect: { $team.select($0) },
+                onCreate: { name, sport in
+                    teamManager.createTeam(name: name, sport: sport)
+                },
+                onUpdate: { editedTeam, name, sport in
+                    teamManager.updateTeam(editedTeam, name: name, sport: sport)
+                }
+            )
         }
     }
 

@@ -41,7 +41,7 @@ private enum TimerSheet: Identifiable {
 // swiftlint:disable:next type_body_length
 struct TimerView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var teams: [Team]
+    @CurrentTeam private var team: Team
     @Query private var games: [Game]
 
     @State var timerViewModel: TimerViewModel?
@@ -50,18 +50,6 @@ struct TimerView: View {
     @State private var showPinnedButton = false
     @State private var overtimeUpdateWork: DispatchWorkItem?
     @State private var showCompactTimer = false
-
-    var team: Team {
-        if let existing = teams.first {
-            return existing
-        }
-        let newTeam = Team(
-            name: "My Team",
-            sport: "Soccer"
-        )
-        modelContext.insert(newTeam)
-        return newTeam
-    }
 
     var gameManager: GameManager { GameManager(context: modelContext) }
     var teamManager: TeamManager { TeamManager(context: modelContext) }
@@ -127,9 +115,21 @@ struct TimerView: View {
                 }
             }
             .navigationTitle("Super Sub")
+            .toolbar {
+                // Single-Team coaches see no switcher, so the screen stays as it
+                // was before Teams could be created (#88, user story 3).
+                if $team.allTeams.count > 1 {
+                    ToolbarItem(placement: .topBarLeading) {
+                        teamSwitcher
+                    }
+                }
+            }
             .onAppear {
                 initializeViewModel(allPlayers: roster)
-                resolveOrCreateGame()
+                syncGameToCurrentTeam()
+            }
+            .onChange(of: team.id) {
+                syncGameToCurrentTeam()
             }
             .sheet(item: $activeSheet) { sheet in
                 switch sheet {
@@ -140,6 +140,33 @@ struct TimerView: View {
                 }
             }
         }
+    }
+
+    private var teamSwitcher: some View {
+        Menu {
+            Picker("Team", selection: Binding(
+                get: { team.id },
+                set: { id in
+                    if let selected = $team.allTeams.first(where: { $0.id == id }) {
+                        $team.select(selected)
+                    }
+                }
+            )) {
+                ForEach($team.allTeams) { option in
+                    Text(option.name).tag(option.id)
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(team.name)
+                Image(systemName: "chevron.up.chevron.down")
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel("Current Team")
+        .accessibilityValue(team.name)
+        .accessibilityIdentifier("timer.teamSwitcher")
     }
 
     private var emptyStateView: some View {
@@ -360,6 +387,21 @@ extension TimerView {
         timerViewModel?.onTimerTick = { updatePlayerTimes() }
     }
 
+    /// Points `currentGame` at the Current Team's open Game. When the coach has
+    /// switched Teams, first resets the running clock and ends the Live Activity
+    /// (as "Reset Timer" does); neither Team's Game is ended, so switching back
+    /// resumes the original Team's open Game.
+    func syncGameToCurrentTeam() {
+        guard let game = currentGame else {
+            resolveOrCreateGame()
+            return
+        }
+        guard game.team?.id != team.id else { return }
+        resetTimer()
+        currentGame = nil
+        resolveOrCreateGame()
+    }
+
     func resolveOrCreateGame() {
         guard currentGame == nil else { return }
         let resolvedTeam = team
@@ -409,7 +451,8 @@ extension TimerView {
     // "Reset Timer" only resets the running clock, matching its original
     // (pre-#62) behavior - it never ended the old `Session`, and must not end
     // `currentGame` either, or the next `toggleTimer()` would have no game to
-    // activate players into (`resolveOrCreateGame()` only runs `.onAppear`).
+    // activate players into (`syncGameToCurrentTeam()` only re-resolves it on
+    // appear or when the Current Team changes).
     // Ending a Game's occasion is "Clear Current Session" in SettingsView.
     func resetTimer() {
         guard let viewModel = timerViewModel else { return }

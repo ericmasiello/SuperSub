@@ -13,6 +13,7 @@
 //  • Form validation and error states
 //  • Navigation and sheet presentations
 //  • Accessibility and user interactions
+//  • Teams: create, edit and switch the Current Team (#88)
 //
 //  CONSOLIDATION NOTE (see GitHub issue #46):
 //  Every `XCTestCase` method spawns a fresh app process in `setUpWithError`, so
@@ -487,5 +488,112 @@ final class SettingsViewUITests: XCTestCase {
             app.navigationBars["Settings"].waitForExistence(timeout: UITestTimeout.short),
             "Should return to Settings view"
         )
+    }
+
+    // MARK: - Teams (#88)
+
+    /// Create a second Team → edit it → make it current from Manage Teams →
+    /// its Roster is empty on Settings and Timer → switch back from the Timer
+    /// screen's switcher → the fixture Team's Active players and Bench are
+    /// intact.
+    @MainActor
+    func testCreateSwitchAndReturnToTeam() {
+        XCTContext.runActivity(named: "Single Team: Settings shows it, Timer has no switcher") { _ in
+            XCTAssertTrue(currentTeamLabel(contains: "Dream Team"))
+            app.tabBars.buttons["Timer"].tap()
+            XCTAssertTrue(app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.launch))
+            XCTAssertFalse(app.buttons["timer.teamSwitcher"].exists, "One Team must not show a switcher")
+            app.tabBars.buttons["Settings"].tap()
+        }
+
+        XCTContext.runActivity(named: "Create and edit a second Team") { _ in
+            app.buttons["Manage Teams"].tap()
+            let newTeamButton = app.buttons["manageTeams.newTeam"]
+            XCTAssertTrue(newTeamButton.waitForExistence(timeout: UITestTimeout.standard))
+            newTeamButton.tap()
+            saveTeamEditor(name: "Hoops", sport: "Basketball")
+            XCTAssertTrue(teamRow("Hoops").waitForExistence(timeout: UITestTimeout.standard))
+
+            app.buttons["Edit Hoops"].tap()
+            saveTeamEditor(name: "Hoops Club", sport: nil)
+            XCTAssertTrue(teamRow("Hoops Club").waitForExistence(timeout: UITestTimeout.standard))
+            XCTAssertTrue(teamRow("Dream Team").isSelected, "Creating a Team must not change the Current Team")
+        }
+
+        XCTContext.runActivity(named: "Make the new Team current: its Roster is empty") { _ in
+            teamRow("Hoops Club").tap()
+            XCTAssertTrue(waitForSelected(teamRow("Hoops Club")))
+            app.navigationBars.buttons["Settings"].tap()
+            XCTAssertTrue(currentTeamLabel(contains: "Hoops Club"))
+            XCTAssertEqual(playerRowEditButtons().count, 0, "The new Team's Roster should be empty")
+
+            app.tabBars.buttons["Timer"].tap()
+            XCTAssertTrue(app.staticTexts["No Players"].waitForExistence(timeout: UITestTimeout.standard))
+            XCTAssertEqual(app.buttons["timer.teamSwitcher"].value as? String, "Hoops Club")
+        }
+
+        XCTContext.runActivity(named: "Switch back from the Timer: original Roster and Bench intact") { _ in
+            app.buttons["timer.teamSwitcher"].tap()
+            let dreamTeamOption = app.buttons["Dream Team"]
+            XCTAssertTrue(dreamTeamOption.waitForExistence(timeout: UITestTimeout.standard))
+            dreamTeamOption.tap()
+
+            XCTAssertTrue(app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.standard))
+            XCTAssertEqual(timerRowActionButtons(status: "active").count, 2)
+            XCTAssertEqual(timerRowActionButtons(status: "bench").count, 2)
+            XCTAssertTrue(app.staticTexts["Alice Johnson"].exists)
+            XCTAssertTrue(app.staticTexts["Charlie Brown"].exists)
+        }
+    }
+
+    // MARK: - Teams Helpers
+
+    private func currentTeamLabel(contains name: String) -> Bool {
+        let label = app.buttons["settings.currentTeam"]
+        guard label.waitForExistence(timeout: UITestTimeout.launch) else { return false }
+        // Polled like `waitForValueChange`: `value` is `Any?` and doesn't
+        // bridge reliably through NSPredicate.
+        let deadline = Date().addingTimeInterval(UITestTimeout.standard)
+        while Date() < deadline, !((label.value as? String) ?? "").contains(name) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return ((label.value as? String) ?? "").contains(name)
+    }
+
+    private func teamRow(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == 'manageTeams.row' AND label == %@", name)).firstMatch
+    }
+
+    private func waitForSelected(_ element: XCUIElement) -> Bool {
+        let predicate = NSPredicate(format: "isSelected == true")
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: UITestTimeout.standard) == .completed
+    }
+
+    /// Fills the Team editor sheet and saves it. Replaces a prefilled name by
+    /// tapping at the field's trailing edge (cursor at the end) and deleting it.
+    private func saveTeamEditor(name: String, sport: String?) {
+        let nameField = app.textFields["teamEditor.name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: UITestTimeout.standard))
+        nameField.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let existing = (nameField.value as? String) ?? ""
+        if existing != nameField.placeholderValue, !existing.isEmpty {
+            nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        nameField.typeText(name)
+        if let sport {
+            let sportField = app.textFields["teamEditor.sport"]
+            sportField.tap()
+            sportField.typeText(sport)
+        }
+        let saveButton = app.buttons["Save"]
+        saveButton.tap()
+        XCTAssertTrue(waitForNonExistence(of: saveButton), "Team editor should dismiss after Save")
+    }
+
+    /// Timer player rows' "More" buttons, scoped by `player.row.<status>`
+    /// (see `TimerViewUITests.playerRowActionButtons`).
+    private func timerRowActionButtons(status: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier == 'player.row.\(status)' AND label == 'More'"))
     }
 }
