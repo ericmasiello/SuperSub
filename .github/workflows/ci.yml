@@ -147,7 +147,9 @@ jobs:
               SubTimerUITests/PlayerComponentsUITests/testScrollingPerformance
               SubTimerUITests/SubTimerUITests/testLaunchPerformance
           - shard: ui-settings
-            only_testing: "SubTimerUITests/SettingsViewUITests"
+            only_testing: >-
+              SubTimerUITests/SettingsViewUITests
+              SubTimerUITests/PreferredPositionUITests
           - shard: ui-timer
             only_testing: >-
               SubTimerUITests/TimerViewUITests

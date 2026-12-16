@@ -103,6 +103,75 @@ struct TeamManagerTests {
         #expect(membership.position == "Forward")
     }
 
+    @Test(arguments: ["", "   ", "\n\t "])
+    func updatePreferredPositionStoresBlankAsNil(blank: String) throws {
+        let context = try makeContext()
+        let player = Player(name: "Alex")
+        let team = Team(name: "Warriors", sport: "Soccer")
+        context.insert(player)
+        context.insert(team)
+        let manager = TeamManager(context: context)
+        let membership = try manager.addToRoster(player: player, team: team)
+        manager.updatePreferredPosition(membership, position: "Forward")
+
+        manager.updatePreferredPosition(membership, position: blank)
+
+        #expect(membership.position == nil)
+    }
+
+    @Test func updatePreferredPositionTrimsWhitespace() throws {
+        let context = try makeContext()
+        let player = Player(name: "Alex")
+        let team = Team(name: "Warriors", sport: "Soccer")
+        context.insert(player)
+        context.insert(team)
+        let manager = TeamManager(context: context)
+        let membership = try manager.addToRoster(player: player, team: team)
+
+        manager.updatePreferredPosition(membership, position: "  Goalie \n")
+
+        #expect(membership.position == "Goalie")
+    }
+
+    @Test func membershipReturnsNilWhenPlayerIsNotOnRoster() throws {
+        let context = try makeContext()
+        let player = Player(name: "Alex")
+        let team = Team(name: "Warriors", sport: "Soccer")
+        context.insert(player)
+        context.insert(team)
+        let manager = TeamManager(context: context)
+
+        #expect(manager.membership(player: player, team: team) == nil)
+    }
+
+    @Test func preferredPositionRoundTripsPerTeamWithoutAffectingOtherTeams() throws {
+        let context = try makeContext()
+        let player = Player(name: "Alex")
+        let soccer = Team(name: "Warriors", sport: "Soccer")
+        let basketball = Team(name: "Sharks", sport: "Basketball")
+        context.insert(player)
+        context.insert(soccer)
+        context.insert(basketball)
+        let manager = TeamManager(context: context)
+        try manager.addToRoster(player: player, team: soccer)
+        try manager.addToRoster(player: player, team: basketball)
+        let basketballMembership = try #require(manager.membership(player: player, team: basketball))
+        manager.updatePreferredPosition(basketballMembership, position: "Point Guard")
+
+        let soccerMembership = try #require(manager.membership(player: player, team: soccer))
+        manager.updatePreferredPosition(soccerMembership, position: "Goalie")
+        try context.save()
+
+        #expect(manager.membership(player: player, team: soccer)?.position == "Goalie")
+        #expect(manager.membership(player: player, team: basketball)?.position == "Point Guard")
+
+        manager.updatePreferredPosition(soccerMembership, position: nil)
+        try context.save()
+
+        #expect(manager.membership(player: player, team: soccer)?.position == nil)
+        #expect(manager.membership(player: player, team: basketball)?.position == "Point Guard")
+    }
+
     @Test func rosterPlayersReturnsSortedAlphabetically() throws {
         let context = try makeContext()
         let playerA = Player(name: "Charlie")

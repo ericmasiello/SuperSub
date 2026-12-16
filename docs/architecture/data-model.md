@@ -73,6 +73,7 @@ classDiagram
         +addToRoster(player: Player, team: Team) RosterMembership
         +playersOnOtherRosters(excluding: Team) Player[]
         +removeFromRoster(player: Player, team: Team)
+        +membership(player: Player, team: Team) RosterMembership?
         +updatePreferredPosition(membership: RosterMembership, position: String?)
         +updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int)
         +rosterPlayers(for: Team) Player[]
