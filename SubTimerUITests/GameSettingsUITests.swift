@@ -47,11 +47,28 @@ final class GameSettingsUITests: XCTestCase {
 
     private func closeThisGameSheet() {
         app.navigationBars["This Game"].buttons["Done"].tap()
-        XCTAssertTrue(waitForNonExistence(of: app.navigationBars["This Game"]), "Sheet should dismiss")
+        // Dismissing this sheet also re-renders the Timer for the new Game
+        // settings, which can outlast `standard` on a loaded machine. A longer
+        // wait costs nothing when the sheet goes away promptly.
+        XCTAssertTrue(
+            waitForNonExistence(of: app.navigationBars["This Game"], timeout: UITestTimeout.launch),
+            "Sheet should dismiss"
+        )
     }
 
     private func preferredTimeButton() -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Preferred Play Time'")).firstMatch
+    }
+
+    /// Asserts the Preferred Play Time and Active Players Count controls on
+    /// screen show `time` and `count`, waiting for them to render first.
+    private func assertGameSettingsControls(time: String, count: String) {
+        let control = preferredTimeButton()
+        XCTAssertTrue(control.waitForExistence(timeout: UITestTimeout.standard), "Preferred time control should exist")
+        XCTAssertEqual(control.label, "Preferred Play Time, \(time)")
+        let stepper = app.steppers.firstMatch
+        XCTAssertTrue(stepper.waitForExistence(timeout: UITestTimeout.standard), "Active Players stepper should exist")
+        XCTAssertEqual(stepper.value as? String, count)
     }
 
     private func choosePreferredTime(_ option: String) {
@@ -88,8 +105,7 @@ final class GameSettingsUITests: XCTestCase {
     func testOverrideChangesThisGameButNotTeamDefaults() {
         XCTContext.runActivity(named: "Sheet is prefilled from the open Game") { _ in
             openThisGameSheet()
-            XCTAssertEqual(preferredTimeButton().label, "Preferred Play Time, 2:00")
-            XCTAssertEqual(app.steppers.firstMatch.value as? String, "5")
+            assertGameSettingsControls(time: "2:00", count: "5")
         }
 
         XCTContext.runActivity(named: "Active Players Count is bounded by the 5 participants") { _ in
@@ -125,9 +141,11 @@ final class GameSettingsUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Settings' Team defaults are unchanged") { _ in
             goToSettings()
-            XCTAssertTrue(app.staticTexts["Team Defaults for New Games"].exists, "Team Defaults section should exist")
-            XCTAssertEqual(preferredTimeButton().label, "Preferred Play Time, 2:00")
-            XCTAssertEqual(app.steppers.firstMatch.value as? String, "5")
+            XCTAssertTrue(
+                app.staticTexts["Team Defaults for New Games"].waitForExistence(timeout: UITestTimeout.standard),
+                "Team Defaults section should exist"
+            )
+            assertGameSettingsControls(time: "2:00", count: "5")
         }
     }
 
@@ -158,7 +176,6 @@ final class GameSettingsUITests: XCTestCase {
             "The next Game should start from the Team's default Preferred Play Time"
         )
         openThisGameSheet()
-        XCTAssertEqual(preferredTimeButton().label, "Preferred Play Time, 2:00")
-        XCTAssertEqual(app.steppers.firstMatch.value as? String, "5")
+        assertGameSettingsControls(time: "2:00", count: "5")
     }
 }

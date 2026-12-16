@@ -47,6 +47,13 @@ jobs:
       - name: Run SwiftLint
         run: swiftlint lint --strict
 
+      # The UI shards in the `test` job below each run only the classes they
+      # name, so a new UI test class that isn't added to one never runs on CI
+      # (#113). Checked here rather than in a job of its own to avoid spending
+      # another macOS runner on it.
+      - name: Check every UI test class is in a test shard
+        run: ./scripts/check-ui-test-shards.rb
+
   # Builds SubTimerTests + SubTimerUITests exactly once (instead of every
   # `test` shard below rebuilding from scratch) and hands the built products
   # + generated .xctestrun to them as an artifact. See #72: the previous
@@ -150,6 +157,7 @@ jobs:
             only_testing: >-
               SubTimerUITests/SettingsViewUITests
               SubTimerUITests/PreferredPositionUITests
+              SubTimerUITests/GameSettingsUITests
           - shard: ui-timer
             only_testing: >-
               SubTimerUITests/TimerViewUITests
