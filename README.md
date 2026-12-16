@@ -240,7 +240,7 @@ autocreated plan with 0 test targets got substituted in). Check
 Four GitHub Actions workflows hand issues and pull requests to Claude Code
 agents. Each one runs a [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle)
 script from `.sandcastle/agent-workflows/`. That and the agents' own tooling
-are the only reason this repo has a `package.json` (see ADR-0013).
+are the only reason this repo has a `package.json` (see ADR-0014).
 
 | Label | On | Workflow | What happens |
 | --- | --- | --- | --- |
