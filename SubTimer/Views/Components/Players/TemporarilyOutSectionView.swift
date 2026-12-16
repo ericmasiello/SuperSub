@@ -14,6 +14,7 @@ struct TemporarilyOutSectionView: View {
     let players: [Player]
     let totalPlayTime: (Player) -> TimeInterval
     let onReturnToBench: (Player) -> Void
+    var isAdHoc: (Player) -> Bool = { _ in false }
 
     // MARK: - Body
 
@@ -36,7 +37,8 @@ struct TemporarilyOutSectionView: View {
                     TemporarilyOutPlayerRowView(
                         player: player,
                         totalPlayTime: totalPlayTime(player),
-                        onReturnToBench: { onReturnToBench(player) }
+                        onReturnToBench: { onReturnToBench(player) },
+                        isAdHoc: isAdHoc(player)
                     )
                     .padding(.horizontal, 4)
                     .background(

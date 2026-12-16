@@ -18,6 +18,7 @@ struct ActivePlayersSectionView: View {
     let onReorder: (([Player]) -> Void)?
     /// Each player's current-Stint position, shown on their row when set.
     var currentPosition: (Player) -> String? = { _ in nil }
+    var isAdHoc: (Player) -> Bool = { _ in false }
 
     // MARK: - Body
 
@@ -80,7 +81,8 @@ struct ActivePlayersSectionView: View {
             currentPlayDuration: currentPlayDuration(player),
             isNextToSubOut: isNextToSubOut(index),
             onTap: { onPlayerTap(player) },
-            position: currentPosition(player)
+            position: currentPosition(player),
+            isAdHoc: isAdHoc(player)
         )
     }
 

@@ -17,6 +17,13 @@ private func makeGameManagerTestContext() throws -> ModelContext {
     return ModelContext(container)
 }
 
+/// `GameManager` stamps Stints with `Date()`, so tests simulate elapsed play
+/// time by moving `player`'s open Stint's start back by `seconds`.
+private func backdateOpenStint(of player: Player, in game: Game, by seconds: TimeInterval) throws {
+    let openStint = try #require(game.stints?.first { $0.player?.id == player.id && $0.endDate == nil })
+    openStint.startDate = openStint.startDate.addingTimeInterval(-seconds)
+}
+
 struct GameManagerAdHocAndDurationTests {
     @Test func addAdHocPlayerAddsToBenchWithoutRosterMembership() throws {
         let context = try makeGameManagerTestContext()
@@ -48,6 +55,65 @@ struct GameManagerAdHocAndDurationTests {
 
         #expect(game.activeOrder == [adHocPlayer.id])
         #expect(game.stints?.contains { $0.player?.id == adHocPlayer.id && $0.endDate == nil } == true)
+    }
+
+    @Test func adHocPlayerCompletesAutomaticSubstitutionCycleAndAccruesPlayTime() throws {
+        let context = try makeGameManagerTestContext()
+        let team = Team(name: "Warriors", sport: "Soccer")
+        let rosterPlayer = Player(name: "Alex")
+        let adHocPlayer = Player(name: "Walk-on")
+        let game = Game(activePlayersCount: 1, team: team)
+        context.insert(team)
+        context.insert(rosterPlayer)
+        context.insert(RosterMembership(player: rosterPlayer, team: team))
+        context.insert(adHocPlayer)
+        context.insert(game)
+        let manager = GameManager(context: context)
+
+        try manager.transition(playerId: rosterPlayer.id, to: .active, in: game)
+        try manager.addAdHocPlayer(adHocPlayer, to: game)
+        #expect(game.benchOrder == [adHocPlayer.id])
+
+        // Sub in: the Ad-hoc Player is Next Up and comes on for the Roster player.
+        let subIn = try manager.automaticSubstitution(game: game)
+        #expect(subIn == Substitution(outgoingPlayerId: rosterPlayer.id, incomingPlayerId: adHocPlayer.id))
+        #expect(game.activeOrder == [adHocPlayer.id])
+        #expect(game.benchOrder == [rosterPlayer.id])
+        try backdateOpenStint(of: adHocPlayer, in: game, by: 60)
+
+        // Sub out: the Ad-hoc Player's 60s Stint closes and they go to the back of the Bench.
+        let subOut = try manager.automaticSubstitution(game: game)
+        #expect(subOut == Substitution(outgoingPlayerId: adHocPlayer.id, incomingPlayerId: rosterPlayer.id))
+        #expect(game.activeOrder == [rosterPlayer.id])
+        #expect(game.benchOrder == [adHocPlayer.id])
+        #expect(abs(manager.totalPlayTime(playerId: adHocPlayer.id, in: game) - 60) < 1)
+
+        // Back on for a second, still-open 30s Stint: the total sums both.
+        _ = try manager.automaticSubstitution(game: game)
+        try backdateOpenStint(of: adHocPlayer, in: game, by: 30)
+        let now = Date()
+        #expect(abs(manager.totalPlayTime(playerId: adHocPlayer.id, in: game, now: now) - 90) < 1)
+        #expect(abs(manager.currentPlayDuration(playerId: adHocPlayer.id, in: game, now: now) - 30) < 1)
+        #expect(game.substitutionCount == 3)
+        #expect(adHocPlayer.rosterMemberships?.isEmpty ?? true)
+    }
+
+    @Test func adHocPlayerIsNotOnTheRoster() throws {
+        let context = try makeGameManagerTestContext()
+        let team = Team(name: "Warriors", sport: "Soccer")
+        let rosterPlayer = Player(name: "Alex")
+        let adHocPlayer = Player(name: "Walk-on")
+        let game = Game(team: team)
+        context.insert(team)
+        context.insert(rosterPlayer)
+        context.insert(RosterMembership(player: rosterPlayer, team: team))
+        context.insert(adHocPlayer)
+        context.insert(game)
+
+        try GameManager(context: context).addAdHocPlayer(adHocPlayer, to: game)
+
+        let roster = TeamManager(context: context).rosterPlayers(for: team)
+        #expect(roster.map(\.id) == [rosterPlayer.id])
     }
 
     @Test func currentPlayDurationReflectsOnlyTheOpenStint() throws {

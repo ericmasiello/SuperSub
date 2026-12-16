@@ -17,6 +17,7 @@ struct BenchPlayerRowView: View {
     let canActivate: Bool
     let onTap: () -> Void
     let onActivate: () -> Void
+    var isAdHoc = false
 
     // MARK: - Body
 
@@ -45,6 +46,9 @@ struct BenchPlayerRowView: View {
             HStack {
                 Text(player.name)
                     .font(.headline)
+                if isAdHoc {
+                    AdHocPlayerBadge()
+                }
                 if isNextUp && !canActivate {
                     Image(systemName: "arrow.up.circle.fill")
                         .foregroundStyle(.green)

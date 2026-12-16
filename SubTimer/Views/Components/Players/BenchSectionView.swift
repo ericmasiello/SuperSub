@@ -18,6 +18,9 @@ struct BenchSectionView: View {
     let onPlayerTap: (Player) -> Void
     let onActivatePlayer: (Player) -> Void
     let onReorder: (([Player]) -> Void)?
+    var isAdHoc: (Player) -> Bool = { _ in false }
+    /// Shows the "Add player for this Game" button in the header when set.
+    var onAddAdHocPlayer: (() -> Void)?
 
     // MARK: - Computed Properties
 
@@ -59,6 +62,16 @@ struct BenchSectionView: View {
             Spacer()
             Text("\(players.count)")
                 .foregroundStyle(.secondary)
+            if let onAddAdHocPlayer {
+                Button(action: onAddAdHocPlayer) {
+                    Image(systemName: "person.badge.plus")
+                        .font(.title3)
+                        .foregroundStyle(.appPurple)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add player for this Game")
+                .accessibilityIdentifier("timer.addAdHocPlayer")
+            }
         }
     }
 
@@ -95,7 +108,8 @@ struct BenchSectionView: View {
             isNextUp: index == 0,
             canActivate: canActivate,
             onTap: { onPlayerTap(player) },
-            onActivate: { onActivatePlayer(player) }
+            onActivate: { onActivatePlayer(player) },
+            isAdHoc: isAdHoc(player)
         )
     }
 

@@ -148,6 +148,10 @@ sequenceDiagram
 
 Each Team keeps its own open Game (the one with no `endDate`). When the Current Team changes, `TimerView` resets the running clock and ends the Live Activity, as Reset Timer does, then resumes the new Team's open Game or creates one from its defaults. Neither Team's Game is ended.
 
+### Ad-hoc Players
+
+An Ad-hoc Player is a `Player` with no `RosterMembership`, added from the Timer screen by `GameManager.addAdHocPlayer` to the back of the current Game's `benchOrder`. `TimerView` builds Active/Bench/Temporarily Out from the Game's participants: the Roster plus every Player referenced by `activeOrder`, `benchOrder` or `temporarilyOut`. Anyone in that set who isn't on the Roster is marked "Guest" on their row. Settings' Roster comes from `TeamManager.rosterPlayers(for:)`, so Ad-hoc Players never appear there. A new Game is seeded from the Roster only, so after "Clear Current Session" ends the Game, `TimerView` opens a new Game without them. The `Player` row stays in the store because the ended Game's `Stint`s still point at it.
+
 `transition` stays a single gateway that updates bucket membership and the open/closed `Stint` together, so the two facts can never drift apart:
 
 ```mermaid
