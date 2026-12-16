@@ -81,8 +81,8 @@ while IFS=$'\t' read -r job_id class job_conclusion name; do
   if [ "$class" = "unacquired" ]; then
     # Cancelled with no runner can also mean the run was cancelled while the
     # job was still queued. Only the annotation says GitHub gave up on it.
-    if gh api "repos/$repo/check-runs/$job_id/annotations" --jq '.[].message' |
-      grep -qF "$unacquired_annotation"; then
+    annotations=$(gh api "repos/$repo/check-runs/$job_id/annotations" --jq '.[].message')
+    if grep -qF "$unacquired_annotation" <<<"$annotations"; then
       unacquired+=("$name")
       verdict="no runner assigned"
     else
@@ -105,7 +105,9 @@ done <<<"$job_rows"
 auto_reruns=0
 for ((n = 2; n <= attempt; n++)); do
   actor=$(gh api "repos/$repo/actions/runs/$run_id/attempts/$n" --jq '.triggering_actor.login')
-  [ "$actor" = "$rerun_actor" ] && auto_reruns=$((auto_reruns + 1))
+  if [ "$actor" = "$rerun_actor" ]; then
+    auto_reruns=$((auto_reruns + 1))
+  fi
 done
 
 join() { # join ITEMS... with ", "
@@ -117,43 +119,45 @@ unacquired_list=$(join ${unacquired[@]+"${unacquired[@]}"})
 blocking_list=$(join ${blocking[@]+"${blocking[@]}"})
 
 checks=""
-rerun=true
-check() { # check PASSED DESCRIPTION
-  if [ "$1" = true ]; then
-    checks+="- ✅ $2"$'\n'
+should_rerun=true
+record_check() { # record_check DESCRIPTION TEST_COMMAND...
+  local description=$1
+  shift
+  if "$@"; then
+    checks+="- ✅ $description"$'\n'
   else
-    checks+="- ❌ $2"$'\n'
-    rerun=false
+    checks+="- ❌ $description"$'\n'
+    should_rerun=false
   fi
 }
 
-check "$([ "$conclusion" = failure ] && echo true || echo false)" \
-  "Run concluded \`failure\` (it's \`$conclusion\`; a run a newer push cancelled concludes \`cancelled\`)"
-check "$([ ${#unacquired[@]} -gt 0 ] && echo true || echo false)" \
-  "At least one job got no runner (${unacquired_list:-none})"
-check "$([ ${#blocking[@]} -eq 0 ] && echo true || echo false)" \
-  "No other job failed or was cancelled (${blocking_list:-none})"
-check "$([ "$auto_reruns" -lt "$max_auto_reruns" ] && echo true || echo false)" \
-  "Fewer than $max_auto_reruns automatic re-runs so far ($auto_reruns)"
+record_check "Run concluded \`failure\` (it's \`$conclusion\`; a run a newer push cancelled concludes \`cancelled\`)" \
+  [ "$conclusion" = failure ]
+record_check "At least one job got no runner (${unacquired_list:-none})" \
+  [ ${#unacquired[@]} -gt 0 ]
+record_check "No other job failed or was cancelled (${blocking_list:-none})" \
+  [ ${#blocking[@]} -eq 0 ]
+record_check "Fewer than $max_auto_reruns automatic re-runs so far ($auto_reruns)" \
+  [ "$auto_reruns" -lt "$max_auto_reruns" ]
 
 if [ "$replay" = true ]; then
   checks+="- ⏭️ Skipped checks against the run's and PR's current state (replay)"$'\n'
 else
   latest_attempt=$(gh api "repos/$repo/actions/runs/$run_id" --jq '.run_attempt')
-  check "$([ "$latest_attempt" = "$attempt" ] && echo true || echo false)" \
-    "Attempt $attempt is still the run's latest (latest is $latest_attempt)"
+  record_check "Attempt $attempt is still the run's latest (latest is $latest_attempt)" \
+    [ "$latest_attempt" = "$attempt" ]
 
   # Re-running a superseded commit's run would also put it back in ci.yml's
   # concurrency group, where it would cancel the newer commit's run.
-  pr_head=$(gh api "repos/$repo/pulls?state=open&head=$head_owner:$head_branch" \
+  pr_head=$(gh api -X GET "repos/$repo/pulls" -f state=open -f head="$head_owner:$head_branch" \
     --jq '.[0] | if . then "#\(.number) \(.head.sha)" else "" end')
-  check "$([ "${pr_head#* }" = "$head_sha" ] && echo true || echo false)" \
-    "Commit ${head_sha:0:7} is still the head of an open PR (${pr_head:-no open PR for $head_branch})"
+  record_check "Commit ${head_sha:0:7} is still the head of an open PR (${pr_head:-no open PR for $head_branch})" \
+    [ "${pr_head#* }" = "$head_sha" ]
 fi
 
-if [ "$rerun" = true ] && [ "$dry_run" = true ]; then
+if [ "$should_rerun" = true ] && [ "$dry_run" = true ]; then
   decision="Would re-run the failed jobs (dry run, nothing re-run)."
-elif [ "$rerun" = true ]; then
+elif [ "$should_rerun" = true ]; then
   gh api --method POST "repos/$repo/actions/runs/$run_id/rerun-failed-jobs" >/dev/null
   decision="Re-ran the failed jobs: $unacquired_list got no runner. This is automatic re-run $((auto_reruns + 1)) of $max_auto_reruns."
   echo "::notice::Re-ran $run_url: $unacquired_list got no hosted runner"

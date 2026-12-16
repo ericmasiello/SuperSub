@@ -9,6 +9,11 @@ name: Re-run unacquired CI jobs
 # `workflow_run` workflows always run from the default branch's copy, so an
 # edit to this file or the script takes effect only once it's on `main`. PR
 # code never runs here: the checkout below is `main`.
+#
+# The re-run is started with GITHUB_TOKEN. GitHub doesn't say whether the
+# attempt that starts then fires `workflow_run` when it finishes; events
+# GITHUB_TOKEN causes usually start no workflows. If it doesn't, each run
+# gets one automatic re-run, not two.
 
 on:
   workflow_run:

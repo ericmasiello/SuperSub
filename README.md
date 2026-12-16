@@ -82,7 +82,8 @@ twice per run. It never re-runs a real failure, a run a newer push cancelled,
 or a commit that is no longer the PR's head. Its job summary in the Actions
 tab says what it re-ran or why it didn't. To see what it would decide for a
 run, use
-`scripts/rerun-unacquired-jobs.sh --dry-run RUN_ID ATTEMPT`. Because it runs
+`scripts/rerun-unacquired-jobs.sh --dry-run RUN_ID ATTEMPT` (or `--replay` to
+judge an old attempt as it was when it finished). Because it runs
 on `workflow_run`, changes to it only take effect once they're on `main`.
 
 ### Performance test tiering
