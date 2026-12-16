@@ -193,4 +193,44 @@ struct GameManagerStintPositionTests {
         #expect(manager.currentPosition(playerId: incoming.id, in: game) == nil)
         #expect(manager.currentPosition(playerId: outgoing.id, in: game) == nil)
     }
+
+    @Test func manualSubstitutionRecordsIncomingPositionAndLeavesOutgoingStintUntouched() throws {
+        let context = try makeGameManagerTestContext()
+        let outgoing = Player(name: "Alex")
+        let incoming = Player(name: "Blair")
+        let game = Game(benchOrder: [incoming.id])
+        context.insert(outgoing)
+        context.insert(incoming)
+        context.insert(game)
+        let manager = GameManager(context: context)
+        try manager.transition(playerId: outgoing.id, to: .active, in: game, position: "Goalie")
+
+        try manager.manualSubstitution(
+            outgoing: outgoing.id, incoming: incoming.id, game: game, incomingPosition: " Striker "
+        )
+
+        #expect(openStints(of: incoming, in: game).map(\.position) == ["Striker"])
+        #expect(manager.currentPosition(playerId: incoming.id, in: game) == "Striker")
+        let outgoingStints = (game.stints ?? []).filter { $0.player?.id == outgoing.id }
+        #expect(outgoingStints.count == 1)
+        #expect(outgoingStints.first?.endDate != nil)
+        #expect(outgoingStints.first?.position == "Goalie")
+    }
+
+    @Test func manualSubstitutionWithoutIncomingPositionOpensStintWithNilPosition() throws {
+        let context = try makeGameManagerTestContext()
+        let outgoing = Player(name: "Alex")
+        let incoming = Player(name: "Blair")
+        let game = Game(benchOrder: [incoming.id])
+        context.insert(outgoing)
+        context.insert(incoming)
+        context.insert(game)
+        let manager = GameManager(context: context)
+        try manager.transition(playerId: outgoing.id, to: .active, in: game)
+
+        try manager.manualSubstitution(outgoing: outgoing.id, incoming: incoming.id, game: game)
+
+        #expect(openStints(of: incoming, in: game).count == 1)
+        #expect(manager.currentPosition(playerId: incoming.id, in: game) == nil)
+    }
 }

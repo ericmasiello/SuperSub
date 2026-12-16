@@ -351,7 +351,8 @@ struct TimerView: View {
             maxActiveCount: maxActive,
             totalPlayTime: { resolvedTotalPlayTime(for: $0) },
             onPlayerTap: { player in activeSheet = .playerActions(player) },
-            onActivatePlayer: activatePlayer,
+            // Quick activate stays one tap: the Stint opens with no position.
+            onActivatePlayer: { activatePlayer($0) },
             onReorder: { self.reorderPlayers($0, role: .benched) },
             isAdHoc: adHocPredicate(),
             onAddAdHocPlayer: { activeSheet = .addAdHocPlayer }
@@ -398,12 +399,13 @@ struct TimerView: View {
             playerToSubOut: playerToSubOut,
             benchPlayers: benchedPlayers,
             totalPlayTime: { resolvedTotalPlayTime(for: $0) },
-            onSubstitute: { benchPlayer in
-                performManualSubstitution(subOut: playerToSubOut, subIn: benchPlayer)
+            onSubstitute: { benchPlayer, position in
+                performManualSubstitution(subOut: playerToSubOut, subIn: benchPlayer, incomingPosition: position)
             },
             onCancel: {
                 activeSheet = nil
-            }
+            },
+            preferredPosition: { preferredPosition(for: $0) }
         )
     }
 
@@ -434,8 +436,8 @@ struct TimerView: View {
             onSubstituteOut: {
                 activeSheet = .manualSubstitution(playerToSubOut: player)
             },
-            onActivatePlayer: {
-                activatePlayer(player)
+            onActivatePlayer: { position in
+                activatePlayer(player, position: position)
                 activeSheet = nil
             },
             onMarkTemporarilyOut: {
@@ -455,8 +457,15 @@ struct TimerView: View {
                 // The field only shows for an Active player, who always has an
                 // open Stint, so `noOpenStint` can't happen here.
                 try? gameManager.setPosition(position, forOpenStintOf: player.id, in: game)
-            }
+            },
+            preferredPosition: preferredPosition(for: player)
         )
+    }
+
+    /// `player`'s Preferred Position on the Current Team, offered (never
+    /// applied) as a suggestion when putting them in.
+    private func preferredPosition(for player: Player) -> String? {
+        team.rosterMemberships?.first { $0.player?.id == player.id }?.position
     }
 }
 
@@ -587,12 +596,12 @@ extension TimerView {
         performSubstitution(subOut: playerToSubOut, subIn: playerToSubIn)
     }
 
-    func performManualSubstitution(subOut: Player, subIn: Player) {
-        performSubstitution(subOut: subOut, subIn: subIn)
+    func performManualSubstitution(subOut: Player, subIn: Player, incomingPosition: String? = nil) {
+        performSubstitution(subOut: subOut, subIn: subIn, incomingPosition: incomingPosition)
         activeSheet = nil
     }
 
-    private func performSubstitution(subOut: Player, subIn: Player) {
+    private func performSubstitution(subOut: Player, subIn: Player, incomingPosition: String? = nil) {
         let wasRunning = timerViewModel?.isRunning ?? false
 
         if wasRunning {
@@ -601,7 +610,9 @@ extension TimerView {
 
         if let game = currentGame {
             do {
-                try gameManager.manualSubstitution(outgoing: subOut.id, incoming: subIn.id, game: game)
+                try gameManager.manualSubstitution(
+                    outgoing: subOut.id, incoming: subIn.id, game: game, incomingPosition: incomingPosition
+                )
             } catch {
                 assertionFailure(
                     "GameManager.manualSubstitution failed: \(error)"
@@ -622,10 +633,10 @@ extension TimerView {
         }
     }
 
-    func activatePlayer(_ player: Player) {
+    func activatePlayer(_ player: Player, position: String? = nil) {
         guard let game = currentGame else { return }
         do {
-            try gameManager.transition(playerId: player.id, to: .active, in: game)
+            try gameManager.transition(playerId: player.id, to: .active, in: game, position: position)
         } catch {
             assertionFailure("GameManager.transition failed: \(error)")
         }

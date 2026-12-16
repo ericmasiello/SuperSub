@@ -142,9 +142,12 @@ struct SubTimerApp: App {
             Player(name: "Diana Prince"),
             Player(name: "Eve Martinez")
         ]
+        // Charlie (benched) has a Preferred Position so the UI tests can tap
+        // it as a suggestion when putting him in (#92).
+        let preferredPositions = ["Charlie Brown": "Defender"]
         for player in players {
             context.insert(player)
-            context.insert(RosterMembership(player: player, team: team))
+            context.insert(RosterMembership(position: preferredPositions[player.name], player: player, team: team))
         }
         return players
     }

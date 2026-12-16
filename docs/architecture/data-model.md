@@ -56,7 +56,7 @@ classDiagram
         +setPosition(position: String?, forOpenStintOf: UUID, in: Game)
         +currentPosition(playerId: UUID, in: Game) String?
         +automaticSubstitution(game: Game)
-        +manualSubstitution(outgoing: UUID, incoming: UUID, game: Game)
+        +manualSubstitution(outgoing: UUID, incoming: UUID, game: Game, incomingPosition: String?)
         +addAdHocPlayer(player: Player, to: Game)
         +currentPlayDuration(playerId: UUID, in: Game) TimeInterval
         +totalPlayTime(playerId: UUID, in: Game) TimeInterval
@@ -170,7 +170,9 @@ sequenceDiagram
 
 ### Per-Stint position
 
-The position an Active player is covering lives on their open `Stint.position`, so each Stint in a Game can record a different one. `transition`'s optional `position` applies only when the call opens a new Stint. `setPosition(_:forOpenStintOf:in:)` sets or clears it later and throws `GameManagerError.noOpenStint` when the player has no open Stint. `currentPosition(playerId:in:)` reads it. Positions are trimmed, and a blank one is stored as `nil`. Automatic Substitution opens the incoming Stint with a `nil` position. The coach can set one afterwards from the player actions sheet. Position never affects play-time totals.
+The position an Active player is covering lives on their open `Stint.position`, so each Stint in a Game can record a different one. `transition`'s optional `position` applies only when the call opens a new Stint. `setPosition(_:forOpenStintOf:in:)` sets or clears it later and throws `GameManagerError.noOpenStint` when the player has no open Stint. `currentPosition(playerId:in:)` reads it. Positions are trimmed, and a blank one is stored as `nil`. Automatic Substitution and the Bench row's quick activate open the incoming Stint with a `nil` position. The coach can set one afterwards from the player actions sheet. Position never affects play-time totals.
+
+When the coach deliberately puts a player in, they can give a position up front, but never have to. Activating from the player actions sheet passes the sheet's optional Position field to `transition(...position:)`. Picking the incoming player in the Manual Substitution sheet passes its field to `manualSubstitution(...incomingPosition:)`, which records it on the incoming player's new Stint and leaves the outgoing player's closed Stint alone. A blank field gives a `nil` position, with the same taps as before. If the player has a Preferred Position on the Current Team (`RosterMembership.position`), it shows as a one-tap suggestion. It is never applied unless tapped.
 
 ```mermaid
 sequenceDiagram

@@ -6,13 +6,14 @@ This directory contains UI tests for the SubTimer application using XCTest UI te
 
 - `TimerViewUITests.swift` - Timer screen tests (7 tests)
 - `StintPositionUITests.swift` - Per-Stint position on Active rows and the player actions sheet (2 tests, #91)
+- `IncomingPositionUITests.swift` - Optional position and Preferred Position suggestion when activating or manually substituting (6 tests, #92)
 - `SettingsViewUITests.swift` - Settings screen tests (6 tests)
 - `PreferredPositionUITests.swift` - Set, change and clear a player's Preferred Position from the edit-player sheet (1 test, #90)
 - `PlayerComponentsUITests.swift` - Player component tests (7 tests, 2 of which are `measure()` performance tests)
 - `SubTimerUITests.swift` - App launch performance (1 test)
 - `SubTimerUITestsLaunchTests.swift` - App launch smoke test + screenshot (1 test)
 
-**Total UI Test Coverage: 25 tests**
+**Total UI Test Coverage: 31 tests**
 
 ### Hardening results (issues #43-#47)
 
