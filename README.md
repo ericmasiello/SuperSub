@@ -72,6 +72,20 @@ Every pull request runs the following GitHub Actions checks, defined in
   shards were skipped for a docs-only PR. It's the only check branch
   protection requires.
 
+GitHub sometimes finds no hosted macOS runner for a test shard and cancels it
+after about 15 minutes ("The job was not acquired by Runner of type hosted
+even after multiple attempts"), which fails **CI**. When a CI run finishes,
+the **Re-run unacquired CI jobs** workflow
+([`.github/workflows/rerun-unacquired-jobs.yml`](./.github/workflows/rerun-unacquired-jobs.yml))
+re-runs its failed jobs if that is the only thing that went wrong, at most
+twice per run. It never re-runs a real failure, a run a newer push cancelled,
+or a commit that is no longer the PR's head. Its job summary in the Actions
+tab says what it re-ran or why it didn't. To see what it would decide for a
+run, use
+`scripts/rerun-unacquired-jobs.sh --dry-run RUN_ID ATTEMPT` (or `--replay` to
+judge an old attempt as it was when it finished). Because it runs
+on `workflow_run`, changes to it only take effect once they're on `main`.
+
 ### Performance test tiering
 
 The XCTest `measure{}` tests listed in
