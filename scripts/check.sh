@@ -34,11 +34,19 @@ if [ -n "${CI:-}" ]; then
   export TEST_RUNNER_CI=1
 fi
 
+# The XCTest `measure{}` tests are skipped here as in ci.yml: they're slow and
+# signal "did it get slower", not "did it break". perf.yml runs them.
+skip_testing_flags=()
+while IFS= read -r target; do
+  [ -n "$target" ] && skip_testing_flags+=("-skip-testing:$target")
+done < scripts/ui-performance-tests.txt
+
 xcodebuild test \
   -project SubTimer.xcodeproj \
   -scheme SubTimer \
   -testPlan SubTimerCI \
   -destination "$destination" \
   -only-testing:SubTimerTests \
+  "${skip_testing_flags[@]}" \
   "$@" \
   -quiet

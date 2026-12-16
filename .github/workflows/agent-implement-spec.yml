@@ -155,7 +155,7 @@ jobs:
     if: >-
       github.event_name != 'issues' ||
       github.event.label.name == 'agent:implement-spec'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
 
     outputs:
@@ -268,7 +268,7 @@ jobs:
   decompose:
     needs: survey
     if: needs.survey.outputs.mode == 'decompose'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     env:
@@ -408,8 +408,17 @@ jobs:
 
       - name: Install SwiftLint
         # The pre-commit hook lets a commit through when SwiftLint is
-        # missing, so it has to be here or the hook checks nothing.
-        run: brew install swiftlint
+        # missing, so it has to be here or the hook checks nothing. The
+        # version is the one ci.yml runs (.swiftlint-version), so the agent's
+        # commits pass the same rules the PR's CI checks; Homebrew would
+        # install whatever is newest.
+        run: |
+          set -euo pipefail
+          version="$(cat .swiftlint-version)"
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/${version}/portable_swiftlint.zip"
+          unzip -q -o "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -475,8 +484,9 @@ jobs:
           # Same as agent-implement.yml: the agent commits through the repo's
           # pre-commit hook. Fail if it, or the SwiftLint it runs, is missing.
           git config core.hooksPath scripts/git-hooks
-          if [ ! -x scripts/git-hooks/pre-commit ] || ! command -v swiftlint >/dev/null; then
-            echo "::error::The pre-commit hook or SwiftLint is missing."
+          if [ ! -x scripts/git-hooks/pre-commit ] \
+            || [ "$(swiftlint version 2>/dev/null)" != "$(cat .swiftlint-version)" ]; then
+            echo "::error::The pre-commit hook, or SwiftLint at the version in .swiftlint-version, is missing."
             exit 1
           fi
 
@@ -628,7 +638,7 @@ jobs:
       always() &&
       needs.survey.result == 'success' &&
       contains(fromJSON('["decompose", "implement"]'), needs.survey.outputs.mode)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
 
     steps:

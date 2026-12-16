@@ -153,8 +153,17 @@ jobs:
 
       - name: Install SwiftLint
         # The pre-commit hook lets a commit through when SwiftLint is
-        # missing, so it has to be here or the hook checks nothing.
-        run: brew install swiftlint
+        # missing, so it has to be here or the hook checks nothing. The
+        # version is the one ci.yml runs (.swiftlint-version), so the agent's
+        # commits pass the same rules the PR's CI checks; Homebrew would
+        # install whatever is newest.
+        run: |
+          set -euo pipefail
+          version="$(cat .swiftlint-version)"
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/${version}/portable_swiftlint.zip"
+          unzip -q -o "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -182,8 +191,9 @@ jobs:
           # because without it the agent's commits would skip SwiftLint
           # without anyone noticing.
           git config core.hooksPath scripts/git-hooks
-          if [ ! -x scripts/git-hooks/pre-commit ] || ! command -v swiftlint >/dev/null; then
-            echo "::error::The pre-commit hook or SwiftLint is missing."
+          if [ ! -x scripts/git-hooks/pre-commit ] \
+            || [ "$(swiftlint version 2>/dev/null)" != "$(cat .swiftlint-version)" ]; then
+            echo "::error::The pre-commit hook, or SwiftLint at the version in .swiftlint-version, is missing."
             exit 1
           fi
 
@@ -316,3 +326,58 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh issue edit "$ISSUE_NUMBER" --remove-label "agent:in-progress" || true
+
+  # GitHub sometimes finds no hosted macOS runner and cancels a job after
+  # about 15 minutes without running a single step (#119). ci.yml's runs are
+  # re-run by rerun-unacquired-jobs.yml, but that only watches CI, and a
+  # factory run that never started leaves no trace: no `agent:in-progress`,
+  # no comment, and the trigger label still on the issue. This job runs on
+  # Ubuntu, which doesn't run short, so it can notice. It retries by putting
+  # the label back on, which starts a fresh run, at most twice in two hours,
+  # then marks the issue `agent:blocked`. See ADR-0015.
+  no-runner:
+    needs: implement
+    if: always() && needs.implement.result == 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+
+    env:
+      # On the job: no checkout, no agent, just `gh` and `jq`.
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      TRIGGER: agent:implement
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Retry if GitHub never assigned a runner
+        run: |
+          set -euo pipefail
+          # The same test as scripts/rerun-unacquired-jobs.sh: no runner, no
+          # steps, and GitHub's "not acquired" annotation. Anything else
+          # (a timeout, a person cancelling the run) already reported itself
+          # from the job's own `always()` steps, or was meant.
+          job="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name == "implement")')"
+          if [ "$(jq '(.runner_id // 0) == 0 and ((.steps // []) | length) == 0' <<<"$job")" != true ] \
+            || ! gh api "repos/$GH_REPO/check-runs/$(jq -r .id <<<"$job")/annotations" --jq '.[].message' \
+              | grep -qF "The job was not acquired by Runner of type hosted"; then
+            echo "The implement job started, or was cancelled on purpose. Nothing to do."
+            exit 0
+          fi
+
+          marker="<!-- factory:no-runner -->"
+          recent="$(gh issue view "$ISSUE_NUMBER" --json comments --jq \
+            "[.comments[] | select((.body | contains(\"$marker\")) and .createdAt > (now - 7200 | todate))] | length")"
+          if [ "$recent" -lt 2 ]; then
+            gh issue comment "$ISSUE_NUMBER" --body \
+              "GitHub found no macOS runner for [this run](${RUN_URL}). Retrying ($((recent + 1)) of 2). <!-- factory:status --> $marker"
+            # Off and on again: a label that's already there fires no event.
+            gh issue edit "$ISSUE_NUMBER" --remove-label "$TRIGGER"
+            gh issue edit "$ISSUE_NUMBER" --add-label "$TRIGGER"
+          else
+            gh issue edit "$ISSUE_NUMBER" --remove-label "$TRIGGER" --add-label "agent:blocked"
+            gh issue comment "$ISSUE_NUMBER" --body \
+              "GitHub found no macOS runner for [this run](${RUN_URL}), three times in two hours. Re-add \`${TRIGGER}\` to retry. <!-- factory:status --> $marker"
+          fi

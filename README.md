@@ -265,7 +265,9 @@ are the only reason this repo has a `package.json` (see ADR-0014).
 
 The workflows set `agent:in-progress` while they run, `agent:blocked` when a
 run fails (re-add the trigger label to retry), and `agent:queued` on spec
-tickets waiting their turn.
+tickets waiting their turn. When GitHub finds no macOS runner for an
+implement or review run, the workflow puts the trigger label back on to
+retry, at most twice in two hours (ADR-0015).
 
 They need two repository secrets:
 
@@ -275,5 +277,7 @@ They need two repository secrets:
   read/write.
 
 The agents commit through `scripts/git-hooks/pre-commit` and run
-`scripts/check.sh` before they finish. Each workflow file's header comment
-explains its trigger, its tokens and where it runs.
+`scripts/check.sh` before they finish, with the SwiftLint version CI pins.
+Only the jobs that build run on macOS; ADR-0015 explains which and why.
+Each workflow file's header comment explains its trigger, its tokens and
+where it runs.
