@@ -549,11 +549,15 @@ final class SettingsViewUITests: XCTestCase {
     // MARK: - Teams Helpers
 
     private func currentTeamLabel(contains name: String) -> Bool {
-        let label = app.descendants(matching: .any)["settings.currentTeam"]
+        let label = app.buttons["settings.currentTeam"]
         guard label.waitForExistence(timeout: UITestTimeout.launch) else { return false }
-        let predicate = NSPredicate(format: "label CONTAINS %@", name)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: label)
-        return XCTWaiter().wait(for: [expectation], timeout: UITestTimeout.standard) == .completed
+        // Polled like `waitForValueChange`: `value` is `Any?` and doesn't
+        // bridge reliably through NSPredicate.
+        let deadline = Date().addingTimeInterval(UITestTimeout.standard)
+        while Date() < deadline, !((label.value as? String) ?? "").contains(name) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return ((label.value as? String) ?? "").contains(name)
     }
 
     private func teamRow(_ name: String) -> XCUIElement {

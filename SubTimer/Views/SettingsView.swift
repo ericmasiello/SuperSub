@@ -42,6 +42,9 @@ struct SettingsView: View {
                 configurationSection
                 sessionManagementSectionWithNav
             }
+            // Compact spacing absorbs the height the Team section added, so the
+            // rest of the Form stays where it was before Teams (#88).
+            .listSectionSpacing(.compact)
             .navigationTitle("Settings")
             .sheet(isPresented: $showingAddPlayer) {
                 addPlayerSheet

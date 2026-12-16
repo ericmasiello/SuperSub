@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// Settings' top section: the Current Team's name and sport, plus the
-/// "Manage Teams" entry point.
+/// Settings' top section: the Current Team's name and sport, as the row that
+/// opens Manage Teams.
 struct TeamSectionView<Destination: View>: View {
     // MARK: - Properties
 
@@ -20,25 +20,22 @@ struct TeamSectionView<Destination: View>: View {
 
     var body: some View {
         Section {
-            VStack(alignment: .leading) {
-                Text(teamName)
-                    .font(.body)
-                if !sport.isEmpty {
-                    Text(sport)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("settings.currentTeam")
-
+            // A single line with no header: the Settings Form is lazy, and a
+            // taller Team section pushes Session History out of the loaded rows
+            // (existing SettingsViewUITests rely on it being there at launch).
             NavigationLink {
                 manageTeamsDestination()
             } label: {
-                Label("Manage Teams", systemImage: "person.3")
+                LabeledContent {
+                    Text("Manage Teams")
+                } label: {
+                    Text(sport.isEmpty ? teamName : "\(teamName) · \(sport)")
+                        .lineLimit(1)
+                }
             }
-        } header: {
-            Text("Team")
+            .accessibilityLabel("Manage Teams")
+            .accessibilityValue(sport.isEmpty ? teamName : "\(teamName), \(sport)")
+            .accessibilityIdentifier("settings.currentTeam")
         }
     }
 }
