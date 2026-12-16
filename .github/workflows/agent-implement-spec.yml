@@ -370,13 +370,13 @@ jobs:
   implement:
     needs: survey
     if: needs.survey.outputs.mode == 'implement'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
 
     env:
       # Pinned to match ci.yml (ADR-0005).
-      XCODE_VERSION: "26.5"
-      SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
+      XCODE_VERSION: "27.2"
+      SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
       GH_REPO: ${{ github.repository }}
       SPEC: ${{ needs.survey.outputs.spec }}
       TICKET: ${{ needs.survey.outputs.ticket }}
@@ -401,9 +401,9 @@ jobs:
         run: |
           set -euo pipefail
           udid="$(xcrun simctl list devices available -j | jq -r \
-            '.devices["com.apple.CoreSimulator.SimRuntime.iOS-26-5"][]? | select(.name == "iPhone 17") | .udid' \
+            '.devices["com.apple.CoreSimulator.SimRuntime.iOS-27-2"][]? | select(.name == "iPhone 17") | .udid' \
             | head -n1)"
-          [ -n "$udid" ] || { echo "::error::No iPhone 17 simulator on iOS 26.5."; exit 1; }
+          [ -n "$udid" ] || { echo "::error::No iPhone 17 simulator on iOS 27.2."; exit 1; }
           xcrun simctl bootstatus "$udid" -b
 
       - name: Install SwiftLint

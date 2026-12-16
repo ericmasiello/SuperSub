@@ -3,8 +3,8 @@ name: CI
 # Versions pinned deliberately (not "latest") so GitHub rotating its runner
 # images can't silently flip this red or change what gets tested. Bump these
 # on purpose when adopting a new Xcode release; check what's available on
-# the `macos-26` runner first:
-# https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md
+# the `xcode-27` runner first (ADR-0005):
+# https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
 #
 # Job layout (see ADR-0013): only the 3 `test` shards run on macOS, the
 # scarce runner on this account (#96). Everything else runs on Ubuntu, and
@@ -26,8 +26,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  XCODE_VERSION: "26.5"
-  SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
+  XCODE_VERSION: "27.2"
+  SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
   DERIVED_DATA_PATH: DerivedData
 
 jobs:
@@ -91,13 +91,13 @@ jobs:
   # waits on, and builds take ~2 minutes (see ADR-0013).
   #
   # Each shard runs its own classes serially (no -parallel-testing-enabled).
-  # Simulator-clone parallel testing reliably hung on this exact
-  # macos-26/Xcode 26.5 combination - see ADR-0008.
+  # Simulator-clone parallel testing reliably hung on macos-26/Xcode 26.5
+  # and hasn't been retried since the move to Xcode 27 - see ADR-0008.
   test:
     name: Test / ${{ matrix.shard }}
     needs: changes
     if: needs.changes.outputs.code_changed == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     strategy:
       fail-fast: false
       matrix:

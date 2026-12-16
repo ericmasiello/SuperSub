@@ -19,7 +19,7 @@
 
 set -euo pipefail
 
-destination="${SIMULATOR_DESTINATION:-platform=iOS Simulator,name=iPhone 17,OS=26.5}"
+destination="${SIMULATOR_DESTINATION:-platform=iOS Simulator,name=iPhone 17,OS=27.2}"
 
 echo "==> SwiftLint"
 swiftlint lint --strict --quiet
