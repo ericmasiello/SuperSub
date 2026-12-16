@@ -28,6 +28,9 @@ enum GameManagerError: Error, Equatable {
     case outgoingPlayerNotActive
     /// `manualSubstitution`'s incoming player is already in `activeOrder`.
     case incomingPlayerAlreadyActive
+    /// `setPosition` was called for a player with no open `Stint` in the `Game`
+    /// (i.e. not currently `.active`), so there's no Stint to record it on.
+    case noOpenStint
 }
 
 /// The result of a successful substitution: who came out, who came in.
@@ -63,7 +66,11 @@ final class GameManager {
     /// `Stint` when entering `.active` from elsewhere; closes the currently-open
     /// `Stint` when leaving `.active`. Both the bucket-membership change and the
     /// `Stint` open/close happen atomically within this single call.
-    func transition(playerId: UUID, to bucket: RotationBucket, in game: Game) throws {
+    ///
+    /// `position` is recorded on the new `Stint` (normalized, see `setPosition`)
+    /// only when this call opens one; it's ignored for any other transition,
+    /// including a redundant `.active` → `.active` call.
+    func transition(playerId: UUID, to bucket: RotationBucket, in game: Game, position: String? = nil) throws {
         let wasActive = game.activeOrder.contains(playerId)
         let entersActive = bucket == .active && !wasActive
 
@@ -88,14 +95,39 @@ final class GameManager {
         }
 
         if let enteringPlayer {
-            openNewStint(for: enteringPlayer, in: game)
+            openNewStint(for: enteringPlayer, in: game, position: Self.normalizedPosition(position))
         } else if bucket != .active && wasActive {
             closeOpenStint(for: playerId, in: game)
         }
     }
 
-    private func openNewStint(for player: Player, in game: Game, at date: Date = Date()) {
-        let stint = Stint(startDate: date, player: player, game: game)
+    /// Sets (or, with `nil`/blank, clears) the position `playerId` is covering on
+    /// their currently-open `Stint` in `game`. Earlier, closed `Stint`s keep their
+    /// own positions. Throws `GameManagerError.noOpenStint` when the player isn't
+    /// currently `.active`, rather than silently dropping the position.
+    func setPosition(_ position: String?, forOpenStintOf playerId: UUID, in game: Game) throws {
+        guard let openStint = findOpenStint(for: playerId, in: game) else {
+            throw GameManagerError.noOpenStint
+        }
+        openStint.position = Self.normalizedPosition(position)
+    }
+
+    /// The position recorded on `playerId`'s currently-open `Stint` in `game`, or
+    /// `nil` when none is set or they have no open `Stint`.
+    func currentPosition(playerId: UUID, in game: Game) -> String? {
+        findOpenStint(for: playerId, in: game)?.position
+    }
+
+    /// Trims surrounding whitespace; an empty result means "no position".
+    private static func normalizedPosition(_ position: String?) -> String? {
+        guard let trimmed = position?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        return trimmed
+    }
+
+    private func openNewStint(for player: Player, in game: Game, position: String? = nil, at date: Date = Date()) {
+        let stint = Stint(startDate: date, position: position, player: player, game: game)
         context.insert(stint)
         if game.stints == nil {
             game.stints = []

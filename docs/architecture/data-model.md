@@ -52,7 +52,9 @@ classDiagram
 ```mermaid
 classDiagram
     class GameManager {
-        +transition(playerId: UUID, to: RotationBucket, in: Game)
+        +transition(playerId: UUID, to: RotationBucket, in: Game, position: String?)
+        +setPosition(position: String?, forOpenStintOf: UUID, in: Game)
+        +currentPosition(playerId: UUID, in: Game) String?
         +automaticSubstitution(game: Game)
         +manualSubstitution(outgoing: UUID, incoming: UUID, game: Game)
         +addAdHocPlayer(player: Player, to: Game)
@@ -92,7 +94,7 @@ classDiagram
 
     GameManager ..> RotationBucket : uses
     GameManager --> Game : sole mutator of activeOrder/benchOrder/temporarilyOut
-    GameManager --> Stint : sole opener/closer
+    GameManager --> Stint : sole opener/closer, sets position
     TeamManager --> RosterMembership : sole creator/deleter, enforces (Player,Team) uniqueness
     TeamManager --> Team : creates, renames, updates defaults
 ```
@@ -130,11 +132,30 @@ sequenceDiagram
     participant Game
     participant Stint
 
-    Caller->>GameManager: transition(playerId, to: .active, in: game)
+    Caller->>GameManager: transition(playerId, to: .active, in: game, position: nil)
     GameManager->>Game: purge playerId from benchOrder/temporarilyOut
     GameManager->>Game: append playerId to activeOrder
-    GameManager->>Stint: open new Stint(player, game, startDate: now)
+    GameManager->>Stint: open new Stint(player, game, startDate: now, position)
     GameManager-->>Caller: bucket membership + Stint updated atomically, in one call
+```
+
+### Per-Stint position
+
+The position an Active player is covering lives on their open `Stint.position`, so each Stint in a Game can record a different one. `transition`'s optional `position` applies only when the call opens a new Stint. `setPosition(_:forOpenStintOf:in:)` sets or clears it later and throws `GameManagerError.noOpenStint` when the player has no open Stint. `currentPosition(playerId:in:)` reads it. Positions are trimmed, and a blank one is stored as `nil`. Automatic Substitution opens the incoming Stint with a `nil` position. The coach can set one afterwards from the player actions sheet. Position never affects play-time totals.
+
+```mermaid
+sequenceDiagram
+    participant Coach
+    participant TimerView
+    participant GameManager
+    participant Stint
+
+    Coach->>TimerView: tap Active player, Position "Goalie"
+    TimerView->>GameManager: setPosition("Goalie", forOpenStintOf: id, in: game)
+    GameManager->>Stint: openStint.position = "Goalie"
+    TimerView->>GameManager: currentPosition(id, in: game)
+    GameManager-->>TimerView: "Goalie"
+    TimerView-->>Coach: Active row shows "Goalie"
 ```
 
 ## Legacy data migration

@@ -288,7 +288,8 @@ struct TimerView: View {
             maxActiveCount: maxActive,
             currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
             onPlayerTap: { player in activeSheet = .playerActions(player) },
-            onReorder: { self.reorderPlayers($0, role: .active) }
+            onReorder: { self.reorderPlayers($0, role: .active) },
+            currentPosition: { resolvedCurrentPosition(for: $0) }
         )
     }
 
@@ -321,6 +322,11 @@ struct TimerView: View {
     private func resolvedTotalPlayTime(for player: Player) -> TimeInterval {
         guard let game = currentGame else { return 0 }
         return gameManager.totalPlayTime(playerId: player.id, in: game)
+    }
+
+    private func resolvedCurrentPosition(for player: Player) -> String? {
+        guard let game = currentGame else { return nil }
+        return gameManager.currentPosition(playerId: player.id, in: game)
     }
 
     private var substituteButtonSection: some View {
@@ -374,6 +380,13 @@ struct TimerView: View {
             },
             onClose: {
                 activeSheet = nil
+            },
+            currentPosition: resolvedCurrentPosition(for: player),
+            onSetPosition: { position in
+                guard let game = currentGame else { return }
+                // The field only shows for an Active player, who always has an
+                // open Stint, so `noOpenStint` can't happen here.
+                try? gameManager.setPosition(position, forOpenStintOf: player.id, in: game)
             }
         )
     }
