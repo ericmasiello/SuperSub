@@ -1,0 +1,13 @@
+{
+  "name": "supersub-factory",
+  "private": true,
+  "description": "Node tooling for the software-factory agent workflows in .sandcastle/agent-workflows. The app itself is built with Xcode.",
+  "type": "module",
+  "devDependencies": {
+    "@ai-hero/sandcastle": "^0.14.0",
+    "@types/node": "^22",
+    "tsx": "^4.23.13",
+    "typescript": "^5.9.3",
+    "zod": "^3.25.36"
+  }
+}

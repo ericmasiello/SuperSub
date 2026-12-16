@@ -41,3 +41,6 @@ fastlane/test_output
 # Agent PR-feedback scratch state (address-pr-feedback skill) - local
 # bookkeeping only, never meant to be committed.
 .scratch/
+
+# Node tooling for the software-factory scripts (.sandcastle/)
+node_modules/

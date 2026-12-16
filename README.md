@@ -112,6 +112,19 @@ code regressed.
 This is an Xcode project, so tests run via `xcodebuild test` rather than a
 package-manager script.
 
+### Run the pre-push checks
+
+`scripts/check.sh` runs SwiftLint, the UI-shard check, a build, and the unit
+tests against the CI test plan, on the same simulator CI pins. Pass extra
+`xcodebuild` arguments to add UI test classes:
+
+```bash
+scripts/check.sh
+scripts/check.sh -only-testing:SubTimerUITests/TimerViewUITests
+```
+
+Set `SIMULATOR_DESTINATION` to use a different simulator.
+
 ### Targets
 
 - `SubTimerTests` — unit tests
@@ -235,3 +248,36 @@ autocreated plan with 0 test targets got substituted in). Check
   **Default**, rather than an entry labeled "(Autocreated)".
 - Commit the updated `.xcscheme` and the `.xctestplan` file so the fix
   survives future edits made through Xcode's UI.
+
+## Software factory
+
+Four GitHub Actions workflows hand issues and pull requests to Claude Code
+agents. Each one runs a [Sandcastle](https://www.npmjs.com/package/@ai-hero/sandcastle)
+script from `.sandcastle/agent-workflows/`. That and the agents' own tooling
+are the only reason this repo has a `package.json` (see ADR-0014).
+
+| Label | On | Workflow | What happens |
+| --- | --- | --- | --- |
+| `agent:explore` | issue | `agent-explore.yml` | Reads every issue with the label as one batch, posts findings on each, and closes duplicates. Read-only. |
+| `agent:implement` | issue | `agent-implement.yml` | Builds the ticket on macOS and opens a draft PR. |
+| `agent:review` | PR | `agent-review.yml` | Reviews the PR against `CODING_STANDARDS.md` and the issue it closes, commits fixes, leaves inline comments, and marks it ready. |
+| `agent:implement-spec` | issue | `agent-implement-spec.yml` | Splits a spec into a queue of `spec:<n>` tickets, then builds them one at a time, handing each PR to review. |
+
+The workflows set `agent:in-progress` while they run, `agent:blocked` when a
+run fails (re-add the trigger label to retry), and `agent:queued` on spec
+tickets waiting their turn. When GitHub finds no macOS runner for an
+implement or review run, the workflow puts the trigger label back on to
+retry, at most twice in two hours (ADR-0015).
+
+They need two repository secrets:
+
+- `CLAUDE_CODE_OAUTH_TOKEN`: from `claude setup-token`.
+- `FACTORY_PAT`: a fine-grained personal access token on this repository
+  with Issues, Pull requests, Contents, Workflows and Actions set to
+  read/write.
+
+The agents commit through `scripts/git-hooks/pre-commit` and run
+`scripts/check.sh` before they finish, with the SwiftLint version CI pins.
+Only the jobs that build run on macOS; ADR-0015 explains which and why.
+Each workflow file's header comment explains its trigger, its tokens and
+where it runs.
