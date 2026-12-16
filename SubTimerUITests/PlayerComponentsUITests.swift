@@ -20,6 +20,8 @@
 
 import XCTest
 
+// swiftlint:disable file_length
+
 final class PlayerComponentsUITests: XCTestCase {
     // Standard XCTest UI-test scaffolding: `app` is always assigned in
     // `setUpWithError` before any test method runs, so the implicit unwrap
@@ -36,13 +38,13 @@ final class PlayerComponentsUITests: XCTestCase {
 
         // Navigate to Timer tab where player components are visible
         let timerTab = app.tabBars.buttons["Timer"]
-        XCTAssertTrue(timerTab.waitForExistence(timeout: 8), "Timer tab should exist")
+        XCTAssertTrue(timerTab.waitForExistence(timeout: UITestTimeout.launch), "Timer tab should exist")
         timerTab.tap()
 
         // Wait for the actual player content to render instead of sleeping
         // for a fixed duration.
         XCTAssertTrue(
-            app.staticTexts["Active Players"].waitForExistence(timeout: 8),
+            app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.launch),
             "Timer view should finish loading player sections"
         )
     }
@@ -98,9 +100,9 @@ final class PlayerComponentsUITests: XCTestCase {
         var remainingSwipes = 10
         while !element.exists, remainingSwipes > 0 {
             app.swipeUp()
-            remainingSwipes -= element.waitForExistence(timeout: 1) ? 0 : 1
+            remainingSwipes -= element.waitForExistence(timeout: UITestTimeout.short) ? 0 : 1
         }
-        return element.waitForExistence(timeout: 2)
+        return element.waitForExistence(timeout: UITestTimeout.short)
     }
 
     /// Finds the row (of a given status) whose displayed name matches
@@ -151,7 +153,7 @@ final class PlayerComponentsUITests: XCTestCase {
             app.swipeUp()
             app.swipeDown()
             XCTAssertTrue(
-                app.staticTexts["Active Players"].waitForExistence(timeout: 2),
+                app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.short),
                 "Should remain on timer view after scrolling"
             )
         }
@@ -162,7 +164,7 @@ final class PlayerComponentsUITests: XCTestCase {
         // `scrollUntilVisible`'s doc comment).
         XCTContext.runActivity(named: "Temporarily Out section appears for the seeded temp-out player") { _ in
             XCTAssertTrue(
-                app.staticTexts["Temporarily Out"].waitForExistence(timeout: 2),
+                app.staticTexts["Temporarily Out"].waitForExistence(timeout: UITestTimeout.short),
                 "Temporarily Out section should appear when a player has that status"
             )
             XCTAssertTrue(
@@ -188,7 +190,7 @@ final class PlayerComponentsUITests: XCTestCase {
     @MainActor
     func testActivePlayerRowRendersContent() {
         let activeRows = playerRow(status: "active")
-        guard activeRows.firstMatch.waitForExistence(timeout: 3) else {
+        guard activeRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one active player row from seeded fixture data")
             return
         }
@@ -220,7 +222,7 @@ final class PlayerComponentsUITests: XCTestCase {
     @MainActor
     func testBenchPlayerRowRendersContent() {
         let benchRows = playerRow(status: "bench")
-        guard benchRows.firstMatch.waitForExistence(timeout: 3) else {
+        guard benchRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one benched player row from seeded fixture data")
             return
         }
@@ -263,7 +265,10 @@ final class PlayerComponentsUITests: XCTestCase {
         let tempOutRows = returnToBenchButtons()
 
         XCTContext.runActivity(named: "At least one player row renders across all sections") { _ in
-            XCTAssertTrue(activeRows.firstMatch.waitForExistence(timeout: 3), "Active rows should render")
+            XCTAssertTrue(
+                activeRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard),
+                "Active rows should render"
+            )
             let totalCount = activeRows.count + benchRows.count + tempOutRows.count
             let rowCountsDescription = "active: \(activeRows.count), bench: \(benchRows.count), "
                 + "tempOut: \(tempOutRows.count)"
@@ -298,7 +303,7 @@ final class PlayerComponentsUITests: XCTestCase {
     // swiftlint:disable:next function_body_length
     func testPlayerRowStatusTransitionFlow() {
         let activeRows = playerRow(status: "active")
-        guard activeRows.firstMatch.waitForExistence(timeout: 3) else {
+        guard activeRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one active player row from seeded fixture data")
             return
         }
@@ -314,14 +319,14 @@ final class PlayerComponentsUITests: XCTestCase {
             moreButton(in: firstRow, status: "active").tap()
 
             let tempOutButton = app.buttons["Mark Temporarily Out"]
-            guard tempOutButton.waitForExistence(timeout: 2) else {
+            guard tempOutButton.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Mark Temporarily Out action should be available for an active player")
                 return
             }
             tempOutButton.tap()
 
             XCTAssertTrue(
-                app.staticTexts["Temporarily Out"].waitForExistence(timeout: 2),
+                app.staticTexts["Temporarily Out"].waitForExistence(timeout: UITestTimeout.short),
                 "Temporarily Out section should appear"
             )
             // The temp-out row lives in a `LazyVStack` below the fold (see
@@ -344,25 +349,25 @@ final class PlayerComponentsUITests: XCTestCase {
             returnButton.tap()
 
             XCTAssertTrue(
-                app.staticTexts["Bench"].waitForExistence(timeout: 2),
+                app.staticTexts["Bench"].waitForExistence(timeout: UITestTimeout.short),
                 "Bench section should still exist after returning a player"
             )
             XCTAssertTrue(
-                app.staticTexts[transitionedPlayerName].waitForExistence(timeout: 2),
+                app.staticTexts[transitionedPlayerName].waitForExistence(timeout: UITestTimeout.short),
                 "Player name should still be displayed after returning to the bench"
             )
         }
 
         XCTContext.runActivity(named: "Activating a benched player moves them to Active Players") { _ in
             let benchRow = row(status: "bench", named: transitionedPlayerName)
-            guard benchRow.waitForExistence(timeout: 2) else {
+            guard benchRow.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Expected to find \(transitionedPlayerName) back on the bench")
                 return
             }
             moreButton(in: benchRow, status: "bench").tap()
 
             let activateButton = app.buttons["Activate Player"]
-            guard activateButton.waitForExistence(timeout: 2) else {
+            guard activateButton.waitForExistence(timeout: UITestTimeout.short) else {
                 // Only offered when the active roster has room; close
                 // gracefully rather than fail if capacity was reached.
                 app.buttons["Close"].tap()
@@ -371,7 +376,7 @@ final class PlayerComponentsUITests: XCTestCase {
             activateButton.tap()
 
             XCTAssertTrue(
-                app.staticTexts[transitionedPlayerName].waitForExistence(timeout: 2),
+                app.staticTexts[transitionedPlayerName].waitForExistence(timeout: UITestTimeout.short),
                 "Player name should still be displayed after activation"
             )
         }
