@@ -8,6 +8,10 @@ name: Performance tests
 # Kept out of ci.yml so applying a label can't cancel and restart the
 # required run (#96). Once labeled, every push re-runs these until the label
 # is removed.
+#
+# The Xcode and simulator pins and the setup steps mirror ci.yml; bump both
+# together. The label name is written out literally below because `env` isn't
+# available in `concurrency` or a job-level `if`.
 
 on:
   pull_request:

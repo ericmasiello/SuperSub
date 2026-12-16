@@ -1,5 +1,7 @@
 # Unit tests run serially in-process
 
+> **Update:** Since ADR-0013, CI runs `xcodebuild test` directly instead of `test-without-building`. The test plan setting applies the same way.
+
 `SubTimer.xctestplan` and `SubTimerCI.xctestplan` set `"parallelizable" : false` on the SubTimerTests target, so Swift Testing runs its suites one at a time instead of concurrently in the one test-host process. The generated `.xctestrun` that CI's `test-without-building` uses picks this up as `InProcessParallelizationEnabled = false`.
 
 The reason is `DataMigrationTests`. It seeds legacy stores through the frozen `SchemaV1`/`SchemaV2` model classes, whose entity names (`Player`, …) match the live models. SwiftData crashes the process (`NSUnknownKeyException: the entity Player is not key value coding-compliant for the key "rosterMemberships"`) when a `SchemaV1` save runs while another suite is saving live `Player`s. A probe showed the two orders: live save then `SchemaV1` seed 50 times in a row passed, but the same seed with live saves running on another task crashed straight away. `@Suite(.serialized)` didn't help because it only orders the tests within that one suite. With parallel suites the crash happened in about 1 of 4 CI runs and on every local run under Xcode 27.3 (#111).

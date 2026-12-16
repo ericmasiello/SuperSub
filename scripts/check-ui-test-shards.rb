@@ -5,8 +5,8 @@
 #
 # Each UI shard runs only the classes it names, so a new class that nobody
 # adds to a shard silently never runs on CI (see #113). Run from the repo
-# root; CI runs it in the SwiftLint job. Uses only Ruby's standard library,
-# which ships with macOS.
+# root; CI runs it in the SwiftLint job, on Ubuntu. Uses only Ruby's
+# standard library, which ships with macOS and GitHub's Ubuntu runners.
 
 require "yaml"
 

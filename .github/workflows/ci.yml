@@ -9,6 +9,7 @@ name: CI
 # Job layout (see ADR-0013): only the 3 `test` shards run on macOS, the
 # scarce runner on this account (#96). Everything else runs on Ubuntu, and
 # the `CI` gate job at the bottom is the single required check on `main`.
+# perf.yml repeats the Xcode and simulator pins below; bump both together.
 
 on:
   pull_request:
@@ -34,23 +35,32 @@ jobs:
     name: Detect changes
     runs-on: ubuntu-24.04
     outputs:
-      code: ${{ steps.classify.outputs.code }}
+      code_changed: ${{ steps.classify.outputs.code_changed }}
     steps:
       - name: Classify changed files
         id: classify
         env:
           GH_TOKEN: ${{ github.token }}
+        # The file list is written out first, not read through `< <(...)`:
+        # a failure inside process substitution doesn't fail the step, and
+        # an empty list would read as "docs only" and skip every test.
         run: |
-          code=false
+          gh api --paginate \
+            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            --jq '.[].filename' > changed-files.txt
+          if [ ! -s changed-files.txt ]; then
+            echo "::error::Found no changed files for this PR" >&2
+            exit 1
+          fi
+
+          code_changed=false
           while IFS= read -r file; do
             case "$file" in
               docs/*|*.md|.github/ISSUE_TEMPLATE/*) ;;
-              *) code=true; echo "Code change: $file" ;;
+              *) code_changed=true; echo "Code change: $file" ;;
             esac
-          done < <(gh api --paginate \
-            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
-            --jq '.[].filename')
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          done < changed-files.txt
+          echo "code_changed=$code_changed" >> "$GITHUB_OUTPUT"
 
   lint:
     name: SwiftLint
@@ -84,7 +94,7 @@ jobs:
   test:
     name: Test / ${{ matrix.shard }}
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code_changed == 'true'
     runs-on: macos-26
     strategy:
       fail-fast: false
@@ -170,6 +180,10 @@ jobs:
   # never needs a protection change. It runs even when a dependency failed
   # or was skipped, and passes only if every job passed or the test shards
   # were skipped because the PR changes nothing but docs.
+  #
+  # `always()`, not `!cancelled()`: a cancelled run would then skip this job,
+  # and GitHub counts a skipped required check as passing. The cost is a red
+  # `CI` on commits whose run a newer push cancelled.
   ci:
     name: CI
     if: always()
@@ -181,7 +195,7 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           LINT: ${{ needs.lint.result }}
           TEST: ${{ needs.test.result }}
-          CODE_CHANGED: ${{ needs.changes.outputs.code }}
+          CODE_CHANGED: ${{ needs.changes.outputs.code_changed }}
         run: |
           echo "changes=$CHANGES lint=$LINT test=$TEST code_changed=$CODE_CHANGED"
           if [ "$CHANGES" != "success" ] || [ "$LINT" != "success" ]; then
