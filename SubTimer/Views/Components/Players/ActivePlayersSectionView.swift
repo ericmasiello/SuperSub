@@ -118,10 +118,10 @@ struct ActivePlayersSectionView: View {
     ]
     ActivePlayersSectionView(
         players: [
-            Player(name: "John Doe", status: .active),
-            Player(name: "Jane Smith", status: .active),
-            Player(name: "Mike Johnson", status: .active),
-            Player(name: "Sarah Williams", status: .active)
+            Player(name: "John Doe"),
+            Player(name: "Jane Smith"),
+            Player(name: "Mike Johnson"),
+            Player(name: "Sarah Williams")
         ],
         maxActiveCount: 4,
         currentPlayDuration: { durations[$0.name] ?? 0 },
@@ -145,7 +145,7 @@ struct ActivePlayersSectionView: View {
 #Preview("Single Player") {
     ActivePlayersSectionView(
         players: [
-            Player(name: "Solo Player", status: .active)
+            Player(name: "Solo Player")
         ],
         maxActiveCount: 4,
         currentPlayDuration: { _ in 200 },
@@ -159,9 +159,9 @@ struct ActivePlayersSectionView: View {
     let durations: [String: TimeInterval] = ["Player 1": 120, "Player 2": 180, "Player 3": 90]
     ActivePlayersSectionView(
         players: [
-            Player(name: "Player 1", status: .active),
-            Player(name: "Player 2", status: .active),
-            Player(name: "Player 3", status: .active)
+            Player(name: "Player 1"),
+            Player(name: "Player 2"),
+            Player(name: "Player 3")
         ],
         maxActiveCount: 3,
         currentPlayDuration: { durations[$0.name] ?? 0 },
@@ -175,8 +175,8 @@ struct ActivePlayersSectionView: View {
     let durations: [String: TimeInterval] = ["Player 1": 120, "Player 2": 180]
     ActivePlayersSectionView(
         players: [
-            Player(name: "Player 1", status: .active),
-            Player(name: "Player 2", status: .active)
+            Player(name: "Player 1"),
+            Player(name: "Player 2")
         ],
         maxActiveCount: 5,
         currentPlayDuration: { durations[$0.name] ?? 0 },

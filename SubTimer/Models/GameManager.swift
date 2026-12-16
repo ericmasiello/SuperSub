@@ -196,8 +196,8 @@ final class GameManager {
     /// Resolves which `RotationBucket` `playerId` currently occupies in `game`.
     /// Defaults to `.benched` when the player is in none of the three buckets
     /// (e.g. a roster player never yet transitioned into this `Game`'s
-    /// rotation) — matching `Player.defaultStatus`'s old-model default, so a
-    /// player's very first appearance renders the same way under both models.
+    /// rotation) — matching the old, now-removed `Player.status`'s own
+    /// default, so a player's very first appearance renders the same way.
     func status(playerId: UUID, in game: Game) -> RotationBucket {
         if game.activeOrder.contains(playerId) {
             return .active
@@ -248,32 +248,14 @@ final class GameManager {
         game.temporarilyOut = Set(snapshot.temporarilyOutPlayers.map { $0.id })
 
         var stints: [Stint] = []
-        for player in snapshot.benchedPlayers + snapshot.temporarilyOutPlayers {
-            if let historicalStint = historicalStint(for: player, in: game) {
-                stints.append(historicalStint)
-            }
-        }
         for player in snapshot.activePlayers {
-            if let historicalStint = historicalStint(for: player, in: game) {
-                stints.append(historicalStint)
-            }
-            stints.append(Stint(startDate: player.activatedAtDate, player: player, game: game))
+            stints.append(Stint(startDate: Date(), player: player, game: game))
         }
 
         for stint in stints {
             context.insert(stint)
         }
         game.stints = stints
-    }
-
-    /// A closed `Stint` whose duration equals `player.totalPlayTime`, or
-    /// `nil` when there's nothing to carry over. Start/end dates are
-    /// otherwise arbitrary, ending at `Date()` so it never reads as
-    /// still-open.
-    private func historicalStint(for player: Player, in game: Game) -> Stint? {
-        guard player.totalPlayTime > 0 else { return nil }
-        let end = Date()
-        return Stint(startDate: end.addingTimeInterval(-player.totalPlayTime), endDate: end, player: player, game: game)
     }
 
     private func preservingOrder(of matchingPlayers: [Player], matching existingOrder: [UUID]) -> [UUID] {

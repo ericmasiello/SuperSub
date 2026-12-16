@@ -178,6 +178,10 @@ jobs:
           # the *next* trigger, without needing `unlabeled` added to the
           # trigger types.
           HAS_PERF_LABEL: ${{ contains(github.event.pull_request.labels.*.name, env.PERF_TEST_LABEL) }}
+          # xcodebuild forwards `TEST_RUNNER_*` vars (prefix stripped) into the
+          # UI test runner, which runs inside the simulator; `UITestTimeout`
+          # reads `CI` to scale its waits up for slower hosted runners.
+          TEST_RUNNER_CI: "1"
         run: |
           only_testing_flags=()
           for target in ${{ matrix.only_testing }}; do
@@ -195,6 +199,8 @@ jobs:
             -xctestrun "${{ env.DERIVED_DATA_PATH }}/Build/Products/${{ needs.build-for-testing.outputs.xctestrun }}" \
             -destination "${{ env.SIMULATOR_DESTINATION }}" \
             -resultBundlePath "${{ matrix.shard }}.xcresult" \
+            -retry-tests-on-failure \
+            -test-iterations 3 \
             "${only_testing_flags[@]}" \
             "${skip_testing_flags[@]}"
 

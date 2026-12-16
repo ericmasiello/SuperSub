@@ -157,33 +157,14 @@ struct GameManagerStatusAndOrderTests {
         #expect(game.activeOrder == [playerB.id, playerA.id])
     }
 
-    @Test func seedFromLegacyStatusCarriesOverTotalPlayTimeForBenchedPlayer() throws {
+    /// `Player` no longer carries a `totalPlayTime` to seed from, so this
+    /// scenario now collapses into the "no prior play time" case already
+    /// covered by `seedFromLegacyStatusCreatesNoStintForPlayerWithNoPriorPlayTime`
+    /// below - kept as `seedFromLegacyStatusOpensFreshStintForActivePlayer`
+    /// verifies the active-player half of the same simplification.
+    @Test func seedFromLegacyStatusOpensFreshStintForActivePlayer() throws {
         let context = try makeGameManagerTestContext()
-        let benched = Player(name: "Benched", totalPlayTime: 180)
-        let game = Game()
-        context.insert(benched)
-        context.insert(game)
-        let manager = GameManager(context: context)
-
-        manager.seedFromLegacyStatus(
-            LegacyRotationSnapshot(
-                activePlayers: [],
-                benchedPlayers: [benched],
-                temporarilyOutPlayers: [],
-                existingActiveOrder: [],
-                existingBenchOrder: []
-            ),
-            in: game
-        )
-
-        let total = manager.totalPlayTime(playerId: benched.id, in: game)
-        #expect(abs(total - 180) < 0.01)
-    }
-
-    @Test func seedFromLegacyStatusCarriesOverBothPriorTotalAndCurrentSegmentForActivePlayer() throws {
-        let context = try makeGameManagerTestContext()
-        let now = Date()
-        let active = Player(name: "Active", totalPlayTime: 120, activatedAtDate: now.addingTimeInterval(-30))
+        let active = Player(name: "Active")
         let game = Game()
         context.insert(active)
         context.insert(game)
@@ -200,10 +181,12 @@ struct GameManagerStatusAndOrderTests {
             in: game
         )
 
-        let currentDuration = manager.currentPlayDuration(playerId: active.id, in: game, now: now)
-        let total = manager.totalPlayTime(playerId: active.id, in: game, now: now)
-        #expect(abs(currentDuration - 30) < 0.01)
-        #expect(abs(total - 150) < 0.01)
+        // No explicit `now:` here: it must be evaluated after
+        // `seedFromLegacyStatus` opens the stint, or it could predate the
+        // stint's own internally-captured `Date()` and go negative.
+        let currentDuration = manager.currentPlayDuration(playerId: active.id, in: game)
+        #expect(currentDuration >= 0 && currentDuration < 1.0, "A fresh active player's stint should start now")
+        #expect((game.stints ?? []).count == 1, "Exactly one fresh stint should open for the active player")
     }
 
     @Test func seedFromLegacyStatusCreatesNoStintForPlayerWithNoPriorPlayTime() throws {

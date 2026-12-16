@@ -12,6 +12,14 @@ import SwiftUI
 struct SubTimerApp: App {
     var sharedModelContainer: ModelContainer = Self.makeModelContainer()
 
+    init() {
+        // Sheet/transition animations make UI tests timing-dependent on slow
+        // CI runners, so skip them (and speed the suite up) under UI testing.
+        if CommandLine.arguments.contains("--uitesting") {
+            UIView.setAnimationsEnabled(false)
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             MainTabView()
@@ -22,7 +30,7 @@ struct SubTimerApp: App {
     // MARK: - Model Container Setup
 
     private static func makeModelContainer() -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV3.self)
 
         // Use in-memory storage for UI testing
         let isUITesting = CommandLine.arguments.contains("--uitesting")
@@ -95,51 +103,87 @@ struct SubTimerApp: App {
     private static func setupTestData(in container: ModelContainer) {
         let context = ModelContext(container)
 
-        // Create test players
-        let player1 = Player(name: "Alice Johnson")
-        player1.status = .active
-        player1.currentPlayDuration = 120
-        player1.totalPlayTime = 300
-        // TimerView bootstraps its first Game's Stints from activatedAtDate
-        // (see GameManager.seedFromLegacyStatus, called from
-        // TimerView.resolveOrCreateGame) - backdating this keeps
-        // GameManager.currentPlayDuration in sync with currentPlayDuration above.
-        player1.activatedAtDate = Date().addingTimeInterval(-120)
+        let team = Team(name: "Dream Team", sport: "Soccer", preferredPlayTimeSeconds: 120, activePlayersCount: 5)
+        context.insert(team)
 
-        let player2 = Player(name: "Bob Smith")
-        player2.status = .active
-        player2.currentPlayDuration = 90
-        player2.totalPlayTime = 250
-        player2.activatedAtDate = Date().addingTimeInterval(-90)
-
-        let player3 = Player(name: "Charlie Brown")
-        player3.status = .benched
-        player3.totalPlayTime = 180
-
-        let player4 = Player(name: "Diana Prince")
-        player4.status = .benched
-        player4.totalPlayTime = 200
-
-        let player5 = Player(name: "Eve Martinez")
-        player5.status = .temporarilyOut
-        player5.totalPlayTime = 150
-
-        context.insert(player1)
-        context.insert(player2)
-        context.insert(player3)
-        context.insert(player4)
-        context.insert(player5)
-
-        // Create test configuration
-        let config = AppConfiguration()
-        config.preferredPlayTimeSeconds = 120
-        config.activePlayersCount = 5
-        context.insert(config)
+        let players = seedRoster(in: context, team: team)
+        try? context.save()
+        let game = seedGame(in: context, team: team, players: players)
+        try? context.save()
+        seedStints(in: context, game: game, players: players)
 
         do {
             try context.save()
         } catch {
             print("Failed to save test data: \(error)")
         }
+    }
+
+    private static func seedRoster(in context: ModelContext, team: Team) -> [Player] {
+        let players = [
+            Player(name: "Alice Johnson"),
+            Player(name: "Bob Smith"),
+            Player(name: "Charlie Brown"),
+            Player(name: "Diana Prince"),
+            Player(name: "Eve Martinez")
+        ]
+        for player in players {
+            context.insert(player)
+            context.insert(RosterMembership(player: player, team: team))
+        }
+        return players
+    }
+
+    private static func seedGame(in context: ModelContext, team: Team, players: [Player]) -> Game {
+        let game = Game(
+            preferredPlayTimeSeconds: 120,
+            activePlayersCount: 5,
+            activeOrder: [players[0].id, players[1].id],
+            benchOrder: [players[2].id, players[3].id],
+            temporarilyOut: [players[4].id],
+            team: team
+        )
+        context.insert(game)
+        return game
+    }
+
+    /// Reproduces the old fixture's play durations per-`Stint`: each active
+    /// player (`players[0]`/`players[1]`) gets a closed stint plus an open
+    /// one (so their total matches the old `totalPlayTime` while their open
+    /// segment matches the old `currentPlayDuration`); each benched/
+    /// temporarily-out player gets one closed stint totaling their old
+    /// `totalPlayTime`.
+    private static func seedStints(in context: ModelContext, game: Game, players: [Player]) {
+        // players[0] ("Alice"): closed 180s + open since 120s ago -> total 300s
+        context.insert(Stint(
+            startDate: Date().addingTimeInterval(-480), endDate: Date().addingTimeInterval(-300),
+            player: players[0], game: game
+        ))
+        context.insert(Stint(startDate: Date().addingTimeInterval(-120), player: players[0], game: game))
+
+        // players[1] ("Bob"): closed 160s + open since 90s ago -> total 250s
+        context.insert(Stint(
+            startDate: Date().addingTimeInterval(-340), endDate: Date().addingTimeInterval(-180),
+            player: players[1], game: game
+        ))
+        context.insert(Stint(startDate: Date().addingTimeInterval(-90), player: players[1], game: game))
+
+        // players[2] ("Charlie"): closed 180s
+        context.insert(Stint(
+            startDate: Date().addingTimeInterval(-500), endDate: Date().addingTimeInterval(-320),
+            player: players[2], game: game
+        ))
+
+        // players[3] ("Diana"): closed 200s
+        context.insert(Stint(
+            startDate: Date().addingTimeInterval(-400), endDate: Date().addingTimeInterval(-200),
+            player: players[3], game: game
+        ))
+
+        // players[4] ("Eve"): closed 150s
+        context.insert(Stint(
+            startDate: Date().addingTimeInterval(-450), endDate: Date().addingTimeInterval(-300),
+            player: players[4], game: game
+        ))
     }
 }

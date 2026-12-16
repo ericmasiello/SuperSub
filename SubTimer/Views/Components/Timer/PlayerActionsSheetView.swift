@@ -120,7 +120,7 @@ struct PlayerActionsSheetView: View {
 
 #Preview("Active Player") {
     PlayerActionsSheetView(
-        player: Player(name: "Alice", sortOrder: 0),
+        player: Player(name: "Alice"),
         status: .active,
         currentPlayDuration: 120, // 2 minutes
         totalPlayTime: 600, // 10 minutes
@@ -135,7 +135,7 @@ struct PlayerActionsSheetView: View {
 
 #Preview("Benched Player - Can Activate") {
     PlayerActionsSheetView(
-        player: Player(name: "Bob", sortOrder: 1),
+        player: Player(name: "Bob"),
         status: .benched,
         currentPlayDuration: 0,
         totalPlayTime: 450, // 7.5 minutes
@@ -150,7 +150,7 @@ struct PlayerActionsSheetView: View {
 
 #Preview("Benched Player - Cannot Activate") {
     PlayerActionsSheetView(
-        player: Player(name: "Charlie", sortOrder: 2),
+        player: Player(name: "Charlie"),
         status: .benched,
         currentPlayDuration: 0,
         totalPlayTime: 300, // 5 minutes
@@ -165,7 +165,7 @@ struct PlayerActionsSheetView: View {
 
 #Preview("Temporarily Out Player") {
     PlayerActionsSheetView(
-        player: Player(name: "Diana", sortOrder: 3),
+        player: Player(name: "Diana"),
         status: .temporarilyOut,
         currentPlayDuration: 0,
         totalPlayTime: 800, // 13.3 minutes
@@ -180,7 +180,7 @@ struct PlayerActionsSheetView: View {
 
 #Preview("Player with No Play Time") {
     PlayerActionsSheetView(
-        player: Player(name: "Eve", sortOrder: 4),
+        player: Player(name: "Eve"),
         status: .benched,
         currentPlayDuration: 0,
         totalPlayTime: 0,

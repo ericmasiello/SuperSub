@@ -11,25 +11,32 @@ import SwiftUI
 struct EditPlayerSheetView: View {
     // MARK: - Properties
 
-    let player: Player
-    let onSave: (String, PlayerStatus) -> Void
+    let playerName: String
+    let currentPlayDuration: TimeInterval
+    let totalPlayTime: TimeInterval
+    let createdDate: Date
+    let onSave: (String) -> Void
     let onCancel: () -> Void
 
     @State private var editedName: String
-    @State private var editedStatus: PlayerStatus
 
     // MARK: - Initialization
 
     init(
-        player: Player,
-        onSave: @escaping (String, PlayerStatus) -> Void,
+        playerName: String,
+        currentPlayDuration: TimeInterval,
+        totalPlayTime: TimeInterval,
+        createdDate: Date,
+        onSave: @escaping (String) -> Void,
         onCancel: @escaping () -> Void
     ) {
-        self.player = player
+        self.playerName = playerName
+        self.currentPlayDuration = currentPlayDuration
+        self.totalPlayTime = totalPlayTime
+        self.createdDate = createdDate
         self.onSave = onSave
         self.onCancel = onCancel
-        _editedName = State(initialValue: player.name)
-        _editedStatus = State(initialValue: player.status)
+        _editedName = State(initialValue: playerName)
     }
 
     // MARK: - Computed Properties
@@ -44,7 +51,6 @@ struct EditPlayerSheetView: View {
         NavigationStack {
             Form {
                 nameSection
-                statusSection
                 statisticsSection
             }
             .navigationTitle("Edit Player")
@@ -74,36 +80,25 @@ struct EditPlayerSheetView: View {
         }
     }
 
-    private var statusSection: some View {
-        Section("Status") {
-            Picker("Status", selection: $editedStatus) {
-                Text("On Bench").tag(PlayerStatus.benched)
-                Text("Currently Playing").tag(PlayerStatus.active)
-                Text("Temporarily Out").tag(PlayerStatus.temporarilyOut)
-            }
-            .pickerStyle(.inline)
-        }
-    }
-
     private var statisticsSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("Current Play Duration:")
                     Spacer()
-                    Text(TimeFormatter.format(player.currentPlayDuration))
+                    Text(TimeFormatter.format(currentPlayDuration))
                         .foregroundStyle(.secondary)
                 }
                 HStack {
                     Text("Total Play Time:")
                     Spacer()
-                    Text(TimeFormatter.format(player.totalPlayTime))
+                    Text(TimeFormatter.format(totalPlayTime))
                         .foregroundStyle(.secondary)
                 }
                 HStack {
                     Text("Created:")
                     Spacer()
-                    Text(player.createdDate, format: .dateTime.month().day().year())
+                    Text(createdDate, format: .dateTime.month().day().year())
                         .foregroundStyle(.secondary)
                 }
             }
@@ -116,64 +111,6 @@ struct EditPlayerSheetView: View {
 
     private func saveChanges() {
         let trimmedName = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        onSave(trimmedName, editedStatus)
+        onSave(trimmedName)
     }
-}
-
-// MARK: - Preview
-
-#Preview("Active Player") {
-    EditPlayerSheetView(
-        player: Player(
-            name: "Alice",
-            currentPlayDuration: 120,
-            totalPlayTime: 600,
-            status: .active,
-            sortOrder: 0
-        ),
-        onSave: { name, status in print("Save: \(name), \(status)") },
-        onCancel: { print("Cancel") }
-    )
-}
-
-#Preview("Benched Player") {
-    EditPlayerSheetView(
-        player: Player(
-            name: "Bob",
-            currentPlayDuration: 0,
-            totalPlayTime: 450,
-            status: .benched,
-            sortOrder: 1
-        ),
-        onSave: { name, status in print("Save: \(name), \(status)") },
-        onCancel: { print("Cancel") }
-    )
-}
-
-#Preview("Temporarily Out Player") {
-    EditPlayerSheetView(
-        player: Player(
-            name: "Charlie",
-            currentPlayDuration: 0,
-            totalPlayTime: 300,
-            status: .temporarilyOut,
-            sortOrder: 2
-        ),
-        onSave: { name, status in print("Save: \(name), \(status)") },
-        onCancel: { print("Cancel") }
-    )
-}
-
-#Preview("New Player - No Stats") {
-    EditPlayerSheetView(
-        player: Player(
-            name: "Diana",
-            currentPlayDuration: 0,
-            totalPlayTime: 0,
-            status: .benched,
-            sortOrder: 3
-        ),
-        onSave: { name, status in print("Save: \(name), \(status)") },
-        onCancel: { print("Cancel") }
-    )
 }

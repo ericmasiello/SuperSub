@@ -103,6 +103,29 @@ struct TeamManagerTests {
         #expect(membership.position == "Forward")
     }
 
+    @Test func rosterPlayersReturnsSortedAlphabetically() throws {
+        let context = try makeContext()
+        let playerA = Player(name: "Charlie")
+        let playerB = Player(name: "Alice")
+        let playerC = Player(name: "Bob")
+        let team = Team(name: "Warriors", sport: "Soccer")
+        context.insert(playerA)
+        context.insert(playerB)
+        context.insert(playerC)
+        context.insert(team)
+        let manager = TeamManager(context: context)
+        try manager.addToRoster(player: playerA, team: team)
+        try manager.addToRoster(player: playerB, team: team)
+        try manager.addToRoster(player: playerC, team: team)
+
+        let sorted = manager.rosterPlayers(for: team)
+
+        #expect(sorted.count == 3)
+        #expect(sorted[0].name == "Alice")
+        #expect(sorted[1].name == "Bob")
+        #expect(sorted[2].name == "Charlie")
+    }
+
     @Test func updateDefaultsChangesTeamPreferredPlayTimeAndActivePlayersCount() throws {
         let context = try makeContext()
         let team = Team(name: "Warriors", sport: "Soccer")
@@ -113,5 +136,35 @@ struct TeamManagerTests {
 
         #expect(team.preferredPlayTimeSeconds == 240)
         #expect(team.activePlayersCount == 5)
+    }
+
+    @Test func updateDefaultsSyncsOpenGameWhenProvided() throws {
+        let context = try makeContext()
+        let team = Team(name: "Warriors", sport: "Soccer")
+        context.insert(team)
+        let game = Game(preferredPlayTimeSeconds: 180, activePlayersCount: 4, team: team)
+        context.insert(game)
+        let manager = TeamManager(context: context)
+
+        manager.updateDefaults(
+            team: team, preferredPlayTimeSeconds: 240, activePlayersCount: 5, openGame: game
+        )
+
+        #expect(game.preferredPlayTimeSeconds == 240)
+        #expect(game.activePlayersCount == 5)
+    }
+
+    @Test func updateDefaultsLeavesOtherGamesUntouchedWhenNoOpenGameProvided() throws {
+        let context = try makeContext()
+        let team = Team(name: "Warriors", sport: "Soccer")
+        context.insert(team)
+        let endedGame = Game(preferredPlayTimeSeconds: 180, activePlayersCount: 4, team: team)
+        context.insert(endedGame)
+        let manager = TeamManager(context: context)
+
+        manager.updateDefaults(team: team, preferredPlayTimeSeconds: 240, activePlayersCount: 5)
+
+        #expect(endedGame.preferredPlayTimeSeconds == 180)
+        #expect(endedGame.activePlayersCount == 4)
     }
 }

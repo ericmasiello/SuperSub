@@ -71,25 +71,6 @@ final class SettingsViewUITests: XCTestCase {
 
     // MARK: - Synchronization Helpers
 
-    /// Waits for `element` to stop existing (e.g. a sheet dismissing), instead
-    /// of sleeping for a fixed duration.
-    @discardableResult
-    private func waitForNonExistence(of element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
-        let predicate = NSPredicate(format: "exists == false")
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
-    }
-
-    /// Waits for `element`'s label to differ from `initialLabel`.
-    @discardableResult
-    private func waitForLabelChange(
-        of element: XCUIElement, from initialLabel: String, timeout: TimeInterval = 3
-    ) -> Bool {
-        let predicate = NSPredicate(format: "label != %@", initialLabel)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
-    }
-
     /// Waits for `element`'s accessibility value to differ from
     /// `initialValue`. Stepper's accessibility value updates on tap, but its
     /// label (the fixed "Active Players" title) does not, so this is used
@@ -98,7 +79,7 @@ final class SettingsViewUITests: XCTestCase {
     /// `Any?` and doesn't bridge reliably through NSPredicate/KVC.
     @discardableResult
     private func waitForValueChange(
-        of element: XCUIElement, from initialValue: String?, timeout: TimeInterval = 3
+        of element: XCUIElement, from initialValue: String?, timeout: TimeInterval = UITestTimeout.standard
     ) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline, (element.value as? String) == initialValue {
@@ -109,7 +90,7 @@ final class SettingsViewUITests: XCTestCase {
 
     /// Waits for the player roster's edit-button count to drop below
     /// `count`, instead of sleeping after a delete action.
-    private func waitForRowCountBelow(_ count: Int, timeout: TimeInterval = 3) -> Bool {
+    private func waitForRowCountBelow(_ count: Int, timeout: TimeInterval = UITestTimeout.standard) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if playerRowEditButtons().count < count { return true }
@@ -158,7 +139,8 @@ final class SettingsViewUITests: XCTestCase {
     func testInitialSettingsScreenState() {
         XCTContext.runActivity(named: "Settings view loads with its sections") { _ in
             XCTAssertTrue(
-                app.navigationBars["Settings"].waitForExistence(timeout: 2), "Settings view should load"
+                app.navigationBars["Settings"].waitForExistence(timeout: UITestTimeout.short),
+                "Settings view should load"
             )
             XCTAssertTrue(app.staticTexts["Players"].exists, "Players section should exist")
             XCTAssertTrue(app.staticTexts["Configuration"].exists, "Configuration section should exist")
@@ -173,19 +155,19 @@ final class SettingsViewUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Add Player button exists and is accessible") { _ in
             let addButton = addPlayerButton()
-            XCTAssertTrue(addButton.waitForExistence(timeout: 2), "Add player button should exist")
+            XCTAssertTrue(addButton.waitForExistence(timeout: UITestTimeout.short), "Add player button should exist")
             XCTAssertFalse(addButton.label.isEmpty, "Add player button should have accessibility label")
         }
 
         XCTContext.runActivity(named: "Active Players stepper exists with an accessibility value") { _ in
             let stepper = app.steppers.firstMatch
-            XCTAssertTrue(stepper.waitForExistence(timeout: 2), "Active players stepper should exist")
+            XCTAssertTrue(stepper.waitForExistence(timeout: UITestTimeout.short), "Active players stepper should exist")
             XCTAssertNotNil(stepper.value, "Stepper should have accessibility value")
         }
 
         XCTContext.runActivity(named: "Preferred Play Time control exists with an accessibility value") { _ in
             let control = preferredTimeButton()
-            XCTAssertTrue(control.waitForExistence(timeout: 2), "Preferred time control should exist")
+            XCTAssertTrue(control.waitForExistence(timeout: UITestTimeout.short), "Preferred time control should exist")
             XCTAssertFalse(control.label.isEmpty, "Preferred time control should have an accessibility label")
         }
 
@@ -200,12 +182,13 @@ final class SettingsViewUITests: XCTestCase {
             timerTab.tap()
 
             let activeSection = app.staticTexts["Active Players"]
-            XCTAssertTrue(activeSection.waitForExistence(timeout: 2), "Should navigate to Timer view")
+            XCTAssertTrue(activeSection.waitForExistence(timeout: UITestTimeout.short), "Should navigate to Timer view")
 
             let settingsTab = app.tabBars.buttons["Settings"]
             settingsTab.tap()
             XCTAssertTrue(
-                app.navigationBars["Settings"].waitForExistence(timeout: 2), "Should return to Settings view"
+                app.navigationBars["Settings"].waitForExistence(timeout: UITestTimeout.short),
+                "Should return to Settings view"
             )
         }
     }
@@ -226,7 +209,8 @@ final class SettingsViewUITests: XCTestCase {
         XCTContext.runActivity(named: "Add button is disabled until a name is entered") { _ in
             addPlayerButton().tap()
             XCTAssertTrue(
-                app.navigationBars["Add Player"].waitForExistence(timeout: 2), "Add player sheet should appear"
+                app.navigationBars["Add Player"].waitForExistence(timeout: UITestTimeout.short),
+                "Add player sheet should appear"
             )
 
             let addConfirmButton = app.buttons["Add"]
@@ -272,7 +256,8 @@ final class SettingsViewUITests: XCTestCase {
             lastEditButton.tap()
 
             XCTAssertTrue(
-                app.navigationBars["Edit Player"].waitForExistence(timeout: 2), "Edit player sheet should appear"
+                app.navigationBars["Edit Player"].waitForExistence(timeout: UITestTimeout.short),
+                "Edit player sheet should appear"
             )
 
             let nameField = app.textFields.firstMatch
@@ -287,7 +272,7 @@ final class SettingsViewUITests: XCTestCase {
                 waitForNonExistence(of: app.navigationBars["Edit Player"]), "Sheet should dismiss after saving"
             )
             XCTAssertTrue(
-                app.staticTexts["Integration Test Player Edited"].waitForExistence(timeout: 2),
+                app.staticTexts["Integration Test Player Edited"].waitForExistence(timeout: UITestTimeout.short),
                 "Edited name should appear in the roster"
             )
         }
@@ -297,7 +282,10 @@ final class SettingsViewUITests: XCTestCase {
             lastPlayerRowSwipeTarget().swipeLeft()
 
             let deleteButton = app.buttons["Delete"]
-            XCTAssertTrue(deleteButton.waitForExistence(timeout: 2), "Delete action should appear on swipe")
+            XCTAssertTrue(
+                deleteButton.waitForExistence(timeout: UITestTimeout.short),
+                "Delete action should appear on swipe"
+            )
             deleteButton.tap()
 
             XCTAssertTrue(
@@ -316,7 +304,7 @@ final class SettingsViewUITests: XCTestCase {
     // swiftlint:disable:next function_body_length
     func testConfigurationFlow() {
         let stepper = app.steppers.firstMatch
-        XCTAssertTrue(stepper.waitForExistence(timeout: 2), "Stepper should exist")
+        XCTAssertTrue(stepper.waitForExistence(timeout: UITestTimeout.short), "Stepper should exist")
         // This test doesn't add/remove players, so the roster size observed
         // now is the stepper's maximum for its whole duration.
         let maxPlayers = playerRowEditButtons().count
@@ -333,7 +321,7 @@ final class SettingsViewUITests: XCTestCase {
             // at the stepper's maximum, so try Increment first and fall back
             // to Decrement if the value didn't actually move.
             incrementButton.tap()
-            if !waitForValueChange(of: stepper, from: initialValue, timeout: 1) {
+            if !waitForValueChange(of: stepper, from: initialValue, timeout: UITestTimeout.short) {
                 decrementButton.tap()
             }
             XCTAssertTrue(
@@ -343,12 +331,16 @@ final class SettingsViewUITests: XCTestCase {
             let timerTab = app.tabBars.buttons["Timer"]
             timerTab.tap()
             XCTAssertTrue(
-                app.staticTexts["Active Players"].waitForExistence(timeout: 2), "Should navigate to Timer view"
+                app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.short),
+                "Should navigate to Timer view"
             )
 
             let settingsTab = app.tabBars.buttons["Settings"]
             settingsTab.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 2), "Should return to Settings")
+            XCTAssertTrue(
+                app.navigationBars["Settings"].waitForExistence(timeout: UITestTimeout.short),
+                "Should return to Settings"
+            )
 
             XCTAssertNotEqual(
                 initialValue, app.steppers.firstMatch.value as? String,
@@ -380,7 +372,7 @@ final class SettingsViewUITests: XCTestCase {
             control.tap()
 
             let option = app.buttons["1:00"]
-            XCTAssertTrue(option.waitForExistence(timeout: 2), "Time option menu should appear")
+            XCTAssertTrue(option.waitForExistence(timeout: UITestTimeout.short), "Time option menu should appear")
             option.tap()
 
             XCTAssertTrue(
@@ -408,27 +400,22 @@ final class SettingsViewUITests: XCTestCase {
         XCTContext.runActivity(named: "Session History shows the empty state and returns to Settings") { _ in
             app.buttons["Session History"].tap()
             XCTAssertTrue(
-                app.navigationBars["Session History"].waitForExistence(timeout: 2),
+                app.navigationBars["Session History"].waitForExistence(timeout: UITestTimeout.short),
                 "Should navigate to Session History"
             )
             XCTAssertTrue(app.staticTexts["No Sessions"].exists, "Empty state should render with no sessions")
 
             app.navigationBars["Session History"].buttons["Settings"].tap()
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 2), "Should return to Settings")
+            XCTAssertTrue(
+                app.navigationBars["Settings"].waitForExistence(timeout: UITestTimeout.short),
+                "Should return to Settings"
+            )
         }
 
         XCTContext.runActivity(named: "Clear Current Session can be cancelled") { _ in
             app.buttons["Clear Current Session"].tap()
             let alert = app.alerts["Clear Current Session"]
-            XCTAssertTrue(alert.waitForExistence(timeout: 2), "Confirmation alert should appear")
-            alert.buttons["Cancel"].tap()
-            XCTAssertTrue(waitForNonExistence(of: alert), "Alert should dismiss on cancel")
-        }
-
-        XCTContext.runActivity(named: "Reset All Player Times can be cancelled") { _ in
-            app.buttons["Reset All Player Times"].tap()
-            let alert = app.alerts["Reset All Player Times"]
-            XCTAssertTrue(alert.waitForExistence(timeout: 2), "Confirmation alert should appear")
+            XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeout.short), "Confirmation alert should appear")
             alert.buttons["Cancel"].tap()
             XCTAssertTrue(waitForNonExistence(of: alert), "Alert should dismiss on cancel")
         }
@@ -442,7 +429,7 @@ final class SettingsViewUITests: XCTestCase {
 
         addPlayerButton().tap()
         let nameField = app.textFields.firstMatch
-        XCTAssertTrue(nameField.waitForExistence(timeout: 2), "Name field should appear")
+        XCTAssertTrue(nameField.waitForExistence(timeout: UITestTimeout.short), "Name field should appear")
         nameField.tap()
         nameField.typeText("Integration Test Player")
 
@@ -456,7 +443,8 @@ final class SettingsViewUITests: XCTestCase {
 
         editButtons.element(boundBy: editButtons.count - 1).tap()
         XCTAssertTrue(
-            app.navigationBars["Edit Player"].waitForExistence(timeout: 2), "Edit player sheet should appear"
+            app.navigationBars["Edit Player"].waitForExistence(timeout: UITestTimeout.short),
+            "Edit player sheet should appear"
         )
         let editNameField = app.textFields.firstMatch
         editNameField.tap()
@@ -475,7 +463,7 @@ final class SettingsViewUITests: XCTestCase {
             app.navigationBars["Settings"].exists, "Should remain on Settings view after complete flow"
         )
         XCTAssertTrue(
-            app.staticTexts["Integration Test Player Modified"].waitForExistence(timeout: 2),
+            app.staticTexts["Integration Test Player Modified"].waitForExistence(timeout: UITestTimeout.short),
             "Edited player name should be visible in the roster"
         )
     }
@@ -489,12 +477,15 @@ final class SettingsViewUITests: XCTestCase {
         let timerTab = app.tabBars.buttons["Timer"]
         timerTab.tap()
         XCTAssertTrue(
-            app.staticTexts["Active Players"].waitForExistence(timeout: 2),
+            app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.short),
             "Timer should be accessible after settings change"
         )
 
         let settingsTab = app.tabBars.buttons["Settings"]
         settingsTab.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 2), "Should return to Settings view")
+        XCTAssertTrue(
+            app.navigationBars["Settings"].waitForExistence(timeout: UITestTimeout.short),
+            "Should return to Settings view"
+        )
     }
 }

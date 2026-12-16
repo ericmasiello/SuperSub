@@ -29,6 +29,14 @@ final class TeamManager {
         self.context = context
     }
 
+    /// Every `Player` on `team`'s roster, resolved via `RosterMembership` and
+    /// sorted alphabetically by name — a roster has no inherent order (see #55).
+    func rosterPlayers(for team: Team) -> [Player] {
+        (team.rosterMemberships ?? [])
+            .compactMap { $0.player }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     /// Creates a `RosterMembership` linking `player` to `team`, throwing
     /// `.duplicateRosterMembership` if one already exists for that pair.
     @discardableResult
@@ -56,9 +64,22 @@ final class TeamManager {
     }
 
     /// Updates `team`'s default Preferred Play Time and Active Players Count.
-    func updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int) {
+    ///
+    /// When `openGame` is given, its own copy of both values is updated too, so a
+    /// change made in Settings takes effect in the running Timer immediately —
+    /// matching the pre-Team behavior where the Timer read a single shared
+    /// configuration. (A Game snapshots these at creation, so without this the
+    /// change would only apply to the next Game.)
+    func updateDefaults(
+        team: Team,
+        preferredPlayTimeSeconds: Int,
+        activePlayersCount: Int,
+        openGame: Game? = nil
+    ) {
         team.preferredPlayTimeSeconds = preferredPlayTimeSeconds
         team.activePlayersCount = activePlayersCount
+        openGame?.preferredPlayTimeSeconds = preferredPlayTimeSeconds
+        openGame?.activePlayersCount = activePlayersCount
     }
 
     private func existingMembership(player: Player, team: Team) throws -> RosterMembership? {

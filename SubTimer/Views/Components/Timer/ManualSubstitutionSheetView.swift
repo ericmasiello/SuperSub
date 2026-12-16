@@ -13,6 +13,7 @@ struct ManualSubstitutionSheetView: View {
 
     let playerToSubOut: Player
     let benchPlayers: [Player]
+    let totalPlayTime: (Player) -> TimeInterval
     let onSubstitute: (Player) -> Void
     let onCancel: () -> Void
 
@@ -28,7 +29,7 @@ struct ManualSubstitutionSheetView: View {
                         HStack {
                             Text(benchPlayer.name)
                             Spacer()
-                            Text("Total: \(TimeFormatter.format(benchPlayer.totalPlayTime))")
+                            Text("Total: \(TimeFormatter.format(totalPlayTime(benchPlayer)))")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -52,12 +53,13 @@ struct ManualSubstitutionSheetView: View {
 
 #Preview("With Multiple Players") {
     ManualSubstitutionSheetView(
-        playerToSubOut: Player(name: "Alice", status: .active, sortOrder: 0),
+        playerToSubOut: Player(name: "Alice"),
         benchPlayers: [
-            Player(name: "Bob", status: .benched, sortOrder: 1),
-            Player(name: "Charlie", status: .benched, sortOrder: 2),
-            Player(name: "Diana", status: .benched, sortOrder: 3)
+            Player(name: "Bob"),
+            Player(name: "Charlie"),
+            Player(name: "Diana")
         ],
+        totalPlayTime: { _ in 0 },
         onSubstitute: { player in print("Substituting in: \(player.name)") },
         onCancel: { print("Cancelled") }
     )
@@ -65,23 +67,26 @@ struct ManualSubstitutionSheetView: View {
 
 #Preview("With Single Player") {
     ManualSubstitutionSheetView(
-        playerToSubOut: Player(name: "Alice", status: .active, sortOrder: 0),
+        playerToSubOut: Player(name: "Alice"),
         benchPlayers: [
-            Player(name: "Bob", status: .benched, sortOrder: 1)
+            Player(name: "Bob")
         ],
+        totalPlayTime: { _ in 0 },
         onSubstitute: { player in print("Substituting in: \(player.name)") },
         onCancel: { print("Cancelled") }
     )
 }
 
 #Preview("With Play Time Data") {
+    let totals: [String: TimeInterval] = ["Bob": 300, "Charlie": 180, "Diana": 420]
     ManualSubstitutionSheetView(
-        playerToSubOut: Player(name: "Alice", status: .active, sortOrder: 0),
+        playerToSubOut: Player(name: "Alice"),
         benchPlayers: [
-            Player(name: "Bob", totalPlayTime: 300, status: .benched, sortOrder: 1),
-            Player(name: "Charlie", totalPlayTime: 180, status: .benched, sortOrder: 2),
-            Player(name: "Diana", totalPlayTime: 420, status: .benched, sortOrder: 3)
+            Player(name: "Bob"),
+            Player(name: "Charlie"),
+            Player(name: "Diana")
         ],
+        totalPlayTime: { totals[$0.name] ?? 0 },
         onSubstitute: { player in print("Substituting in: \(player.name)") },
         onCancel: { print("Cancelled") }
     )
@@ -89,8 +94,9 @@ struct ManualSubstitutionSheetView: View {
 
 #Preview("Empty Bench (Edge Case)") {
     ManualSubstitutionSheetView(
-        playerToSubOut: Player(name: "Alice", status: .active, sortOrder: 0),
+        playerToSubOut: Player(name: "Alice"),
         benchPlayers: [],
+        totalPlayTime: { _ in 0 },
         onSubstitute: { player in print("Substituting in: \(player.name)") },
         onCancel: { print("Cancelled") }
     )
