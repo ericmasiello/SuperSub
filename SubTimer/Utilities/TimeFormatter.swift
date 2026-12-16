@@ -8,7 +8,11 @@
 import Foundation
 
 /// Utility for consistent time formatting across the app
-enum TimeFormatter {
+///
+/// Also compiled into the ActiveBench widget target (via `PlayTimeStatus`),
+/// which doesn't default to MainActor isolation; `nonisolated` keeps these
+/// pure helpers callable from either target.
+nonisolated enum TimeFormatter {
     /// Formats a TimeInterval into a readable string (M:SS or H:MM:SS)
     /// - Parameter timeInterval: The time interval in seconds
     /// - Returns: Formatted string like "3:45" or "1:23:45"
@@ -78,19 +82,6 @@ enum TimeFormatter {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: Date())
-    }
-
-    /// Formats time remaining until a target time
-    /// - Parameters:
-    ///   - current: Current time in seconds
-    ///   - target: Target time in seconds
-    /// - Returns: Tuple of (formatted string, isOvertime boolean)
-    static func formatRemaining(current: TimeInterval, target: TimeInterval) -> (formatted: String, isOvertime: Bool) {
-        let remaining = target - current
-        let isOvertime = remaining < 0
-        let displayTime = abs(remaining)
-
-        return (format(displayTime), isOvertime)
     }
 
     /// Validates if a time interval is within acceptable bounds

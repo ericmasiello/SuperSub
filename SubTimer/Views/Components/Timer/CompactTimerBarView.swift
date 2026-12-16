@@ -21,9 +21,8 @@ struct CompactTimerBarView: View {
 
     // MARK: - Computed Properties
 
-    private var isOverTime: Bool {
-        guard preferredPlayTimeSeconds > 0 else { return false }
-        return currentPlayDuration > TimeInterval(preferredPlayTimeSeconds)
+    private var status: PlayTimeStatus {
+        PlayTimeStatus(elapsed: currentPlayDuration, preferredPlayTimeSeconds: preferredPlayTimeSeconds)
     }
 
     // MARK: - Body
@@ -35,7 +34,7 @@ struct CompactTimerBarView: View {
                 Text(TimeFormatter.format(currentPlayDuration))
                     .font(.system(size: 22, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(isOverTime ? .red : .primary)
+                    .foregroundStyle(status.isOvertime ? .red : .primary)
                 Spacer()
             }
             .padding(.vertical, 10)
