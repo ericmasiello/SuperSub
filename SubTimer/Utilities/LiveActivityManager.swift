@@ -64,7 +64,7 @@ class LiveActivityManager {
         )
 
         do {
-            let staleDate = computeStaleDate(
+            let staleDate = PlayTimeStatus.staleDate(
                 isRunning: isRunning, timerRefDate: contentState.timerRefDate,
                 preferredPlayTimeSeconds: preferredPlayTimeSeconds)
             currentActivity = try Activity.request(
@@ -103,7 +103,7 @@ class LiveActivityManager {
         )
 
         Task {
-            let staleDate = computeStaleDate(
+            let staleDate = PlayTimeStatus.staleDate(
                 isRunning: isRunning, timerRefDate: contentState.timerRefDate,
                 preferredPlayTimeSeconds: preferredPlayTimeSeconds)
             await activity.update(
@@ -135,13 +135,5 @@ class LiveActivityManager {
     /// Check if there's an active Live Activity
     var hasActiveActivity: Bool {
         return currentActivity != nil
-    }
-
-    private func computeStaleDate(
-        isRunning: Bool, timerRefDate: Date, preferredPlayTimeSeconds: Int
-    ) -> Date? {
-        guard isRunning, preferredPlayTimeSeconds > 0 else { return nil }
-        let overtime = timerRefDate.addingTimeInterval(TimeInterval(preferredPlayTimeSeconds))
-        return overtime > Date() ? overtime : nil
     }
 }

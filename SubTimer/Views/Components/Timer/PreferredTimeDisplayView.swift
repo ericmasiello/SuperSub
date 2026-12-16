@@ -16,16 +16,8 @@ struct PreferredTimeDisplayView: View {
 
     // MARK: - Computed Properties
 
-    private var timeRemaining: TimeInterval {
-        TimeInterval(preferredPlayTimeSeconds) - currentPlayDuration
-    }
-
-    private var isOverTime: Bool {
-        timeRemaining < 0
-    }
-
-    private var hasPreferredTime: Bool {
-        preferredPlayTimeSeconds > 0
+    private var status: PlayTimeStatus {
+        PlayTimeStatus(elapsed: currentPlayDuration, preferredPlayTimeSeconds: preferredPlayTimeSeconds)
     }
 
     // MARK: - Body
@@ -40,33 +32,23 @@ struct PreferredTimeDisplayView: View {
             Text(TimeFormatter.format(currentPlayDuration))
                 .font(.system(size: 60, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(isOverTime ? .red : .primary)
+                .foregroundStyle(status.isOvertime ? .red : .primary)
 
             // Preferred time indicator
-            if hasPreferredTime {
+            if let timeRemainingText = status.displayText {
                 HStack(spacing: 4) {
-                    Image(systemName: isOverTime ? "exclamationmark.triangle.fill" : "clock")
+                    Image(systemName: status.isOvertime ? "exclamationmark.triangle.fill" : "clock")
                         .accessibilityHidden(true)
                     Text(timeRemainingText)
                 }
                 .font(.subheadline)
-                .foregroundStyle(isOverTime ? .red : .secondary)
+                .foregroundStyle(status.isOvertime ? .red : .secondary)
             }
         }
         .padding()
         .frame(maxWidth: .infinity)
         .background(Color(uiColor: .secondarySystemBackground))
         .cornerRadius(16)
-    }
-
-    // MARK: - Helper Views
-
-    private var timeRemainingText: String {
-        if isOverTime {
-            return "Over by \(TimeFormatter.format(abs(timeRemaining)))"
-        } else {
-            return "Preferred: \(TimeFormatter.format(TimeInterval(preferredPlayTimeSeconds)))"
-        }
     }
 }
 
