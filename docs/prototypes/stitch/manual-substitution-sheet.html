@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;family=JetBrains+Mono:wght@500;700&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .modal-blur {
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+        }
+        .tap-highlight-none {
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary": "#006e26",
+                        "error": "#ba1a1a",
+                        "tertiary-container": "#ffa13b",
+                        "surface-container": "#f0edef",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "primary-fixed-dim": "#45e267",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-background": "#1b1b1d",
+                        "surface-container-highest": "#e4e2e4",
+                        "primary-container": "#2ed158",
+                        "inverse-on-surface": "#f3f0f2",
+                        "tertiary-fixed": "#ffdcbf",
+                        "on-surface": "#1b1b1d",
+                        "surface-bright": "#fcf8fb",
+                        "inverse-surface": "#303032",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary": "#0058bc",
+                        "surface-tint": "#006e26",
+                        "on-secondary": "#ffffff",
+                        "surface": "#fcf8fb",
+                        "on-tertiary-fixed-variant": "#6a3b00",
+                        "on-surface-variant": "#3d4a3b",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-tertiary-container": "#6c3c00",
+                        "on-primary-container": "#00541b",
+                        "surface-dim": "#dcd9dc",
+                        "on-error-container": "#93000a",
+                        "tertiary": "#8c5000",
+                        "secondary-container": "#0070eb",
+                        "tertiary-fixed-dim": "#ffb874",
+                        "outline": "#6d7b6a",
+                        "on-primary": "#ffffff",
+                        "outline-variant": "#bbcbb7",
+                        "background": "#fcf8fb",
+                        "surface-container-low": "#f6f3f5",
+                        "on-primary-fixed": "#002106",
+                        "on-secondary-container": "#fefcff",
+                        "surface-container-high": "#eae7ea",
+                        "on-tertiary-fixed": "#2d1600",
+                        "inverse-primary": "#45e267",
+                        "error-container": "#ffdad6",
+                        "on-error": "#ffffff",
+                        "primary-fixed": "#6cff82",
+                        "on-primary-fixed-variant": "#00531b",
+                        "surface-variant": "#e4e2e4",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-fixed": "#001a41"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-sm": "4px",
+                        "stack-md": "16px",
+                        "stack-lg": "24px",
+                        "margin-horizontal": "16px",
+                        "gutter": "12px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "display-timer": ["JetBrains Mono"],
+                        "body-lg": ["Inter"],
+                        "timer-md": ["JetBrains Mono"],
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "label-caps": ["Inter"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-lg": ["17px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "timer-md": ["18px", {"lineHeight": "22px", "fontWeight": "500"}],
+                        "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "800"}],
+                        "headline-lg": ["34px", {"lineHeight": "41px", "letterSpacing": "-0.01em", "fontWeight": "800"}],
+                        "body-sm": ["15px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface font-body-lg text-on-surface min-h-screen flex flex-col overflow-hidden">
+<!-- Header Overlay (Mock) -->
+<header class="bg-surface/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-margin-horizontal h-14 w-full">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="sports_soccer">sports_soccer</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">SubTimer</h1>
+</div>
+<button class="text-on-surface-variant hover:opacity-80 transition-opacity">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</header>
+<!-- Main Content Background (Mock Match Interface) -->
+<main class="flex-1 px-margin-horizontal pt-stack-lg pb-32">
+<div class="bg-surface-container-low rounded-xl p-stack-md mb-stack-lg border border-outline-variant/30">
+<div class="flex justify-between items-end mb-4">
+<div>
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-1">MATCH TIME</p>
+<p class="font-display-timer text-display-timer text-primary tabular-nums">24:15</p>
+</div>
+<div class="text-right">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-1">SCORE</p>
+<p class="font-headline-lg-mobile text-headline-lg-mobile">2 - 1</p>
+</div>
+</div>
+<div class="h-1 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-primary w-1/2"></div>
+</div>
+</div>
+<h2 class="font-label-caps text-label-caps text-outline mb-stack-md">ON FIELD</h2>
+<div class="space-y-gutter">
+<div class="bg-surface-container-highest flex items-center justify-between p-stack-md rounded-lg">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold">JD</div>
+<div>
+<p class="font-body-lg text-body-lg font-semibold">Julian Draxler</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Midfielder • #10</p>
+</div>
+</div>
+<p class="font-timer-md text-timer-md text-primary font-mono">18:42</p>
+</div>
+<div class="bg-surface-container-highest flex items-center justify-between p-stack-md rounded-lg">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold">MK</div>
+<div>
+<p class="font-body-lg text-body-lg font-semibold">Marcus Kane</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Forward • #09</p>
+</div>
+</div>
+<p class="font-timer-md text-timer-md text-primary font-mono">12:10</p>
+</div>
+</div>
+</main>
+<!-- iOS MODAL SHEET OVERLAY -->
+<div class="fixed inset-0 bg-black/40 z-50 flex items-end justify-center transition-opacity duration-300 backdrop-blur-sm" id="modalOverlay">
+<div class="w-full max-w-2xl bg-surface-bright rounded-t-[20px] animate-slide-up flex flex-col max-h-[813px] shadow-2xl" id="modalSheet">
+<!-- Grabber Handle -->
+<div class="w-full flex justify-center py-3">
+<div class="w-9 h-1 bg-outline-variant rounded-full"></div>
+</div>
+<!-- Modal Header -->
+<div class="px-margin-horizontal pb-4 border-b border-outline-variant/20">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-md text-headline-md text-on-surface">Select Player to Sub In</h3>
+<button class="text-secondary font-semibold font-body-lg tap-highlight-none" onclick="closeModal()">Cancel</button>
+</div>
+</div>
+<!-- Modal Content - Player List -->
+<div class="flex-1 overflow-y-auto px-margin-horizontal py-stack-md space-y-1">
+<!-- List Item -->
+<div class="tap-highlight-none active:bg-surface-container transition-colors rounded-lg flex items-center justify-between py-stack-md border-b border-outline-variant/10 group cursor-pointer">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold border border-outline-variant/30">TA</div>
+<div>
+<p class="font-body-lg text-body-lg font-medium text-on-surface">Thomas Andersson</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Defender • #04</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant font-mono">00:00</p>
+<p class="font-label-caps text-[10px] text-outline">TOTAL PLAYED</p>
+</div>
+</div>
+<div class="tap-highlight-none active:bg-surface-container transition-colors rounded-lg flex items-center justify-between py-stack-md border-b border-outline-variant/10 group cursor-pointer">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold border border-outline-variant/30">LL</div>
+<div>
+<p class="font-body-lg text-body-lg font-medium text-on-surface">Lukas Lindberg</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Midfielder • #22</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant font-mono">08:15</p>
+<p class="font-label-caps text-[10px] text-outline">TOTAL PLAYED</p>
+</div>
+</div>
+<div class="tap-highlight-none active:bg-surface-container transition-colors rounded-lg flex items-center justify-between py-stack-md border-b border-outline-variant/10 group cursor-pointer">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold border border-outline-variant/30">SH</div>
+<div>
+<p class="font-body-lg text-body-lg font-medium text-on-surface">Sam Hedges</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Forward • #17</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant font-mono">15:44</p>
+<p class="font-label-caps text-[10px] text-outline">TOTAL PLAYED</p>
+</div>
+</div>
+<div class="tap-highlight-none active:bg-surface-container transition-colors rounded-lg flex items-center justify-between py-stack-md border-b border-outline-variant/10 group cursor-pointer">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold border border-outline-variant/30">RV</div>
+<div>
+<p class="font-body-lg text-body-lg font-medium text-on-surface">Ricardo Villa</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Goalkeeper • #01</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant font-mono">05:00</p>
+<p class="font-label-caps text-[10px] text-outline">TOTAL PLAYED</p>
+</div>
+</div>
+<div class="tap-highlight-none active:bg-surface-container transition-colors rounded-lg flex items-center justify-between py-stack-md border-b border-outline-variant/10 group cursor-pointer">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold border border-outline-variant/30">ES</div>
+<div>
+<p class="font-body-lg text-body-lg font-medium text-on-surface">Erik Sjöberg</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Midfielder • #08</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant font-mono">22:11</p>
+<p class="font-label-caps text-[10px] text-outline">TOTAL PLAYED</p>
+</div>
+</div>
+<!-- Spacer for safe area -->
+<div class="h-10"></div>
+</div>
+<!-- Modal Footer (Sticky Primary Action) -->
+<div class="p-margin-horizontal bg-surface-bright/90 backdrop-blur-xl border-t border-outline-variant/20 pb-safe-offset-4">
+<div class="bg-surface-container-highest rounded-lg p-3 mb-4 flex items-start gap-3">
+<span class="material-symbols-outlined text-tertiary" data-icon="info">info</span>
+<p class="text-body-sm text-on-surface-variant">Tap a player to confirm the substitution. The timer will automatically switch to the new personnel.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Nav Bar (Shared Component) -->
+<nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface-container/90 backdrop-blur-xl border-t border-outline-variant flex justify-around items-center h-16">
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-5 py-1 transition-transform active:scale-95 duration-100" href="#">
+<span class="material-symbols-outlined" data-icon="timer">timer</span>
+<span class="font-label-caps text-label-caps">Timer</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:text-primary transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-label-caps text-label-caps">Settings</span>
+</a>
+</nav>
+<script>
+        function closeModal() {
+            const overlay = document.getElementById('modalOverlay');
+            const sheet = document.getElementById('modalSheet');
+            
+            sheet.style.transform = 'translateY(100%)';
+            sheet.style.transition = 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)';
+            overlay.style.opacity = '0';
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 300);
+        }
+
+        // Handle clicks on player rows
+        document.querySelectorAll('#modalSheet .cursor-pointer').forEach(row => {
+            row.addEventListener('click', () => {
+                const name = row.querySelector('p.font-medium').innerText;
+                console.log('Substituting in:', name);
+                closeModal();
+            });
+        });
+
+        // Close on background click
+        document.getElementById('modalOverlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modalOverlay')) {
+                closeModal();
+            }
+        });
+    </script>
+</body></html>

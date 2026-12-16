@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SubTimer - Match Control</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "error-container": "#ffdad6",
+                    "surface-container-low": "#f6f3f5",
+                    "on-surface": "#1b1b1d",
+                    "on-background": "#1b1b1d",
+                    "surface": "#fcf8fb",
+                    "surface-container-highest": "#e4e2e4",
+                    "on-tertiary-container": "#6c3c00",
+                    "surface-container": "#f0edef",
+                    "on-error": "#ffffff",
+                    "surface-bright": "#fcf8fb",
+                    "primary-fixed-dim": "#45e267",
+                    "secondary-fixed": "#d8e2ff",
+                    "on-tertiary-fixed-variant": "#6a3b00",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-on-surface": "#f3f0f2",
+                    "outline": "#6d7b6a",
+                    "secondary-fixed-dim": "#adc6ff",
+                    "on-secondary-fixed": "#001a41",
+                    "on-primary": "#ffffff",
+                    "primary-fixed": "#6cff82",
+                    "surface-tint": "#006e26",
+                    "secondary-container": "#0070eb",
+                    "surface-dim": "#dcd9dc",
+                    "on-primary-container": "#00541b",
+                    "surface-variant": "#e4e2e4",
+                    "on-secondary-fixed-variant": "#004493",
+                    "tertiary-fixed-dim": "#ffb874",
+                    "on-tertiary": "#ffffff",
+                    "surface-container-high": "#eae7ea",
+                    "background": "#fcf8fb",
+                    "on-tertiary-fixed": "#2d1600",
+                    "on-primary-fixed": "#002106",
+                    "inverse-primary": "#45e267",
+                    "primary-container": "#2ed158",
+                    "outline-variant": "#bbcbb7",
+                    "tertiary": "#8c5000",
+                    "on-secondary": "#ffffff",
+                    "on-surface-variant": "#3d4a3b",
+                    "secondary": "#0058bc",
+                    "primary": "#006e26",
+                    "inverse-surface": "#303032",
+                    "on-error-container": "#93000a",
+                    "on-secondary-container": "#fefcff",
+                    "tertiary-fixed": "#ffdcbf",
+                    "tertiary-container": "#ffa13b",
+                    "on-primary-fixed-variant": "#00531b",
+                    "error": "#ba1a1a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "gutter": "12px",
+                    "margin-horizontal": "16px",
+                    "stack-sm": "4px",
+                    "stack-lg": "24px",
+                    "stack-md": "16px",
+                    "base": "8px"
+            },
+            "fontFamily": {
+                    "label-caps": ["Inter"],
+                    "timer-md": ["JetBrains Mono"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "display-timer": ["JetBrains Mono"],
+                    "body-lg": ["Inter"],
+                    "headline-md": ["Plus Jakarta Sans"],
+                    "body-sm": ["Inter"]
+            },
+            "fontSize": {
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "timer-md": ["18px", {"lineHeight": "22px", "fontWeight": "500"}],
+                    "headline-lg": ["34px", {"lineHeight": "41px", "letterSpacing": "-0.01em", "fontWeight": "800"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "800"}],
+                    "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["17px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-sm": ["15px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .ios-blur {
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+        }
+        .safe-bottom-padding {
+            padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+        }
+        .player-row:active {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-lg min-h-screen selection:bg-primary-container">
+<!-- Top App Bar -->
+<header class="w-full top-0 sticky z-40 bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md flex items-center justify-between px-margin-horizontal h-14">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" style="font-size: 24px;">sports_soccer</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">SubTimer</h1>
+</div>
+<button class="p-2 text-on-surface-variant hover:opacity-80 transition-opacity">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</header>
+<main class="px-margin-horizontal pt-stack-md pb-40 space-y-stack-lg">
+<!-- Primary Timer Area -->
+<section class="flex flex-col items-center justify-center py-stack-lg bg-surface-container rounded-xl border border-outline-variant/30 shadow-sm overflow-hidden relative">
+<div class="absolute top-0 left-0 w-full h-1 bg-outline-variant/20">
+<div class="h-full bg-primary transition-all duration-1000" id="progress-bar" style="width: 75%;"></div>
+</div>
+<div class="flex flex-col items-center mt-4">
+<span class="font-label-caps text-label-caps text-on-surface-variant mb-1">ELAPSED TIME</span>
+<div class="font-display-timer text-display-timer text-on-surface tracking-tighter" id="main-timer">
+                    02:15
+                </div>
+<div class="flex items-center gap-1 mt-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">flag</span>
+<span class="font-body-sm text-body-sm">Goal: 03:00</span>
+</div>
+</div>
+<!-- Controls -->
+<div class="flex items-center gap-gutter mt-stack-lg w-full px-gutter">
+<button class="flex-1 h-11 rounded-lg border border-secondary text-secondary font-semibold hover:bg-secondary/5 transition-colors active:scale-95 duration-100" id="reset-btn">
+                    Reset
+                </button>
+<button class="flex-[2] h-11 rounded-lg bg-primary-container text-on-primary-container font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 duration-100" id="play-pause-btn">
+<span class="material-symbols-outlined" id="play-icon">pause</span>
+<span>Pause</span>
+</button>
+</div>
+</section>
+<!-- Active Players Section -->
+<section class="space-y-stack-sm">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-headline-md text-headline-md text-on-surface flex items-center gap-2">
+                    On Field <span class="text-body-sm font-normal text-on-surface-variant">(3/5)</span>
+</h2>
+<span class="material-symbols-outlined text-primary">groups</span>
+</div>
+<div class="bg-surface-container-low rounded-xl overflow-hidden border border-outline-variant/20">
+<!-- Alice -->
+<div class="player-row flex items-center justify-between p-stack-md border-b border-outline-variant/10">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold">
+                            AL
+                        </div>
+<div>
+<p class="font-semibold text-on-surface">Alice</p>
+<span class="bg-tertiary-container text-on-tertiary-container px-2 py-0.5 rounded-full font-label-caps text-[10px] inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">keyboard_double_arrow_right</span> NEXT OUT
+                            </span>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-primary">02:15</p>
+<p class="text-[10px] text-on-surface-variant font-label-caps">STINT</p>
+</div>
+</div>
+<!-- Bob -->
+<div class="player-row flex items-center justify-between p-stack-md border-b border-outline-variant/10">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold">
+                            BO
+                        </div>
+<div>
+<p class="font-semibold text-on-surface">Bob</p>
+<p class="text-body-sm text-on-surface-variant">Midfielder</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface">02:15</p>
+<p class="text-[10px] text-on-surface-variant font-label-caps">STINT</p>
+</div>
+</div>
+<!-- Charlie -->
+<div class="player-row flex items-center justify-between p-stack-md">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold">
+                            CH
+                        </div>
+<div>
+<p class="font-semibold text-on-surface">Charlie</p>
+<p class="text-body-sm text-on-surface-variant">Defender</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface">01:45</p>
+<p class="text-[10px] text-on-surface-variant font-label-caps">STINT</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Bench Section -->
+<section class="space-y-stack-sm">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-headline-md text-headline-md text-on-surface flex items-center gap-2">
+                    Bench <span class="text-body-sm font-normal text-on-surface-variant">(4)</span>
+</h2>
+<span class="material-symbols-outlined text-outline">weekend</span>
+</div>
+<div class="bg-surface-container-low rounded-xl overflow-hidden border border-outline-variant/20">
+<!-- David -->
+<div class="player-row flex items-center justify-between p-stack-md border-b border-outline-variant/10">
+<div class="flex items-center gap-3 opacity-80">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold">
+                            DA
+                        </div>
+<div>
+<p class="font-semibold text-on-surface">David</p>
+<span class="bg-primary-container/30 text-on-primary-container px-2 py-0.5 rounded-full font-label-caps text-[10px] inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">login</span> NEXT UP
+                            </span>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant">08:30</p>
+<p class="text-[10px] text-on-surface-variant font-label-caps">TOTAL</p>
+</div>
+</div>
+<!-- Eve -->
+<div class="player-row flex items-center justify-between p-stack-md border-b border-outline-variant/10">
+<div class="flex items-center gap-3 opacity-60">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold">
+                            EV
+                        </div>
+<div>
+<p class="font-semibold text-on-surface">Eve</p>
+<p class="text-body-sm text-on-surface-variant">Striker</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant">12:10</p>
+<p class="text-[10px] text-on-surface-variant font-label-caps">TOTAL</p>
+</div>
+</div>
+<!-- Frank -->
+<div class="player-row flex items-center justify-between p-stack-md border-b border-outline-variant/10">
+<div class="flex items-center gap-3 opacity-60">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold">
+                            FR
+                        </div>
+<div>
+<p class="font-semibold text-on-surface">Frank</p>
+<p class="text-body-sm text-on-surface-variant">Midfielder</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant">05:45</p>
+<p class="text-[10px] text-on-surface-variant font-label-caps">TOTAL</p>
+</div>
+</div>
+<!-- Grace -->
+<div class="player-row flex items-center justify-between p-stack-md">
+<div class="flex items-center gap-3 opacity-60">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold">
+                            GR
+                        </div>
+<div>
+<p class="font-semibold text-on-surface">Grace</p>
+<p class="text-body-sm text-on-surface-variant">Keeper</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-timer-md text-timer-md text-on-surface-variant">00:00</p>
+<p class="text-[10px] text-on-surface-variant font-label-caps">TOTAL</p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Pinned Bottom Action Bar -->
+<div class="fixed bottom-16 left-0 w-full z-40 px-margin-horizontal pb-4 pointer-events-none">
+<button class="pointer-events-auto w-full bg-primary text-on-primary font-bold h-14 rounded-xl flex items-center justify-center gap-3 shadow-lg active:scale-95 transition-transform">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">swap_horizontal_circle</span>
+<span class="font-headline-md text-headline-md tracking-tight">Substitute</span>
+</button>
+</div>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container/90 dark:bg-surface-container-low/90 backdrop-blur-xl border-t border-outline-variant pb-safe h-16 flex justify-around items-center">
+<div class="flex flex-col items-center justify-center bg-primary-container dark:bg-on-primary-fixed-variant text-on-primary-container dark:text-primary-fixed rounded-full px-5 py-1">
+<span class="material-symbols-outlined">timer</span>
+<span class="font-label-caps text-label-caps">Timer</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline p-2 hover:text-primary transition-colors">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-caps text-label-caps">Settings</span>
+</div>
+</nav>
+<script>
+        // Simple UI State Logic
+        let isPlaying = true;
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const progressBar = document.getElementById('progress-bar');
+
+        playPauseBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                playPauseBtn.classList.remove('bg-tertiary-container', 'text-on-tertiary-container');
+                playPauseBtn.classList.add('bg-primary-container', 'text-on-primary-container');
+                playIcon.innerText = 'pause';
+                playPauseBtn.querySelector('span:last-child').innerText = 'Pause';
+                progressBar.style.opacity = '1';
+            } else {
+                playPauseBtn.classList.remove('bg-primary-container', 'text-on-primary-container');
+                playPauseBtn.classList.add('bg-tertiary-container', 'text-on-tertiary-container');
+                playIcon.innerText = 'play_arrow';
+                playPauseBtn.querySelector('span:last-child').innerText = 'Resume';
+                progressBar.style.opacity = '0.5';
+            }
+        });
+
+        // Micro-interaction for Reset
+        const resetBtn = document.getElementById('reset-btn');
+        resetBtn.addEventListener('click', () => {
+            const timer = document.getElementById('main-timer');
+            timer.classList.add('scale-110', 'opacity-50', 'transition-all', 'duration-300');
+            setTimeout(() => {
+                timer.innerText = "00:00";
+                progressBar.style.width = "0%";
+                timer.classList.remove('scale-110', 'opacity-50');
+            }, 300);
+        });
+    </script>
+</body></html>

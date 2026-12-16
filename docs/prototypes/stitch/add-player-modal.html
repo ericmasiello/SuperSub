@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Add New Player - SubTimer</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary-fixed-variant": "#6a3b00",
+                        "outline": "#6d7b6a",
+                        "inverse-on-surface": "#f3f0f2",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-secondary-fixed": "#001a41",
+                        "on-primary": "#ffffff",
+                        "primary-fixed": "#6cff82",
+                        "surface-tint": "#006e26",
+                        "secondary-container": "#0070eb",
+                        "surface-container-low": "#f6f3f5",
+                        "error-container": "#ffdad6",
+                        "on-surface": "#1b1b1d",
+                        "surface": "#fcf8fb",
+                        "on-background": "#1b1b1d",
+                        "surface-container-highest": "#e4e2e4",
+                        "surface-container": "#f0edef",
+                        "on-tertiary-container": "#6c3c00",
+                        "on-error": "#ffffff",
+                        "surface-bright": "#fcf8fb",
+                        "secondary-fixed": "#d8e2ff",
+                        "primary-fixed-dim": "#45e267",
+                        "on-primary-fixed": "#002106",
+                        "primary-container": "#2ed158",
+                        "inverse-primary": "#45e267",
+                        "tertiary": "#8c5000",
+                        "outline-variant": "#bbcbb7",
+                        "on-secondary": "#ffffff",
+                        "on-surface-variant": "#3d4a3b",
+                        "secondary": "#0058bc",
+                        "primary": "#006e26",
+                        "on-error-container": "#93000a",
+                        "inverse-surface": "#303032",
+                        "on-secondary-container": "#fefcff",
+                        "tertiary-fixed": "#ffdcbf",
+                        "tertiary-container": "#ffa13b",
+                        "on-primary-fixed-variant": "#00531b",
+                        "error": "#ba1a1a",
+                        "surface-dim": "#dcd9dc",
+                        "on-primary-container": "#00541b",
+                        "surface-variant": "#e4e2e4",
+                        "tertiary-fixed-dim": "#ffb874",
+                        "on-secondary-fixed-variant": "#004493",
+                        "on-tertiary": "#ffffff",
+                        "surface-container-high": "#eae7ea",
+                        "background": "#fcf8fb",
+                        "on-tertiary-fixed": "#2d1600"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "base": "8px",
+                        "gutter": "12px",
+                        "stack-sm": "4px",
+                        "margin-horizontal": "16px",
+                        "stack-lg": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "body-sm": ["Inter"],
+                        "display-timer": ["JetBrains Mono"],
+                        "body-lg": ["Inter"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "timer-md": ["JetBrains Mono"],
+                        "label-caps": ["Inter"],
+                        "headline-lg": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                        "body-sm": ["15px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-lg": ["17px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "800"}],
+                        "timer-md": ["18px", {"lineHeight": "22px", "fontWeight": "500"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg": ["34px", {"lineHeight": "41px", "letterSpacing": "-0.01em", "fontWeight": "800"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface font-body-lg min-h-screen overflow-hidden">
+<!-- Background Mockup (The Roster Screen) -->
+<div class="fixed inset-0 z-0 opacity-40 pointer-events-none p-margin-horizontal">
+<header class="flex justify-between items-center py-stack-md">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-primary tracking-tighter">SubTimer</h1>
+<span class="material-symbols-outlined text-on-surface-variant">settings</span>
+</header>
+<div class="mt-stack-lg space-y-gutter">
+<div class="flex items-center gap-stack-md p-stack-md bg-surface-container rounded-xl">
+<div class="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center font-bold text-on-primary-container">JD</div>
+<div class="flex-1">
+<p class="font-bold">Jordan Davies</p>
+<p class="text-on-surface-variant text-label-caps">#10 · MF</p>
+</div>
+<div class="font-display-timer text-timer-md">14:02</div>
+</div>
+<div class="flex items-center gap-stack-md p-stack-md bg-surface-container rounded-xl">
+<div class="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center font-bold text-on-primary-container">AM</div>
+<div class="flex-1">
+<p class="font-bold">Alex Morgan</p>
+<p class="text-on-surface-variant text-label-caps">#13 · FW</p>
+</div>
+<div class="font-display-timer text-timer-md">08:45</div>
+</div>
+</div>
+</div>
+<!-- Backdrop Overlay -->
+<div class="fixed inset-0 bg-black/40 z-40 transition-opacity duration-300 opacity-100" id="modalOverlay"></div>
+<!-- Bottom Sheet Modal -->
+<div class="fixed inset-x-0 bottom-0 z-50 transform transition-transform duration-500 ease-out translate-y-0" id="bottomSheet">
+<div class="bg-surface-container-lowest rounded-t-[32px] shadow-2xl max-w-2xl mx-auto ios-blur border-t border-outline-variant/20">
+<!-- Handle -->
+<div class="flex justify-center py-stack-sm">
+<div class="w-10 h-1.5 bg-outline-variant/50 rounded-full"></div>
+</div>
+<!-- Content Header -->
+<div class="px-margin-horizontal flex justify-between items-center pb-stack-md">
+<h2 class="font-headline-md text-headline-md text-on-surface">Add New Player</h2>
+<button class="w-8 h-8 flex items-center justify-center rounded-full bg-surface-container-highest transition-transform active:scale-90" onclick="closeModal()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="px-margin-horizontal pb-safe space-y-stack-lg">
+<!-- Profile Photo Area -->
+<div class="flex flex-col items-center gap-stack-sm py-base">
+<div class="relative w-24 h-24 rounded-full bg-surface-container-high border-2 border-dashed border-outline-variant flex items-center justify-center group cursor-pointer active:scale-95 transition-all">
+<span class="material-symbols-outlined text-on-surface-variant text-[32px]">photo_camera</span>
+<div class="absolute inset-0 rounded-full overflow-hidden opacity-0 group-hover:opacity-10 transition-opacity bg-primary"></div>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">Player Photo</span>
+</div>
+<!-- Form Fields -->
+<div class="space-y-stack-md">
+<!-- Full Name -->
+<div class="space-y-base">
+<label class="font-label-caps text-label-caps text-on-surface-variant px-1 uppercase">Full Name</label>
+<input class="w-full h-14 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-secondary px-stack-md font-body-lg text-on-surface placeholder:text-on-surface-variant/40" placeholder="e.g. Marcus Rashford" type="text"/>
+</div>
+<div class="grid grid-cols-2 gap-stack-md">
+<!-- Jersey Number -->
+<div class="space-y-base">
+<label class="font-label-caps text-label-caps text-on-surface-variant px-1 uppercase">Jersey #</label>
+<input class="w-full h-14 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-secondary px-stack-md font-timer-md text-on-surface" placeholder="00" type="number"/>
+</div>
+<!-- Position Selector -->
+<div class="space-y-base">
+<label class="font-label-caps text-label-caps text-on-surface-variant px-1 uppercase">Position</label>
+<div class="relative">
+<select class="w-full h-14 bg-surface-container rounded-xl border-none focus:ring-2 focus:ring-secondary px-stack-md font-body-lg text-on-surface appearance-none">
+<option>GK</option>
+<option>DF</option>
+<option selected="">MF</option>
+<option>FW</option>
+</select>
+<span class="material-symbols-outlined absolute right-stack-md top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Position Chips (Visual Choice) -->
+<div class="flex gap-base overflow-x-auto pb-base no-scrollbar">
+<button class="px-gutter py-2 rounded-full border border-outline-variant text-label-caps bg-surface hover:bg-surface-container transition-colors">GK</button>
+<button class="px-gutter py-2 rounded-full border border-outline-variant text-label-caps bg-surface hover:bg-surface-container transition-colors">DF</button>
+<button class="px-gutter py-2 rounded-full bg-primary text-on-primary text-label-caps shadow-lg shadow-primary/20">MF</button>
+<button class="px-gutter py-2 rounded-full border border-outline-variant text-label-caps bg-surface hover:bg-surface-container transition-colors">FW</button>
+</div>
+</div>
+<!-- Action Bar -->
+<div class="pt-base pb-margin-horizontal">
+<button class="w-full h-14 bg-primary-container text-on-primary-container font-headline-md text-[18px] rounded-xl flex items-center justify-center gap-base active:scale-[0.98] transition-all shadow-xl shadow-primary-container/10" id="addBtn">
+<span class="material-symbols-outlined" data-icon="person_add">person_add</span>
+                        Add to Roster
+                    </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Micro-interactions Script -->
+<script>
+        const sheet = document.getElementById('bottomSheet');
+        const overlay = document.getElementById('modalOverlay');
+        const addBtn = document.getElementById('addBtn');
+
+        function closeModal() {
+            sheet.style.transform = 'translateY(100%)';
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 300);
+        }
+
+        // Simple button interaction
+        addBtn.addEventListener('click', () => {
+            addBtn.innerHTML = '<span class="material-symbols-outlined animate-spin">refresh</span> Saving...';
+            setTimeout(() => {
+                addBtn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Added!';
+                addBtn.classList.replace('bg-primary-container', 'bg-secondary');
+                addBtn.classList.replace('text-on-primary-container', 'text-white');
+                setTimeout(closeModal, 800);
+            }, 1200);
+        });
+
+        // Close on overlay click
+        overlay.addEventListener('click', closeModal);
+    </script>
+</body></html>

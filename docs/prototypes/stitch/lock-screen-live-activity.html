@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#ffffff",
+                      "primary": "#006e26",
+                      "on-secondary-container": "#fefcff",
+                      "on-primary-container": "#00541b",
+                      "primary-container": "#2ed158",
+                      "outline": "#6d7b6a",
+                      "on-surface": "#1b1b1d",
+                      "surface-container-high": "#eae7ea",
+                      "secondary-fixed-dim": "#adc6ff",
+                      "surface": "#fcf8fb",
+                      "secondary-fixed": "#d8e2ff",
+                      "error": "#ba1a1a",
+                      "on-secondary-fixed": "#001a41",
+                      "on-error-container": "#93000a",
+                      "tertiary-fixed-dim": "#ffb874",
+                      "on-tertiary-container": "#6c3c00",
+                      "error-container": "#ffdad6",
+                      "surface-variant": "#e4e2e4",
+                      "inverse-surface": "#303032",
+                      "on-tertiary-fixed": "#2d1600",
+                      "on-primary": "#ffffff",
+                      "background": "#fcf8fb",
+                      "secondary-container": "#0070eb",
+                      "surface-container": "#f0edef",
+                      "on-error": "#ffffff",
+                      "outline-variant": "#bbcbb7",
+                      "secondary": "#0058bc",
+                      "primary-fixed-dim": "#45e267",
+                      "on-tertiary-fixed-variant": "#6a3b00",
+                      "surface-bright": "#fcf8fb",
+                      "on-tertiary": "#ffffff",
+                      "tertiary": "#8c5000",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-tint": "#006e26",
+                      "surface-dim": "#dcd9dc",
+                      "inverse-primary": "#45e267",
+                      "inverse-on-surface": "#f3f0f2",
+                      "primary-fixed": "#6cff82",
+                      "surface-container-highest": "#e4e2e4",
+                      "on-secondary-fixed-variant": "#004493",
+                      "on-primary-fixed": "#002106",
+                      "tertiary-container": "#ffa13b",
+                      "on-background": "#1b1b1d",
+                      "surface-container-low": "#f6f3f5",
+                      "on-surface-variant": "#3d4a3b",
+                      "tertiary-fixed": "#ffdcbf",
+                      "on-primary-fixed-variant": "#00531b"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "base": "8px",
+                      "stack-sm": "4px",
+                      "stack-lg": "24px",
+                      "margin-horizontal": "16px",
+                      "gutter": "12px",
+                      "stack-md": "16px"
+              },
+              "fontFamily": {
+                      "timer-md": ["jetbrainsMono"],
+                      "label-caps": ["inter"],
+                      "headline-md": ["plusJakartaSans"],
+                      "headline-lg-mobile": ["plusJakartaSans"],
+                      "headline-lg": ["plusJakartaSans"],
+                      "body-sm": ["inter"],
+                      "display-timer": ["jetbrainsMono"],
+                      "body-lg": ["inter"]
+              },
+              "fontSize": {
+                      "timer-md": ["18px", {"lineHeight": "22px", "fontWeight": "500"}],
+                      "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                      "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                      "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "800"}],
+                      "headline-lg": ["34px", {"lineHeight": "41px", "letterSpacing": "-0.01em", "fontWeight": "800"}],
+                      "body-sm": ["15px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-lg": ["17px", {"lineHeight": "24px", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+        .ios-blur {
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        body {
+            background: linear-gradient(180deg, #000 0%, #333 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        /* Custom animation for the live activity appearance */
+        @keyframes bannerEntry {
+            from { transform: scale(0.9) translateY(20px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-banner {
+            animation: bannerEntry 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface">
+<!-- iOS Lock Screen Mockup Container -->
+<div class="relative w-full max-w-[400px] aspect-[9/19.5] overflow-hidden rounded-[55px] border-[8px] border-black shadow-2xl bg-black">
+<!-- Wallpaper Mockup -->
+<img class="absolute inset-0 w-full h-full object-cover opacity-60" data-alt="A cinematic, wide-angle shot of a professional soccer stadium at dusk, with lush green pitch grass illuminated by powerful stadium floodlights. The atmosphere is filled with a soft mist and hazy light rays, creating a moody, high-stakes athletic environment. The background shows the silhouettes of vast empty stands under a dark indigo sky, maintaining a focused and prestigious sports aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIEoUCo3jnUk_OqR_GOpWD2uk4AzIRPHAlb_zgHh7HkjYWKlV1uDI0wt6i9ud3pdltfzYwfeEuer1TJpLUdDCWC2JGiBGKk30n2ZD43IEmsLlbNjW3C95OerhKITgGEDoAXWLfaJnJwBkqCFqQmWCDVu6xR2YE_4blF_mDbrGAIZY3oaW6oYKxrE-piTVXaFW1X0uymIbHZytbnfAj2snY-9Oi4hmiGUGbTliog7CcE0N18zkOMyLwtT3tfJZlvpDfs0WD6-RvddkJ"/>
+<!-- Top Status Bar Mockup -->
+<div class="absolute top-0 w-full px-10 pt-4 flex justify-between items-center z-20 text-white">
+<span class="text-[15px] font-semibold">9:41</span>
+<div class="flex gap-1.5 items-center">
+<span class="material-symbols-outlined text-[18px]">signal_cellular_4_bar</span>
+<span class="material-symbols-outlined text-[18px]">wifi</span>
+<span class="material-symbols-outlined text-[20px]">battery_full</span>
+</div>
+</div>
+<!-- Time Display Mockup -->
+<div class="mt-16 text-center z-10 relative">
+<h1 class="text-[80px] font-bold text-white/90 tracking-tight leading-none">9:41</h1>
+<p class="text-[19px] font-medium text-white/80 mt-1">Tuesday, September 12</p>
+</div>
+<!-- LIVE ACTIVITY BANNER -->
+<div class="absolute bottom-12 left-4 right-4 z-30 animate-banner">
+<!-- iOS Banner Container -->
+<div class="ios-blur bg-surface/80 rounded-[32px] p-5 shadow-2xl border border-white/20">
+<!-- Header Section -->
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-primary-container rounded-xl flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-on-primary-container" style="font-variation-settings: 'FILL' 1;">timer</span>
+</div>
+<div>
+<p class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest">SubTimer</p>
+<p class="font-body-sm text-body-sm text-primary font-bold">Current Play Time</p>
+</div>
+</div>
+<!-- Status Pill -->
+<div class="bg-surface-container-high px-3 py-1.5 rounded-full flex items-center gap-2">
+<span class="w-2 h-2 bg-primary rounded-full animate-pulse"></span>
+<span class="font-label-caps text-label-caps text-on-surface">3 On Field • 4 Bench</span>
+</div>
+</div>
+<!-- Main Content: Center Timer -->
+<div class="flex flex-col items-center justify-center my-6">
+<div class="relative">
+<span class="font-display-timer text-display-timer text-primary tracking-tighter tabular-nums" id="live-timer">02:15</span>
+<!-- Overtime Indicator Overlay -->
+<div class="absolute -top-4 -right-2 bg-primary text-white text-[10px] px-1.5 py-0.5 rounded-sm font-black italic">
+                            LIVE
+                        </div>
+</div>
+</div>
+<!-- Footer: Recommendation Section -->
+<div class="bg-surface-container-low rounded-2xl p-4 flex items-center justify-between">
+<div class="flex items-center gap-4 flex-1">
+<div class="flex flex-col items-center">
+<div class="w-10 h-10 rounded-full border-2 border-primary-container p-0.5">
+<img class="w-full h-full rounded-full object-cover" data-alt="A close-up portrait of a young professional female athlete with her hair tied back, looking focused and determined. The lighting is crisp and natural, highlighting her athletic features against a soft-focus green athletic field background. The image has a clean, high-contrast modern sports photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCx9t3UniVxIEeI522mg3CGT6tyCTaquZsY7rmZj3ZuAlQ9l1p-rI3sQ6LOCUx4y0zuwNqwRQX2jz6K3O-vPopOKPoQ8jJDWw94xpdHKUGjEObRNYgpg5hUft0jlSLI7wAGxoDhDpjlhjiLRavAL2_8kcx13bkFf8Fg51x0V-x_LOB4F1uUDspuBIt56mp3hIm95wBv4WNXfAE-1U7mFnp-wEWy6iNxAiU4OzpAMU-_LXN1xkAWeJRuBYoXNcl_VxM3-8MFqXBOj-BD"/>
+</div>
+<span class="font-label-caps text-[10px] mt-1 text-on-surface-variant">Alice</span>
+</div>
+<div class="flex-1 flex flex-col items-center justify-center gap-1">
+<span class="material-symbols-outlined text-primary text-[24px]" style="font-variation-settings: 'wght' 600;">swap_horiz</span>
+<span class="font-label-caps text-[9px] text-primary/70 uppercase">Switch Rec</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-10 h-10 rounded-full border-2 border-secondary-container p-0.5">
+<img class="w-full h-full rounded-full object-cover" data-alt="A portrait of a male professional coach or athlete in his late 20s, wearing athletic gear. He has a sharp, attentive expression. The lighting is dramatic with cool tones, shot in a professional training environment with high-end photographic clarity and a shallow depth of field." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxQavperV79kcouuq2nK2fv8TmRnc8qPeRQZGP6H4twrUFyRrVARmd-p9GZeG7kSYG2e2x0zYg7ICPk6WykT13biC33A_8XV4zML8lNBD3yVBhGNtTdeP4A7T6uKwdBSbMsMTX5FjbNvRu_rUbgCEj5VC_Lj0lv4ayyuwVUe01CVEvYk5_Vh982crM6NIuiN6Gnq0MuydJdFeOVYdlMAX_qvgfMWeDjiUUqAj2Esv8IIcBDM8dKPMySJpkhdPS1_C-8eGxhEzq1wxQ"/>
+</div>
+<span class="font-label-caps text-[10px] mt-1 text-on-surface-variant">David</span>
+</div>
+</div>
+<button class="ml-4 bg-primary text-white font-label-caps text-label-caps px-4 py-2.5 rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md">
+                        CONFIRM
+                    </button>
+</div>
+</div>
+</div>
+<!-- Lock Screen Flashlight & Camera Icons -->
+<div class="absolute bottom-10 left-10 z-10">
+<div class="w-12 h-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white">
+<span class="material-symbols-outlined">flashlight_on</span>
+</div>
+</div>
+<div class="absolute bottom-10 right-10 z-10">
+<div class="w-12 h-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white">
+<span class="material-symbols-outlined">photo_camera</span>
+</div>
+</div>
+<!-- Home Indicator -->
+<div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1.5 bg-white/40 rounded-full z-40"></div>
+</div>
+<script>
+        // Simple micro-interaction for the timer
+        let seconds = 135; // 02:15
+        const timerElement = document.getElementById('live-timer');
+
+        setInterval(() => {
+            seconds++;
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            timerElement.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }, 1000);
+    </script>
+</body></html>

@@ -106,6 +106,12 @@ struct TimerView: View {
     @State private var showPinnedButton = false
     @State private var overtimeUpdateWork: DispatchWorkItem?
     @State private var showCompactTimer = false
+    // PROTOTYPE (prototype/stitch-redesign): see TimerPrototypeSwitcher.swift.
+    @AppStorage("prototype.timerVariant") private var prototypeVariantRaw = TimerPrototypeVariant.current.rawValue
+
+    private var prototypeVariant: TimerPrototypeVariant {
+        TimerPrototypeVariant.resolved(from: prototypeVariantRaw)
+    }
 
     var configuration: AppConfiguration {
         if let config = configurations.first {
@@ -193,10 +199,20 @@ struct TimerView: View {
                 if players.isEmpty {
                     emptyStateView
                 } else {
-                    mainTimerView
+                    switch prototypeVariant {
+                    case .current: mainTimerView
+                    case .athletic: TimerVariantAthleticView(context: prototypeContext)
+                    case .youth: TimerVariantYouthView(context: prototypeContext)
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if TimerPrototypeVariant.isSwitcherEnabled {
+                    TimerPrototypeSwitcherBar(variantRawValue: $prototypeVariantRaw)
                 }
             }
             .navigationTitle("Super Sub")
+            .toolbar(prototypeVariant == .current ? .automatic : .hidden, for: .navigationBar)
             .onAppear {
                 initializeViewModel(allPlayers: players)
                 resolveOrCreateGame()
@@ -210,6 +226,30 @@ struct TimerView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Prototype variants
+
+    private var prototypeContext: TimerPrototypeContext {
+        TimerPrototypeContext(
+            activePlayers: activePlayers,
+            benchedPlayers: benchedPlayers,
+            temporarilyOutPlayers: temporarilyOutPlayers,
+            maxActiveCount: configuration.activePlayersCount,
+            preferredPlayTimeSeconds: configuration.preferredPlayTimeSeconds,
+            elapsedTime: timerViewModel?.elapsedTime ?? 0,
+            isRunning: timerViewModel?.isRunning ?? false,
+            canSubstitute: canPerformSubstitution,
+            currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
+            totalPlayTime: { resolvedTotalPlayTime(for: $0) },
+            onToggle: toggleTimer,
+            onReset: resetTimer,
+            onSubstitute: performAutomaticSubstitution,
+            onPlayerTap: { activeSheet = .playerActions($0) },
+            onSwapOut: { activeSheet = .manualSubstitution(playerToSubOut: $0) },
+            onActivate: activatePlayer,
+            onReturnToBench: returnPlayerToBench
+        )
     }
 
     // MARK: - Empty State

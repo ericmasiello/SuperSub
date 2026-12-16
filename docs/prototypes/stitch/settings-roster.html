@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "error-container": "#ffdad6",
+                    "surface-container-low": "#f6f3f5",
+                    "on-surface": "#1b1b1d",
+                    "on-background": "#1b1b1d",
+                    "surface": "#fcf8fb",
+                    "surface-container-highest": "#e4e2e4",
+                    "on-tertiary-container": "#6c3c00",
+                    "surface-container": "#f0edef",
+                    "on-error": "#ffffff",
+                    "surface-bright": "#fcf8fb",
+                    "primary-fixed-dim": "#45e267",
+                    "secondary-fixed": "#d8e2ff",
+                    "on-tertiary-fixed-variant": "#6a3b00",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-on-surface": "#f3f0f2",
+                    "outline": "#6d7b6a",
+                    "secondary-fixed-dim": "#adc6ff",
+                    "on-secondary-fixed": "#001a41",
+                    "on-primary": "#ffffff",
+                    "primary-fixed": "#6cff82",
+                    "surface-tint": "#006e26",
+                    "secondary-container": "#0070eb",
+                    "surface-dim": "#dcd9dc",
+                    "on-primary-container": "#00541b",
+                    "surface-variant": "#e4e2e4",
+                    "on-secondary-fixed-variant": "#004493",
+                    "tertiary-fixed-dim": "#ffb874",
+                    "on-tertiary": "#ffffff",
+                    "surface-container-high": "#eae7ea",
+                    "background": "#fcf8fb",
+                    "on-tertiary-fixed": "#2d1600",
+                    "on-primary-fixed": "#002106",
+                    "inverse-primary": "#45e267",
+                    "primary-container": "#2ed158",
+                    "outline-variant": "#bbcbb7",
+                    "tertiary": "#8c5000",
+                    "on-secondary": "#ffffff",
+                    "on-surface-variant": "#3d4a3b",
+                    "secondary": "#0058bc",
+                    "primary": "#006e26",
+                    "inverse-surface": "#303032",
+                    "on-error-container": "#93000a",
+                    "on-secondary-container": "#fefcff",
+                    "tertiary-fixed": "#ffdcbf",
+                    "tertiary-container": "#ffa13b",
+                    "on-primary-fixed-variant": "#00531b",
+                    "error": "#ba1a1a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "gutter": "12px",
+                    "margin-horizontal": "16px",
+                    "stack-sm": "4px",
+                    "stack-lg": "24px",
+                    "stack-md": "16px",
+                    "base": "8px"
+            },
+            "fontFamily": {
+                    "label-caps": ["Inter"],
+                    "timer-md": ["JetBrains Mono"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "display-timer": ["JetBrains Mono"],
+                    "body-lg": ["Inter"],
+                    "headline-md": ["Plus Jakarta Sans"],
+                    "body-sm": ["Inter"]
+            },
+            "fontSize": {
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "timer-md": ["18px", {"lineHeight": "22px", "fontWeight": "500"}],
+                    "headline-lg": ["34px", {"lineHeight": "41px", "letterSpacing": "-0.01em", "fontWeight": "800"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "800"}],
+                    "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["17px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-sm": ["15px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+        }
+        .ios-list-row:last-child {
+            border-bottom: none;
+        }
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-low text-on-surface font-body-lg text-body-lg min-h-screen pb-32">
+<!-- Top App Bar (Shared Component Implementation) -->
+<header class="w-full top-0 sticky z-40 bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md flex items-center justify-between px-margin-horizontal h-14">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="sports_soccer">sports_soccer</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">SubTimer</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="hover:opacity-80 transition-opacity duration-200 text-on-surface-variant">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+</div>
+</header>
+<main class="max-w-xl mx-auto px-margin-horizontal py-stack-md space-y-stack-lg">
+<!-- Header -->
+<section>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">Settings</h2>
+<p class="text-on-surface-variant text-body-sm font-body-sm mt-1">Manage your team and match preferences.</p>
+</section>
+<!-- Configuration Section (Grouped List Style) -->
+<section class="space-y-stack-sm">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant ml-gutter uppercase">Configuration</h3>
+<div class="bg-surface rounded-xl overflow-hidden shadow-sm border border-outline-variant/20">
+<!-- Active Players Stepper -->
+<div class="ios-list-row flex items-center justify-between p-stack-md border-b border-outline-variant/20">
+<div class="flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Active Players</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">On field per team</span>
+</div>
+<div class="flex items-center bg-surface-container rounded-lg p-1 gap-4">
+<button class="w-8 h-8 flex items-center justify-center bg-surface rounded shadow-sm text-primary" onclick="this.nextElementSibling.innerText = Math.max(1, parseInt(this.nextElementSibling.innerText) - 1)">
+<span class="material-symbols-outlined">remove</span>
+</button>
+<span class="font-timer-md text-timer-md min-w-[2ch] text-center">5</span>
+<button class="w-8 h-8 flex items-center justify-center bg-surface rounded shadow-sm text-primary" onclick="this.previousElementSibling.innerText = parseInt(this.previousElementSibling.innerText) + 1">
+<span class="material-symbols-outlined">add</span>
+</button>
+</div>
+</div>
+<!-- Play Time Picker -->
+<div class="ios-list-row flex items-center justify-between p-stack-md">
+<div class="flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Preferred Play Time</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sub rotation interval</span>
+</div>
+<div class="flex items-center gap-2 text-primary bg-primary-container/10 px-3 py-2 rounded-lg">
+<span class="font-timer-md text-timer-md">03:00</span>
+<span class="material-symbols-outlined text-sm">unfold_more</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Players Section -->
+<section class="space-y-stack-sm">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant ml-gutter uppercase">Players (8)</h3>
+<div class="bg-surface rounded-xl overflow-hidden shadow-sm border border-outline-variant/20">
+<!-- Player Row -->
+<div class="ios-list-row flex items-center p-stack-md border-b border-outline-variant/20 gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold">JD</div>
+<div class="flex-1 flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">John Doe</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<div class="w-2 h-2 rounded-full bg-primary"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">Playing</span>
+</div>
+</div>
+<button class="text-secondary font-body-sm hover:opacity-80 transition-opacity">Edit</button>
+</div>
+<div class="ios-list-row flex items-center p-stack-md border-b border-outline-variant/20 gap-stack-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface font-bold">MS</div>
+<div class="flex-1 flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Mike Smith</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<div class="w-2 h-2 rounded-full bg-tertiary"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">Bench</span>
+</div>
+</div>
+<button class="text-secondary font-body-sm hover:opacity-80 transition-opacity">Edit</button>
+</div>
+<div class="ios-list-row flex items-center p-stack-md border-b border-outline-variant/20 gap-stack-md opacity-60">
+<div class="w-10 h-10 rounded-full bg-surface-dim flex items-center justify-center text-on-surface font-bold">RJ</div>
+<div class="flex-1 flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Ray Jones</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<div class="w-2 h-2 rounded-full bg-error"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">Out</span>
+</div>
+</div>
+<button class="text-secondary font-body-sm hover:opacity-80 transition-opacity">Edit</button>
+</div>
+<!-- Add Player Button -->
+<button class="w-full flex items-center justify-center gap-2 p-stack-md text-primary font-body-lg hover:bg-primary/5 transition-colors active:scale-95 duration-100">
+<span class="material-symbols-outlined">person_add</span>
+<span>Add Player</span>
+</button>
+</div>
+</section>
+<!-- Session Management -->
+<section class="space-y-stack-sm">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant ml-gutter uppercase">Session</h3>
+<div class="bg-surface rounded-xl overflow-hidden shadow-sm border border-outline-variant/20">
+<button class="w-full ios-list-row flex items-center justify-between p-stack-md border-b border-outline-variant/20 hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant">history</span>
+<span class="font-body-lg text-body-lg text-on-surface">Session History</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+</button>
+<button class="w-full ios-list-row flex items-center justify-between p-stack-md border-b border-outline-variant/20 hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant">restart_alt</span>
+<span class="font-body-lg text-body-lg text-on-surface">Reset All Times</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+</button>
+<button class="w-full ios-list-row flex items-center justify-between p-stack-md hover:bg-error-container/10 transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-error">delete_forever</span>
+<span class="font-body-lg text-body-lg text-error font-semibold">Clear Current Session</span>
+</div>
+</button></div>
+</section>
+<!-- Aesthetic Card (Bento Style) -->
+<section class="grid grid-cols-2 gap-stack-md">
+<div class="col-span-2 bg-primary rounded-3xl p-stack-lg relative overflow-hidden h-40 flex flex-col justify-end">
+<div class="absolute top-0 right-0 p-stack-lg">
+<span class="material-symbols-outlined text-primary-fixed text-6xl opacity-20" data-icon="sports_score">sports_score</span>
+</div>
+<h4 class="text-on-primary font-headline-md text-headline-md leading-tight">Ready for the<br/>next whistle?</h4>
+<p class="text-on-primary/80 text-body-sm font-body-sm mt-1">Settings are synced with your team account.</p>
+<div class="absolute inset-0 bg-gradient-to-br from-primary-container/20 to-transparent pointer-events-none"></div>
+</div>
+</section>
+<!-- Footer Info -->
+<footer class="text-center py-stack-lg space-y-2 opacity-40">
+<p class="font-label-caps text-label-caps">SUBTIMER V2.4.0</p>
+<p class="font-body-sm text-body-sm">Designed for competitive sideline management.</p>
+</footer>
+</main>
+<!-- Bottom Navigation (Shared Component Implementation) -->
+<nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface-container/90 dark:bg-surface-container-low/90 backdrop-blur-xl border-t border-outline-variant flex justify-around items-center h-16">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline p-2 hover:text-primary transition-colors active:scale-95 duration-100" href="#">
+<span class="material-symbols-outlined" data-icon="timer">timer</span>
+<span class="font-label-caps text-label-caps">Timer</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container dark:bg-on-primary-fixed-variant text-on-primary-container dark:text-primary-fixed rounded-full px-5 py-1 transition-colors active:scale-95 duration-100" href="#">
+<span class="material-symbols-outlined" data-icon="settings" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-label-caps text-label-caps">Settings</span>
+</a>
+</nav>
+<!-- Image Asset Placeholder (Hidden, for system reference) -->
+<div class="hidden">
+<img data-alt="A high-angle professional action shot of a vibrant green soccer field during sunset. The long shadows stretch across the perfectly manicured grass, creating a moody and focused athletic atmosphere. The lighting is warm and dramatic, reflecting the energy of a high-stakes match. The overall aesthetic is modern, clean, and authoritative, echoing a professional sports management brand identity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDoyHjr5m4tBAvTmYhq78jsRFkfRXLKpIN1eO87kb-8s-XdTUugYPjiDWrbMBHE6EhTsD6X3oZ1fMuX6LIxxdY9_pwlsfgyUPMJpOu6wAIScm2OixOpTua0eBSq51Ayf6J1Oa0jABKs_3QFQtLN_SzflG--e_a3skAfYa9gwv9e_Furp6N7f2Hdb5SBUQ68QN6ouYid1yRbhtlUcNgIH7yKvLyOepLHFl82cw_WSUKS_gC86gsBo29JsBCSeI1TvAW41dsF1F_gyQCt"/>
+</div>
+<script>
+        // Simple Interaction logic
+        document.querySelectorAll('.active\\:scale-95').forEach(el => {
+            el.addEventListener('mousedown', () => el.style.transform = 'scale(0.95)');
+            el.addEventListener('mouseup', () => el.style.transform = 'scale(1)');
+            el.addEventListener('mouseleave', () => el.style.transform = 'scale(1)');
+        });
+    </script>
+</body></html>

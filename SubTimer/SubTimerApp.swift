@@ -26,9 +26,11 @@ struct SubTimerApp: App {
 
         // Use in-memory storage for UI testing
         let isUITesting = CommandLine.arguments.contains("--uitesting")
+        // PROTOTYPE (prototype/stitch-redesign): in-memory demo roster.
+        let isPrototypeDemo = CommandLine.arguments.contains("--prototype-demo")
         let modelConfiguration = ModelConfiguration(
             schema: schema,
-            isStoredInMemoryOnly: isUITesting,
+            isStoredInMemoryOnly: isUITesting || isPrototypeDemo,
             cloudKitDatabase: .none
         )
 
@@ -42,6 +44,8 @@ struct SubTimerApp: App {
             // Add test data when in UI testing mode
             if isUITesting {
                 setupTestData(in: container)
+            } else if isPrototypeDemo {
+                seedPrototypeDemo(in: container)
             }
 
             return container

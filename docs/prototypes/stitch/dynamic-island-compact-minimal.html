@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary": "#ffffff",
+                    "primary": "#006e26",
+                    "on-secondary-container": "#fefcff",
+                    "on-primary-container": "#00541b",
+                    "primary-container": "#2ed158",
+                    "outline": "#6d7b6a",
+                    "on-surface": "#1b1b1d",
+                    "surface-container-high": "#eae7ea",
+                    "secondary-fixed-dim": "#adc6ff",
+                    "surface": "#fcf8fb",
+                    "secondary-fixed": "#d8e2ff",
+                    "error": "#ba1a1a",
+                    "on-secondary-fixed": "#001a41",
+                    "on-error-container": "#93000a",
+                    "tertiary-fixed-dim": "#ffb874",
+                    "on-tertiary-container": "#6c3c00",
+                    "error-container": "#ffdad6",
+                    "surface-variant": "#e4e2e4",
+                    "inverse-surface": "#303032",
+                    "on-tertiary-fixed": "#2d1600",
+                    "on-primary": "#ffffff",
+                    "background": "#fcf8fb",
+                    "secondary-container": "#0070eb",
+                    "surface-container": "#f0edef",
+                    "on-error": "#ffffff",
+                    "outline-variant": "#bbcbb7",
+                    "secondary": "#0058bc",
+                    "primary-fixed-dim": "#45e267",
+                    "on-tertiary-fixed-variant": "#6a3b00",
+                    "surface-bright": "#fcf8fb",
+                    "on-tertiary": "#ffffff",
+                    "tertiary": "#8c5000",
+                    "surface-container-lowest": "#ffffff",
+                    "surface-tint": "#006e26",
+                    "surface-dim": "#dcd9dc",
+                    "inverse-primary": "#45e267",
+                    "inverse-on-surface": "#f3f0f2",
+                    "primary-fixed": "#6cff82",
+                    "surface-container-highest": "#e4e2e4",
+                    "on-secondary-fixed-variant": "#004493",
+                    "on-primary-fixed": "#002106",
+                    "tertiary-container": "#ffa13b",
+                    "on-background": "#1b1b1d",
+                    "surface-container-low": "#f6f3f5",
+                    "on-surface-variant": "#3d4a3b",
+                    "tertiary-fixed": "#ffdcbf",
+                    "on-primary-fixed-variant": "#00531b"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "base": "8px",
+                    "stack-sm": "4px",
+                    "stack-lg": "24px",
+                    "margin-horizontal": "16px",
+                    "gutter": "12px",
+                    "stack-md": "16px"
+            },
+            "fontFamily": {
+                    "timer-md": ["jetbrainsMono"],
+                    "label-caps": ["inter"],
+                    "headline-md": ["plusJakartaSans"],
+                    "headline-lg-mobile": ["plusJakartaSans"],
+                    "headline-lg": ["plusJakartaSans"],
+                    "body-sm": ["inter"],
+                    "display-timer": ["jetbrainsMono"],
+                    "body-lg": ["inter"]
+            },
+            "fontSize": {
+                    "timer-md": ["18px", {"lineHeight": "22px", "fontWeight": "500"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "34px", "fontWeight": "800"}],
+                    "headline-lg": ["34px", {"lineHeight": "41px", "letterSpacing": "-0.01em", "fontWeight": "800"}],
+                    "body-sm": ["15px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["17px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .dynamic-island-blur {
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+        }
+        .gloss-effect {
+            background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 100%);
+        }
+        body {
+            background-color: #E2E2E7;
+            overflow-x: hidden;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="flex flex-col min-h-screen">
+<!-- Top App Bar (As per JSON) -->
+<header class="bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md border-b border-outline-variant/30 dark:border-outline/20 docked full-width top-0 sticky z-50 flex justify-between items-center w-full px-margin-horizontal h-14">
+<div class="flex items-center gap-base active:scale-95 transition-transform duration-150 cursor-pointer">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed-dim" data-icon="menu">menu</span>
+</div>
+<h1 class="text-headline-md font-headline-md font-black tracking-tight text-primary dark:text-primary-fixed-dim">SubTimer</h1>
+<div class="flex items-center gap-base active:scale-95 transition-transform duration-150 cursor-pointer">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed-dim" data-icon="account_circle">account_circle</span>
+</div>
+</header>
+<main class="flex-grow flex flex-col items-center justify-center p-8 gap-16">
+<!-- Section Label -->
+<div class="text-center space-y-2">
+<p class="text-label-caps font-label-caps text-on-surface-variant uppercase tracking-[0.2em]">Live Interaction Preview</p>
+<h2 class="text-headline-lg-mobile font-headline-lg-mobile text-on-surface">Dynamic Island States</h2>
+</div>
+<!-- Simulated Device Frame or Floating Container for Islands -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center justify-items-center w-full max-w-4xl">
+<!-- Compact State Card -->
+<div class="flex flex-col items-center gap-6 w-full max-w-sm">
+<div class="bg-surface-container-low p-10 rounded-[3rem] shadow-sm border border-white/40 flex items-center justify-center relative w-full h-64 overflow-hidden">
+<!-- iOS Island Container -->
+<div class="absolute top-8 left-1/2 -translate-x-1/2">
+<div class="bg-black dynamic-island-blur rounded-[24px] h-[37px] w-[190px] flex items-center justify-between px-4 text-white relative overflow-hidden ring-1 ring-white/10">
+<!-- Leading Side -->
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary-container text-[18px]" data-icon="timer" style="font-variation-settings: 'FILL' 1;">timer</span>
+<span class="font-timer-md text-[14px] text-white">02:15</span>
+</div>
+<!-- Trailing Side -->
+<div class="flex items-center">
+<span class="text-label-caps text-[11px] font-bold text-primary-container tracking-wider">AL → DA</span>
+</div>
+<!-- Gloss overlay -->
+<div class="absolute inset-0 gloss-effect pointer-events-none"></div>
+</div>
+</div>
+<!-- Context UI -->
+<div class="mt-20 text-center opacity-40">
+<div class="w-32 h-2 bg-outline-variant/30 rounded-full mx-auto mb-4"></div>
+<div class="w-48 h-2 bg-outline-variant/30 rounded-full mx-auto"></div>
+</div>
+</div>
+<div class="text-center">
+<p class="text-headline-md font-headline-md text-on-surface">Compact Pill</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Active substitution window timing.</p>
+</div>
+</div>
+<!-- Minimal State Card -->
+<div class="flex flex-col items-center gap-6 w-full max-w-sm">
+<div class="bg-surface-container-low p-10 rounded-[3rem] shadow-sm border border-white/40 flex items-center justify-center relative w-full h-64 overflow-hidden">
+<!-- iOS Island Container (Minimal Circle) -->
+<div class="absolute top-8 left-1/2 -translate-x-1/2">
+<div class="bg-black dynamic-island-blur rounded-full h-[37px] w-[37px] flex items-center justify-center text-white relative overflow-hidden ring-1 ring-white/10">
+<span class="material-symbols-outlined text-primary-container text-[20px]" data-icon="sports_soccer" style="font-variation-settings: 'FILL' 1;">sports_soccer</span>
+<!-- Gloss overlay -->
+<div class="absolute inset-0 gloss-effect pointer-events-none"></div>
+</div>
+</div>
+<!-- Context UI -->
+<div class="mt-20 text-center opacity-40">
+<div class="w-40 h-2 bg-outline-variant/30 rounded-full mx-auto mb-4"></div>
+<div class="w-24 h-2 bg-outline-variant/30 rounded-full mx-auto"></div>
+</div>
+</div>
+<div class="text-center">
+<p class="text-headline-md font-headline-md text-on-surface">Minimal Circle</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Persistent background monitoring.</p>
+</div>
+</div>
+</div>
+<!-- Detail Section (Bento Style) -->
+<section class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="md:col-span-2 bg-white/60 p-gutter rounded-xl border border-white/80 shadow-sm flex flex-col gap-base">
+<div class="flex items-center gap-base">
+<span class="material-symbols-outlined text-primary" data-icon="info">info</span>
+<h3 class="text-headline-md font-headline-md text-on-surface">Precision Control</h3>
+</div>
+<p class="text-body-lg font-body-lg text-on-surface-variant">SubTimer's Dynamic Island integration allows coaches to track substitution windows without leaving the roster or stats screens. Real-time data syncs across all views to ensure personnel decisions are made with absolute clarity.</p>
+</div>
+<div class="bg-primary p-gutter rounded-xl text-on-primary shadow-lg flex flex-col justify-center items-center text-center">
+<span class="material-symbols-outlined text-[48px] mb-base" data-icon="bolt" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<p class="text-label-caps font-label-caps uppercase">Fast Action</p>
+<p class="text-headline-md font-headline-md">One-Tap Subs</p>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation (As per JSON) -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-2 bg-surface/90 dark:bg-surface-dim/90 backdrop-blur-xl border-t border-outline-variant/30 dark:border-outline/20 z-50 pb-safe">
+<div class="flex flex-col items-center justify-center text-primary dark:text-primary-fixed-dim bg-primary-container/20 rounded-xl px-3 py-1 scale-90 transition-all duration-200 cursor-pointer">
+<span class="material-symbols-outlined" data-icon="timer">timer</span>
+<span class="text-label-caps font-label-caps">Match</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline px-3 py-1 hover:bg-surface-variant/50 transition-opacity cursor-pointer">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="text-label-caps font-label-caps">Roster</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline px-3 py-1 hover:bg-surface-variant/50 transition-opacity cursor-pointer">
+<span class="material-symbols-outlined" data-icon="leaderboard">leaderboard</span>
+<span class="text-label-caps font-label-caps">Stats</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline px-3 py-1 hover:bg-surface-variant/50 transition-opacity cursor-pointer">
+<span class="material-symbols-outlined" data-icon="history">history</span>
+<span class="text-label-caps font-label-caps">History</span>
+</div>
+</nav>
+<!-- Spacer for fixed bottom nav -->
+<div class="h-16"></div>
+<script>
+        // Micro-interactions for the island expansion (visual hint)
+        const compactIsland = document.querySelector('.bg-black.w-[190px]');
+        if(compactIsland) {
+            compactIsland.addEventListener('mousedown', () => {
+                compactIsland.style.transform = 'scale(0.96)';
+            });
+            compactIsland.addEventListener('mouseup', () => {
+                compactIsland.style.transform = 'scale(1)';
+            });
+        }
+
+        const minimalIsland = document.querySelector('.bg-black.w-[37px]');
+        if(minimalIsland) {
+            minimalIsland.addEventListener('mousedown', () => {
+                minimalIsland.style.transform = 'scale(0.92)';
+            });
+            minimalIsland.addEventListener('mouseup', () => {
+                minimalIsland.style.transform = 'scale(1)';
+            });
+        }
+    </script>
+</body></html>

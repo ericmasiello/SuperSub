@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SubTimer - Roster &amp; Settings</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Quicksand', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .player-card-shadow {
+            box-shadow: 0px 4px 20px rgba(160, 65, 0, 0.1);
+        }
+        .active-player-shadow {
+            box-shadow: 0px 8px 30px rgba(160, 65, 0, 0.15);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-dim": "#d9dadb",
+                      "outline-variant": "#e2bfb0",
+                      "outline": "#8e7164",
+                      "on-tertiary-container": "#00354c",
+                      "on-primary-container": "#572000",
+                      "surface-container-highest": "#e1e3e4",
+                      "background": "#f8f9fa",
+                      "inverse-surface": "#2e3132",
+                      "on-surface-variant": "#5a4136",
+                      "primary-fixed": "#ffdbcc",
+                      "on-primary-fixed": "#351000",
+                      "surface-tint": "#a04100",
+                      "inverse-on-surface": "#f0f1f2",
+                      "on-surface": "#191c1d",
+                      "tertiary-container": "#00a3e0",
+                      "primary": "#a04100",
+                      "tertiary-fixed-dim": "#82cfff",
+                      "on-background": "#191c1d",
+                      "secondary-fixed": "#94f990",
+                      "on-primary": "#ffffff",
+                      "on-secondary-fixed-variant": "#005313",
+                      "inverse-primary": "#ffb693",
+                      "primary-fixed-dim": "#ffb693",
+                      "secondary-container": "#91f78e",
+                      "on-tertiary": "#ffffff",
+                      "tertiary": "#00658d",
+                      "surface-container-low": "#f3f4f5",
+                      "surface-container-high": "#e7e8e9",
+                      "on-tertiary-fixed": "#001e2d",
+                      "on-primary-fixed-variant": "#7a3000",
+                      "tertiary-fixed": "#c6e7ff",
+                      "surface": "#f8f9fa",
+                      "secondary-fixed-dim": "#78dc77",
+                      "on-secondary": "#ffffff",
+                      "on-secondary-container": "#00731e",
+                      "surface-variant": "#e1e3e4",
+                      "secondary": "#006e1c",
+                      "surface-bright": "#f8f9fa",
+                      "on-error-container": "#93000a",
+                      "surface-container": "#edeeef",
+                      "error": "#ba1a1a",
+                      "surface-container-lowest": "#ffffff",
+                      "primary-container": "#ff6b00",
+                      "on-error": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "on-secondary-fixed": "#002204",
+                      "on-tertiary-fixed-variant": "#004c6b"
+              },
+              "borderRadius": {
+                      "DEFAULT": "1rem",
+                      "lg": "2rem",
+                      "xl": "3rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "xl": "48px",
+                      "lg": "32px",
+                      "xs": "8px",
+                      "md": "24px",
+                      "base": "4px",
+                      "gutter": "16px",
+                      "margin-desktop": "40px",
+                      "margin-mobile": "20px",
+                      "sm": "16px"
+              },
+              "fontFamily": {
+                      "label-caps": ["Quicksand"],
+                      "body-md": ["Quicksand"],
+                      "headline-lg-mobile": ["Quicksand"],
+                      "headline-md": ["Quicksand"],
+                      "display-timer": ["Quicksand"],
+                      "headline-lg": ["Quicksand"],
+                      "body-lg": ["Quicksand"]
+              },
+              "fontSize": {
+                      "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "1px", "fontWeight": "700"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "500"}],
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                      "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                      "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-1px", "fontWeight": "700"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+                      "body-lg": ["18px", {"lineHeight": "26px", "fontWeight": "500"}]
+              }
+            },
+          },
+        }
+      </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen pb-32">
+<!-- Top App Bar -->
+<header class="w-full top-0 sticky z-50 bg-surface shadow-[0px_4px_20px_rgba(160,65,0,0.1)] flex items-center justify-between px-margin-mobile py-xs">
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-primary" data-icon="sports_soccer">sports_soccer</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">SubTimer</h1>
+</div>
+<button class="p-base active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="settings">settings</span>
+</button>
+</header>
+<main class="px-margin-mobile mt-lg">
+<!-- Roster Header -->
+<div class="flex items-center justify-between mb-sm">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Team Roster</h2>
+<span class="bg-tertiary-container text-on-tertiary-container font-label-caps text-label-caps px-sm py-base rounded-full">12 PLAYERS</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-lg">Manage your squad and track playtime for today's session.</p>
+<!-- Player List Grid -->
+<div class="space-y-sm">
+<!-- Player Card 1 -->
+<div class="bg-surface-container-lowest player-card-shadow rounded-lg p-sm flex items-center gap-sm active:scale-[0.98] transition-all cursor-pointer">
+<div class="relative">
+<img alt="Player Avatar" class="w-12 h-12 rounded-full bg-secondary-fixed" data-alt="A friendly, high-quality 3D stylized illustration of a young soccer player character with a bright smile. The character is wearing a vibrant orange jersey and is set against a clean, soft-focus green park background. The lighting is sunny and optimistic, following a modern mobile app aesthetic with soft shadows and high-key colors." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAV7El4OHjFnaKPgyAHbIKQxXu1--XDYlMDSvGfmExpIKX9hvnrI6skqWItMl3Rt6buycrtv_7wH7m46HUZLOMIQa9nKndv19w5M-G7ML5JiPxsCpqj3YOTSk70K5McaTj5EDeWkQmM4mun-h_GLlINraDb0sUsHDcyYdxU8dQyHJfWIynDDiUGlf0wXrHhAKZ28R47yb7WnQ04QyfEvSAjaXtrcb6cz3IavYF3z5JcfaHS-89YnzyiWgbISvgtKaaiT43ypBrNGLQP"/>
+<span class="absolute -top-1 -left-1 bg-primary text-on-primary w-6 h-6 flex items-center justify-center rounded-full font-label-caps text-[10px] border-2 border-white">07</span>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md">Leo 'The Lion' M.</h3>
+<div class="flex items-center gap-xs">
+<span class="font-label-caps text-[10px] text-tertiary bg-tertiary-fixed px-base py-[2px] rounded-sm">FWD</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Active Sub</span>
+</div>
+</div>
+<div class="text-right">
+<p class="font-label-caps text-label-caps text-on-surface-variant">PLAYTIME</p>
+<p class="font-headline-md text-headline-md text-primary">18:45</p>
+</div>
+</div>
+<!-- Player Card 2 -->
+<div class="bg-surface-container-lowest player-card-shadow rounded-lg p-sm flex items-center gap-sm active:scale-[0.98] transition-all cursor-pointer">
+<div class="relative">
+<img alt="Player Avatar" class="w-12 h-12 rounded-full bg-tertiary-fixed-dim" data-alt="A cheerful 3D avatar of a young athlete with braided hair, wearing a sky blue team bib. The art style is soft-minimalist, suitable for a youth sports coaching app. The character is brightly lit from the side, creating a warm and approachable feeling. The palette uses vibrant oranges and blues to maintain brand consistency." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNM9SSeHeBNvN6aqytIGAYxUsrTN6lLkiA5e35ZBb3gwK4z5OR5R-qL2vbvqGrYgLFPsMqPXqxJXQ3cJvyzTN0_y_o1TOj1GEneWUolx0ruNPfaD91kHvfg7gb3KMxZwpL5J69ktGYUO2vjJjZRCzyEMFcDuNiWtbTGu_WsDbp2fa0yKFHotQFjHWnukSF8ofLkrMBrYG-6DixqjJ5gFXpsV5R2AuLhto4hX3yXhA_DKjNR4Biwm9OL9wuX-xm0GvVlNq0MPDRn58p"/>
+<span class="absolute -top-1 -left-1 bg-primary text-on-primary w-6 h-6 flex items-center justify-center rounded-full font-label-caps text-[10px] border-2 border-white">12</span>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md">Sarah Jenkins</h3>
+<div class="flex items-center gap-xs">
+<span class="font-label-caps text-[10px] text-tertiary bg-tertiary-fixed px-base py-[2px] rounded-sm">MID</span>
+<span class="font-body-md text-body-md text-on-surface-variant">On Bench</span>
+</div>
+</div>
+<div class="text-right">
+<p class="font-label-caps text-label-caps text-on-surface-variant">PLAYTIME</p>
+<p class="font-headline-md text-headline-md text-on-surface">12:10</p>
+</div>
+</div>
+<!-- Player Card 3 -->
+<div class="bg-surface-container-lowest player-card-shadow rounded-lg p-sm flex items-center gap-sm active:scale-[0.98] transition-all cursor-pointer">
+<div class="relative">
+<img alt="Player Avatar" class="w-12 h-12 rounded-full bg-secondary-container" data-alt="A diverse 3D illustration of a young soccer goalkeeper wearing gloves and a green jersey. The character looks confident and energetic. The style is modern and playful, with clean lines and a vibrant color scheme that includes team orange and grass green. High-quality render with soft global illumination." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDB-hkL47xJ38wwVHEzNJhwtZBwRQCiz5lomsE9XO2NLrKByxL_8ZIY0T5a8KIbAjmROebjrGIi4vftAKvJ55Ho-ZNdcc3xrgsgObd2bOAPFkZD6R7XcpUke3cfsB4pG5RP_FYiptpvQPs0sPIcW5uaDHYS0zOwM0Wh4Fa0nFEJh0sEBYEhMgjxHGgt0oKbCl3nj_4heX__90A2ndhCjww_nmFlNqWUC5IrVmwqHRvPSqvdBVnagATOscmLFaBLESoI76IQWx3i3QQl"/>
+<span class="absolute -top-1 -left-1 bg-primary text-on-primary w-6 h-6 flex items-center justify-center rounded-full font-label-caps text-[10px] border-2 border-white">01</span>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md">Marcus 'Wall' T.</h3>
+<div class="flex items-center gap-xs">
+<span class="font-label-caps text-[10px] text-tertiary bg-tertiary-fixed px-base py-[2px] rounded-sm">GK</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Full Match</span>
+</div>
+</div>
+<div class="text-right">
+<p class="font-label-caps text-label-caps text-on-surface-variant">PLAYTIME</p>
+<p class="font-headline-md text-headline-md text-on-surface">32:00</p>
+</div>
+</div>
+<!-- Player Card 4 -->
+<div class="bg-surface-container-lowest player-card-shadow rounded-lg p-sm flex items-center gap-sm active:scale-[0.98] transition-all cursor-pointer">
+<div class="relative">
+<img alt="Player Avatar" class="w-12 h-12 rounded-full bg-primary-fixed" data-alt="A friendly 3D render of a girl with a ponytail wearing a soccer headband and an orange team kit. The background is a minimalist, stylized soccer field with a white grid pattern. The atmosphere is high-energy and bright, utilizing the brand's primary orange and neutral light greys for a premium youth sports interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1ixHlBYYPc_igToEdgCrwP2WGM7kEgaYCGlb0M4bWMXdYM26UaXRI1hs7NjhOOelFr3y5FxHzOXd8ycAJ8L5jaQJgg0M4OaaLQ6xwTZiI3iU_yyQoQRIgn4SQf-TfjzGpmQQn_Im9chuvtwmwdkNFKDlmsJzbCl23hmAb1xlYx0cfyQlQqvLkmOkl86wQmK1-MT3s5zCVd9QTxNFv2HAaQrtMopjDDPb8QskG7bUZFmb0WaXFjuDq4aGN-F1xfhrG7PhzEWeM6aYf"/>
+<span class="absolute -top-1 -left-1 bg-primary text-on-primary w-6 h-6 flex items-center justify-center rounded-full font-label-caps text-[10px] border-2 border-white">23</span>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md">Chloe Rivera</h3>
+<div class="flex items-center gap-xs">
+<span class="font-label-caps text-[10px] text-tertiary bg-tertiary-fixed px-base py-[2px] rounded-sm">DEF</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Subbed Out</span>
+</div>
+</div>
+<div class="text-right">
+<p class="font-label-caps text-label-caps text-on-surface-variant">PLAYTIME</p>
+<p class="font-headline-md text-headline-md text-on-surface">08:50</p>
+</div>
+</div>
+</div>
+<!-- Session Settings -->
+<div class="mt-xl mb-md">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-sm">Session Settings</h2>
+<div class="bg-surface-container-low rounded-lg p-sm space-y-md">
+<div class="flex items-center justify-between">
+<div>
+<p class="font-body-lg text-body-lg font-bold">Automatic Alerts</p>
+<p class="font-body-md text-body-md text-on-surface-variant">Notify when player exceeds limit</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-dim peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<p class="font-body-lg text-body-lg font-bold">Half Duration</p>
+<p class="font-body-md text-body-md text-on-surface-variant">Current: 20 Minutes</p>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Floating Action Button -->
+<button class="fixed bottom-[100px] right-margin-mobile bg-primary-container text-on-primary w-14 h-14 rounded-full shadow-lg flex items-center justify-center active:scale-90 transition-transform duration-150 z-50">
+<span class="material-symbols-outlined text-[32px]" data-icon="person_add">person_add</span>
+</button>
+<!-- Navigation Shell -->
+<nav class="fixed bottom-0 left-0 w-full z-50 bg-surface-container-lowest shadow-[0px_-4px_20px_rgba(160,65,0,0.1)] flex justify-around items-center px-gutter py-sm rounded-t-lg">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors px-sm py-base active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="timer">timer</span>
+<span class="font-label-caps text-label-caps mt-base">Match</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-sm py-base active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="group" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-caps text-label-caps mt-base">Roster</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors px-sm py-base active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="leaderboard">leaderboard</span>
+<span class="font-label-caps text-label-caps mt-base">Stats</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors px-sm py-base active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="history">history</span>
+<span class="font-label-caps text-label-caps mt-base">History</span>
+</a>
+</nav>
+<script>
+        // Simple visual interaction for player cards
+        document.querySelectorAll('.player-card-shadow').forEach(card => {
+            card.addEventListener('touchstart', () => {
+                card.classList.add('active-player-shadow');
+            });
+            card.addEventListener('touchend', () => {
+                card.classList.remove('active-player-shadow');
+            });
+        });
+
+        // Background subtle dot pattern for "Coach Energy"
+        const createBgEffect = () => {
+            const pattern = document.createElement('div');
+            pattern.style.position = 'fixed';
+            pattern.style.top = '0';
+            pattern.style.left = '0';
+            pattern.style.width = '100%';
+            pattern.style.height = '100%';
+            pattern.style.zIndex = '-1';
+            pattern.style.opacity = '0.03';
+            pattern.style.backgroundImage = 'radial-gradient(#a04100 0.5px, transparent 0.5px)';
+            pattern.style.backgroundSize = '24px 24px';
+            document.body.appendChild(pattern);
+        };
+        createBgEffect();
+    </script>
+</body></html>

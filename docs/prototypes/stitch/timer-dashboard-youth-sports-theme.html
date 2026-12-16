@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Quicksand', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .timer-glow {
+            text-shadow: 0px 0px 20px rgba(0, 163, 224, 0.3);
+        }
+        .bench-pattern {
+            background-image: radial-gradient(circle, #e1e3e4 1px, transparent 1px);
+            background-size: 12px 12px;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-dim": "#d9dadb",
+                        "outline-variant": "#e2bfb0",
+                        "outline": "#8e7164",
+                        "on-tertiary-container": "#00354c",
+                        "on-primary-container": "#572000",
+                        "surface-container-highest": "#e1e3e4",
+                        "background": "#f8f9fa",
+                        "inverse-surface": "#2e3132",
+                        "on-surface-variant": "#5a4136",
+                        "primary-fixed": "#ffdbcc",
+                        "on-primary-fixed": "#351000",
+                        "surface-tint": "#a04100",
+                        "inverse-on-surface": "#f0f1f2",
+                        "on-surface": "#191c1d",
+                        "tertiary-container": "#00a3e0",
+                        "primary": "#a04100",
+                        "tertiary-fixed-dim": "#82cfff",
+                        "on-background": "#191c1d",
+                        "secondary-fixed": "#94f990",
+                        "on-primary": "#ffffff",
+                        "on-secondary-fixed-variant": "#005313",
+                        "inverse-primary": "#ffb693",
+                        "primary-fixed-dim": "#ffb693",
+                        "secondary-container": "#91f78e",
+                        "on-tertiary": "#ffffff",
+                        "tertiary": "#00658d",
+                        "surface-container-low": "#f3f4f5",
+                        "surface-container-high": "#e7e8e9",
+                        "on-tertiary-fixed": "#001e2d",
+                        "on-primary-fixed-variant": "#7a3000",
+                        "tertiary-fixed": "#c6e7ff",
+                        "surface": "#f8f9fa",
+                        "secondary-fixed-dim": "#78dc77",
+                        "on-secondary": "#ffffff",
+                        "on-secondary-container": "#00731e",
+                        "surface-variant": "#e1e3e4",
+                        "secondary": "#006e1c",
+                        "surface-bright": "#f8f9fa",
+                        "on-error-container": "#93000a",
+                        "surface-container": "#edeeef",
+                        "error": "#ba1a1a",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-container": "#ff6b00",
+                        "on-error": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "on-secondary-fixed": "#002204",
+                        "on-tertiary-fixed-variant": "#004c6b"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "1rem",
+                        "lg": "2rem",
+                        "xl": "3rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xl": "48px",
+                        "lg": "32px",
+                        "xs": "8px",
+                        "md": "24px",
+                        "base": "4px",
+                        "gutter": "16px",
+                        "margin-desktop": "40px",
+                        "margin-mobile": "20px",
+                        "sm": "16px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Quicksand"],
+                        "body-md": ["Quicksand"],
+                        "headline-lg-mobile": ["Quicksand"],
+                        "headline-md": ["Quicksand"],
+                        "display-timer": ["Quicksand"],
+                        "headline-lg": ["Quicksand"],
+                        "body-lg": ["Quicksand"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "1px", "fontWeight": "700"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "500"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "display-timer": ["48px", {"lineHeight": "56px", "letterSpacing": "-1px", "fontWeight": "700"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+                        "body-lg": ["18px", {"lineHeight": "26px", "fontWeight": "500"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen pb-32">
+<!-- Top App Bar -->
+<header class="w-full top-0 sticky z-50 bg-surface shadow-[0px_4px_20px_rgba(160,65,0,0.1)] flex items-center justify-between px-margin-mobile py-xs">
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-primary font-headline-md text-headline-md" style="font-variation-settings: 'FILL' 1;">sports_soccer</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">SubTimer</h1>
+</div>
+<button class="hover:opacity-80 transition-opacity active:scale-95 duration-200">
+<span class="material-symbols-outlined text-on-surface-variant">settings</span>
+</button>
+</header>
+<main class="px-margin-mobile pt-sm">
+<!-- Timer Dashboard Area -->
+<section class="mb-lg">
+<div class="bg-surface-container-lowest rounded-lg p-md shadow-[0px_4px_20px_rgba(160,65,0,0.1)] flex flex-col items-center relative overflow-hidden">
+<!-- Playful background element -->
+<div class="absolute -top-10 -right-10 w-32 h-32 bg-tertiary-fixed opacity-20 rounded-full blur-3xl"></div>
+<span class="font-label-caps text-label-caps text-on-surface-variant mb-xs">TIME REMAINING</span>
+<div class="timer-glow font-display-timer text-display-timer text-tertiary mb-sm tabular-nums" id="countdown">
+                    12:45
+                </div>
+<div class="flex gap-sm">
+<button class="bg-secondary-container text-on-secondary-container rounded-full px-lg py-sm font-label-caps text-label-caps flex items-center gap-xs shadow-md active:scale-95 transition-all" id="timerToggle">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">pause_circle</span>
+                        RUNNING
+                    </button>
+<button class="bg-surface-container-high text-on-surface-variant rounded-full p-sm flex items-center justify-center active:scale-95 transition-all">
+<span class="material-symbols-outlined">refresh</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Active Players Section -->
+<section class="mb-lg">
+<div class="flex justify-between items-end mb-sm">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">On Field</h2>
+<span class="font-label-caps text-label-caps bg-secondary-fixed text-on-secondary-fixed px-sm py-base rounded-full">6/6 PLAYERS</span>
+</div>
+<div class="grid grid-cols-1 gap-sm">
+<!-- Player Card 1 -->
+<div class="bg-surface-container-lowest rounded-lg p-sm shadow-[0px_4px_20px_rgba(160,65,0,0.1)] flex items-center justify-between border-l-4 border-secondary transition-transform active:scale-[0.98]">
+<div class="flex items-center gap-sm">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed relative">
+                            24
+                            <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-secondary rounded-full border-2 border-white flex items-center justify-center">
+<span class="material-symbols-outlined text-[10px] text-white" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</div>
+</div>
+<div>
+<p class="font-headline-md text-headline-md">Leo Messi</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant uppercase">Forward • 08:12 ON</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline">swap_horiz</span>
+</div>
+<!-- Player Card 2 -->
+<div class="bg-surface-container-lowest rounded-lg p-sm shadow-[0px_4px_20px_rgba(160,65,0,0.1)] flex items-center justify-between border-l-4 border-secondary transition-transform active:scale-[0.98]">
+<div class="flex items-center gap-sm">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed">
+                            10
+                        </div>
+<div>
+<p class="font-headline-md text-headline-md">Sam Kerr</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant uppercase">Midfield • 06:45 ON</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline">swap_horiz</span>
+</div>
+<!-- Player Card 3 -->
+<div class="bg-surface-container-lowest rounded-lg p-sm shadow-[0px_4px_20px_rgba(160,65,0,0.1)] flex items-center justify-between border-l-4 border-primary transition-transform active:scale-[0.98]">
+<div class="flex items-center gap-sm">
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed relative">
+                            07
+                            <div class="absolute -top-1 -right-1 w-5 h-5 bg-primary-container rounded-full border-2 border-white flex items-center justify-center">
+<span class="material-symbols-outlined text-[10px] text-white" style="font-variation-settings: 'FILL' 1;">timer</span>
+</div>
+</div>
+<div>
+<p class="font-headline-md text-headline-md">Alex Morgan</p>
+<p class="font-label-caps text-label-caps text-primary uppercase">SUB DUE SOON • 12:45 ON</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary">error</span>
+</div>
+</div>
+</section>
+<!-- Bench Section -->
+<section class="bench-pattern p-md rounded-lg mb-xl">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-sm flex items-center gap-xs">
+<span class="material-symbols-outlined text-on-surface-variant">event_seat</span>
+                Bench
+            </h2>
+<div class="flex overflow-x-auto gap-sm pb-xs scrollbar-hide">
+<!-- Bench Card 1 -->
+<div class="flex-shrink-0 bg-surface-container-lowest rounded-lg p-sm shadow-[0px_4px_20px_rgba(0,0,0,0.05)] w-28 text-center border-t-4 border-outline-variant">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest mx-auto mb-xs flex items-center justify-center font-bold text-on-surface-variant">03</div>
+<p class="font-body-md text-body-md truncate">J. Stones</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant">DEF</p>
+</div>
+<!-- Bench Card 2 -->
+<div class="flex-shrink-0 bg-surface-container-lowest rounded-lg p-sm shadow-[0px_4px_20px_rgba(0,0,0,0.05)] w-28 text-center border-t-4 border-outline-variant">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest mx-auto mb-xs flex items-center justify-center font-bold text-on-surface-variant">19</div>
+<p class="font-body-md text-body-md truncate">A. Becker</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant">GK</p>
+</div>
+<!-- Bench Card 3 -->
+<div class="flex-shrink-0 bg-surface-container-lowest rounded-lg p-sm shadow-[0px_4px_20px_rgba(0,0,0,0.05)] w-28 text-center border-t-4 border-outline-variant">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest mx-auto mb-xs flex items-center justify-center font-bold text-on-surface-variant">11</div>
+<p class="font-body-md text-body-md truncate">M. Salah</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant">FWD</p>
+</div>
+</div>
+</section>
+</main>
+<!-- Contextual FAB - Quick Sub -->
+<div class="fixed bottom-24 right-6 z-50">
+<button class="bg-primary-container text-white w-16 h-16 rounded-full shadow-[0px_8px_30px_rgba(255,107,0,0.3)] flex items-center justify-center active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[32px]">swap_horizontal_circle</span>
+</button>
+</div>
+<!-- Bottom Navigation -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter py-sm bg-surface-container-lowest shadow-[0px_-4px_20px_rgba(160,65,0,0.1)] rounded-t-lg">
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-sm py-base active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">timer</span>
+<span class="font-label-caps text-label-caps">Match</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-caps text-label-caps">Roster</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined">leaderboard</span>
+<span class="font-label-caps text-label-caps">Stats</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined">history</span>
+<span class="font-label-caps text-label-caps">History</span>
+</a>
+</nav>
+<script>
+        // Simple micro-interaction for the timer toggle
+        const timerToggle = document.getElementById('timerToggle');
+        let isRunning = true;
+
+        timerToggle.addEventListener('click', () => {
+            isRunning = !isRunning;
+            if (isRunning) {
+                timerToggle.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+                timerToggle.classList.add('bg-secondary-container', 'text-on-secondary-container');
+                timerToggle.innerHTML = `
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">pause_circle</span>
+                    RUNNING
+                `;
+            } else {
+                timerToggle.classList.remove('bg-secondary-container', 'text-on-secondary-container');
+                timerToggle.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+                timerToggle.innerHTML = `
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">play_circle</span>
+                    PAUSED
+                `;
+            }
+        });
+
+        // Simple countdown visual simulation
+        let time = 765; // 12:45 in seconds
+        const countdownEl = document.getElementById('countdown');
+
+        setInterval(() => {
+            if (isRunning && time > 0) {
+                time--;
+                const mins = Math.floor(time / 60);
+                const secs = time % 60;
+                countdownEl.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }, 1000);
+    </script>
+</body></html>
