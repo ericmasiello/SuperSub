@@ -13,6 +13,9 @@ struct PlayerListSectionView: View {
 
     let players: [Player]
     let statusResolver: (Player) -> String
+    /// The player's Preferred Position on the current Team, resolved by the
+    /// screen so this component never reads `RosterMembership` itself.
+    var preferredPositionResolver: (Player) -> String? = { _ in nil }
     let onEdit: (Player) -> Void
     let onDelete: (IndexSet) -> Void
     let onAdd: () -> Void
@@ -24,6 +27,7 @@ struct PlayerListSectionView: View {
             ForEach(players) { player in
                 SettingsPlayerRowView(
                     playerName: player.name,
+                    preferredPosition: preferredPositionResolver(player),
                     statusText: statusResolver(player),
                     onEdit: { onEdit(player) }
                 )

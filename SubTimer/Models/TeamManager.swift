@@ -115,9 +115,17 @@ final class TeamManager {
         }
     }
 
-    /// Updates `membership`'s preferred position.
+    /// Updates `membership`'s Preferred Position. Surrounding whitespace is
+    /// trimmed, and an empty or whitespace-only value clears it to `nil`.
     func updatePreferredPosition(_ membership: RosterMembership, position: String?) {
-        membership.position = position
+        let trimmed = position?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        membership.position = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// The `RosterMembership` linking `player` to `team`, or `nil` when
+    /// `player` isn't on `team`'s Roster.
+    func membership(player: Player, team: Team) -> RosterMembership? {
+        try? existingMembership(player: player, team: team)
     }
 
     /// Updates `team`'s default Preferred Play Time and Active Players Count,

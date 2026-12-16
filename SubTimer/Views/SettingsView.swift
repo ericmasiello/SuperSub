@@ -101,6 +101,9 @@ struct SettingsView: View {
                     return "On Bench"
                 }
             },
+            preferredPositionResolver: { player in
+                teamManager.membership(player: player, team: team)?.position
+            },
             onEdit: { player in editingPlayer = player },
             onDelete: deletePlayers,
             onAdd: { showingAddPlayer = true }
@@ -209,14 +212,19 @@ struct SettingsView: View {
     private func editPlayerSheet(player: Player) -> some View {
         let currentDur = currentGame.map { gameManager.currentPlayDuration(playerId: player.id, in: $0) } ?? 0
         let totalDur = currentGame.map { gameManager.totalPlayTime(playerId: player.id, in: $0) } ?? 0
+        let membership = teamManager.membership(player: player, team: team)
 
         return EditPlayerSheetView(
             playerName: player.name,
+            preferredPosition: membership?.position,
             currentPlayDuration: currentDur,
             totalPlayTime: totalDur,
             createdDate: player.createdDate,
-            onSave: { name in
+            onSave: { name, position in
                 player.name = name
+                if let membership {
+                    teamManager.updatePreferredPosition(membership, position: position)
+                }
                 editingPlayer = nil
             },
             onCancel: {

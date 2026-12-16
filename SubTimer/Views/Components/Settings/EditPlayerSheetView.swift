@@ -12,31 +12,38 @@ struct EditPlayerSheetView: View {
     // MARK: - Properties
 
     let playerName: String
+    let preferredPosition: String?
     let currentPlayDuration: TimeInterval
     let totalPlayTime: TimeInterval
     let createdDate: Date
-    let onSave: (String) -> Void
+    /// Called with the trimmed name and the Preferred Position as typed;
+    /// the caller decides how a blank position is stored.
+    let onSave: (_ name: String, _ preferredPosition: String) -> Void
     let onCancel: () -> Void
 
     @State private var editedName: String
+    @State private var editedPosition: String
 
     // MARK: - Initialization
 
     init(
         playerName: String,
+        preferredPosition: String? = nil,
         currentPlayDuration: TimeInterval,
         totalPlayTime: TimeInterval,
         createdDate: Date,
-        onSave: @escaping (String) -> Void,
+        onSave: @escaping (_ name: String, _ preferredPosition: String) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.playerName = playerName
+        self.preferredPosition = preferredPosition
         self.currentPlayDuration = currentPlayDuration
         self.totalPlayTime = totalPlayTime
         self.createdDate = createdDate
         self.onSave = onSave
         self.onCancel = onCancel
         _editedName = State(initialValue: playerName)
+        _editedPosition = State(initialValue: preferredPosition ?? "")
     }
 
     // MARK: - Computed Properties
@@ -77,6 +84,9 @@ struct EditPlayerSheetView: View {
         Section("Player Information") {
             TextField("Name", text: $editedName)
                 .textInputAutocapitalization(.words)
+            TextField("Preferred Position", text: $editedPosition, prompt: Text("e.g. Goalie"))
+                .textInputAutocapitalization(.words)
+                .accessibilityIdentifier("editPlayer.preferredPosition")
         }
     }
 
@@ -111,6 +121,6 @@ struct EditPlayerSheetView: View {
 
     private func saveChanges() {
         let trimmedName = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        onSave(trimmedName)
+        onSave(trimmedName, editedPosition)
     }
 }
