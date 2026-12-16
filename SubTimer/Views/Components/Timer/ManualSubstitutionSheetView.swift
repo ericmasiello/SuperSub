@@ -14,25 +14,31 @@ struct ManualSubstitutionSheetView: View {
     let playerToSubOut: Player
     let benchPlayers: [Player]
     let totalPlayTime: (Player) -> TimeInterval
-    let onSubstitute: (Player) -> Void
+    /// Called with the chosen bench player and the optional position for their
+    /// new Stint; blank means none.
+    let onSubstitute: (_ player: Player, _ position: String?) -> Void
     let onCancel: () -> Void
+    /// Each bench player's Preferred Position on the current Team, offered as a
+    /// chip on their row. Tapping the chip subs them in at that position;
+    /// tapping the row itself never applies it.
+    var preferredPosition: (Player) -> String? = { _ in nil }
+
+    @State private var incomingPosition = ""
 
     // MARK: - Body
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(benchPlayers) { benchPlayer in
-                    Button {
-                        onSubstitute(benchPlayer)
-                    } label: {
-                        HStack {
-                            Text(benchPlayer.name)
-                            Spacer()
-                            Text("Total: \(TimeFormatter.format(totalPlayTime(benchPlayer)))")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                Section("Position") {
+                    IncomingPositionField(
+                        text: $incomingPosition,
+                        accessibilityIdentifier: "manualSubstitution.position"
+                    )
+                }
+                Section {
+                    ForEach(benchPlayers) { benchPlayer in
+                        benchPlayerRow(benchPlayer)
                     }
                 }
             }
@@ -44,6 +50,30 @@ struct ManualSubstitutionSheetView: View {
                         onCancel()
                     }
                 }
+            }
+        }
+    }
+
+    private func benchPlayerRow(_ benchPlayer: Player) -> some View {
+        HStack {
+            Button {
+                onSubstitute(benchPlayer, incomingPosition)
+            } label: {
+                HStack {
+                    Text(benchPlayer.name)
+                    Spacer()
+                    Text("Total: \(TimeFormatter.format(totalPlayTime(benchPlayer)))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            if let suggestion = preferredPosition(benchPlayer) {
+                PreferredPositionChip(position: suggestion) {
+                    onSubstitute(benchPlayer, suggestion)
+                }
+                .accessibilityLabel("Sub in \(benchPlayer.name) as \(suggestion)")
             }
         }
     }
@@ -60,8 +90,9 @@ struct ManualSubstitutionSheetView: View {
             Player(name: "Diana")
         ],
         totalPlayTime: { _ in 0 },
-        onSubstitute: { player in print("Substituting in: \(player.name)") },
-        onCancel: { print("Cancelled") }
+        onSubstitute: { player, position in print("Substituting in: \(player.name) at \(position ?? "nil")") },
+        onCancel: { print("Cancelled") },
+        preferredPosition: { $0.name == "Bob" ? "Defender" : nil }
     )
 }
 
@@ -72,7 +103,7 @@ struct ManualSubstitutionSheetView: View {
             Player(name: "Bob")
         ],
         totalPlayTime: { _ in 0 },
-        onSubstitute: { player in print("Substituting in: \(player.name)") },
+        onSubstitute: { player, position in print("Substituting in: \(player.name) at \(position ?? "nil")") },
         onCancel: { print("Cancelled") }
     )
 }
@@ -87,7 +118,7 @@ struct ManualSubstitutionSheetView: View {
             Player(name: "Diana")
         ],
         totalPlayTime: { totals[$0.name] ?? 0 },
-        onSubstitute: { player in print("Substituting in: \(player.name)") },
+        onSubstitute: { player, position in print("Substituting in: \(player.name) at \(position ?? "nil")") },
         onCancel: { print("Cancelled") }
     )
 }
@@ -97,7 +128,7 @@ struct ManualSubstitutionSheetView: View {
         playerToSubOut: Player(name: "Alice"),
         benchPlayers: [],
         totalPlayTime: { _ in 0 },
-        onSubstitute: { player in print("Substituting in: \(player.name)") },
+        onSubstitute: { player, position in print("Substituting in: \(player.name) at \(position ?? "nil")") },
         onCancel: { print("Cancelled") }
     )
 }

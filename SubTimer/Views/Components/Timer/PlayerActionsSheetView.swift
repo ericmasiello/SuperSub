@@ -17,7 +17,9 @@ struct PlayerActionsSheetView: View {
     let totalPlayTime: TimeInterval
     let canActivate: Bool
     let onSubstituteOut: () -> Void
-    let onActivatePlayer: () -> Void
+    /// Called with the optional position typed (or suggested) for the new
+    /// Stint; blank means none.
+    let onActivatePlayer: (_ position: String?) -> Void
     let onMarkTemporarilyOut: () -> Void
     let onReturnToBench: () -> Void
     let onClose: () -> Void
@@ -27,6 +29,11 @@ struct PlayerActionsSheetView: View {
     /// Called with the field's raw text on every edit; the receiver
     /// normalizes it (blank clears the position).
     var onSetPosition: (String?) -> Void = { _ in }
+    /// The player's Preferred Position on the current Team, offered as a
+    /// suggestion when activating a benched player. Never applied unless tapped.
+    var preferredPosition: String?
+
+    @State private var incomingPosition = ""
 
     // MARK: - Body
 
@@ -44,11 +51,7 @@ struct PlayerActionsSheetView: View {
                     }
                 }
 
-                if status == .active {
-                    Section("Position") {
-                        PositionField(initialPosition: currentPosition, onChange: onSetPosition)
-                    }
-                }
+                positionSection
 
                 // Stats section (always shown)
                 statsSection
@@ -61,6 +64,25 @@ struct PlayerActionsSheetView: View {
                         onClose()
                     }
                 }
+            }
+        }
+    }
+
+    /// An Active player's current position, or the optional position a
+    /// benched player will start their Stint with when activated (#92).
+    @ViewBuilder
+    private var positionSection: some View {
+        if status == .active {
+            Section("Position") {
+                PositionField(initialPosition: currentPosition, onChange: onSetPosition)
+            }
+        } else if status == .benched && canActivate {
+            Section("Position") {
+                IncomingPositionField(
+                    text: $incomingPosition,
+                    suggestion: preferredPosition,
+                    accessibilityIdentifier: "player.actions.incomingPosition"
+                )
             }
         }
     }
@@ -86,7 +108,7 @@ struct PlayerActionsSheetView: View {
     private var benchedPlayerActions: some View {
         if canActivate {
             Button {
-                onActivatePlayer()
+                onActivatePlayer(incomingPosition)
             } label: {
                 Label("Activate Player", systemImage: "arrow.up.circle")
             }
@@ -174,7 +196,7 @@ private struct PositionField: View {
         totalPlayTime: 600, // 10 minutes
         canActivate: true,
         onSubstituteOut: { print("Substitute out") },
-        onActivatePlayer: { print("Activate") },
+        onActivatePlayer: { print("Activate at \($0 ?? "nil")") },
         onMarkTemporarilyOut: { print("Mark temporarily out") },
         onReturnToBench: { print("Return to bench") },
         onClose: { print("Close") },
@@ -191,10 +213,11 @@ private struct PositionField: View {
         totalPlayTime: 450, // 7.5 minutes
         canActivate: true,
         onSubstituteOut: { print("Substitute out") },
-        onActivatePlayer: { print("Activate") },
+        onActivatePlayer: { print("Activate at \($0 ?? "nil")") },
         onMarkTemporarilyOut: { print("Mark temporarily out") },
         onReturnToBench: { print("Return to bench") },
-        onClose: { print("Close") }
+        onClose: { print("Close") },
+        preferredPosition: "Defender"
     )
 }
 
@@ -206,7 +229,7 @@ private struct PositionField: View {
         totalPlayTime: 300, // 5 minutes
         canActivate: false,
         onSubstituteOut: { print("Substitute out") },
-        onActivatePlayer: { print("Activate") },
+        onActivatePlayer: { print("Activate at \($0 ?? "nil")") },
         onMarkTemporarilyOut: { print("Mark temporarily out") },
         onReturnToBench: { print("Return to bench") },
         onClose: { print("Close") }
@@ -221,7 +244,7 @@ private struct PositionField: View {
         totalPlayTime: 800, // 13.3 minutes
         canActivate: false,
         onSubstituteOut: { print("Substitute out") },
-        onActivatePlayer: { print("Activate") },
+        onActivatePlayer: { print("Activate at \($0 ?? "nil")") },
         onMarkTemporarilyOut: { print("Mark temporarily out") },
         onReturnToBench: { print("Return to bench") },
         onClose: { print("Close") }
@@ -236,7 +259,7 @@ private struct PositionField: View {
         totalPlayTime: 0,
         canActivate: true,
         onSubstituteOut: { print("Substitute out") },
-        onActivatePlayer: { print("Activate") },
+        onActivatePlayer: { print("Activate at \($0 ?? "nil")") },
         onMarkTemporarilyOut: { print("Mark temporarily out") },
         onReturnToBench: { print("Return to bench") },
         onClose: { print("Close") }

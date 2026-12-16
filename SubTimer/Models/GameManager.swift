@@ -175,7 +175,15 @@ final class GameManager {
     /// Swaps a coach-specified `outgoingPlayerId` (must currently be `.active`) for
     /// `incomingPlayerId` (must not already be `.active`), incrementing
     /// `substitutionCount`. Throws rather than swapping nonsensical pairings.
-    func manualSubstitution(outgoing outgoingPlayerId: UUID, incoming incomingPlayerId: UUID, game: Game) throws {
+    /// `incomingPosition` is recorded on the incoming player's new `Stint`
+    /// (normalized, see `setPosition`); the outgoing player's closed `Stint`
+    /// keeps its own.
+    func manualSubstitution(
+        outgoing outgoingPlayerId: UUID,
+        incoming incomingPlayerId: UUID,
+        game: Game,
+        incomingPosition: String? = nil
+    ) throws {
         guard game.activeOrder.contains(outgoingPlayerId) else {
             throw GameManagerError.outgoingPlayerNotActive
         }
@@ -187,7 +195,7 @@ final class GameManager {
         }
 
         try transition(playerId: outgoingPlayerId, to: .benched, in: game)
-        try transition(playerId: incomingPlayerId, to: .active, in: game)
+        try transition(playerId: incomingPlayerId, to: .active, in: game, position: incomingPosition)
         game.substitutionCount += 1
     }
 
