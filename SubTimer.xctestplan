@@ -17,6 +17,7 @@
   },
   "testTargets" : [
     {
+      "parallelizable" : false,
       "target" : {
         "containerPath" : "container:SubTimer.xcodeproj",
         "identifier" : "4D0DDD942F3F38E500DD633E",
