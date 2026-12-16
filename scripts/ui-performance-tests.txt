@@ -1,0 +1,3 @@
+SubTimerUITests/PlayerComponentsUITests/testPlayerRowsRenderPerformance
+SubTimerUITests/PlayerComponentsUITests/testScrollingPerformance
+SubTimerUITests/SubTimerUITests/testLaunchPerformance

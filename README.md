@@ -12,6 +12,9 @@ covers `SubTimer/`, `SubTimerTests/`, `SubTimerUITests/`, and `ActiveBench/`.
 brew install swiftlint
 ```
 
+CI runs the version pinned in [`.swiftlint-version`](./.swiftlint-version).
+The pre-commit hook below warns when your local version differs.
+
 ### Run
 
 From the repo root:
@@ -54,41 +57,37 @@ lets the commit through rather than blocking on missing tooling.
 Every pull request runs the following GitHub Actions checks, defined in
 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml):
 
-- **Lint** — runs `swiftlint lint --strict` against the same scope as the
-  local command above.
-- **Build for testing** — builds `SubTimerTests` + `SubTimerUITests` once
-  against the `SubTimerCI` test plan (see below) via
-  `xcodebuild build-for-testing`, and uploads the built products +
-  generated `.xctestrun` as an artifact for the shards below.
-- **Test / unit, Test / ui-player-launch, Test / ui-settings, Test /
-  ui-timer** — a 4-way matrix that each downloads that artifact and runs
-  `xcodebuild test-without-building -only-testing:...` against its own
-  slice of `SubTimerTests`/`SubTimerUITests`, instead of every job
-  rebuilding from scratch. These run concurrently on separate runners, so
-  build-once + sharding keeps the total PR-blocking time from being the
-  serial sum of every test class on one VM. See ADR-0008 for why each
-  shard runs its own classes serially rather than also parallelizing
-  within itself via simulator clones.
+- **Detect changes** (Ubuntu) — decides whether the PR changes anything
+  besides docs (`docs/**`, `*.md`, `.github/ISSUE_TEMPLATE/**`).
+- **SwiftLint** (Ubuntu) — runs `swiftlint lint --strict` in the upstream
+  Docker image at the pinned version, against the same scope as the local
+  command above, then checks every UI test class is listed in a shard.
+- **Test / unit-player, Test / ui-settings, Test / ui-timer** (macOS) — a
+  3-way matrix that each builds against the `SubTimerCI` test plan (see
+  below) and runs `xcodebuild test -only-testing:...` on its own slice of
+  `SubTimerTests`/`SubTimerUITests`. They run concurrently on separate
+  runners and are skipped on docs-only PRs. See ADR-0013 for why each shard
+  builds for itself, and ADR-0008 for why each runs its classes serially.
+- **CI** (Ubuntu) — passes only if every job above passed, or the test
+  shards were skipped for a docs-only PR. It's the only check branch
+  protection requires.
 
 ### Performance test tiering
 
-The `ui-player-launch` shard's 3 XCTest `measure{}` tests
-(`PlayerComponentsUITests.testPlayerRowsRenderPerformance`,
-`PlayerComponentsUITests.testScrollingPerformance`, and
-`SubTimerUITests.testLaunchPerformance`) are excluded by default via
-`-skip-testing:`. Repeated-iteration timing measurement is inherently slow
+The XCTest `measure{}` tests listed in
+[`scripts/ui-performance-tests.txt`](./scripts/ui-performance-tests.txt)
+are skipped in CI. Repeated-iteration timing measurement is inherently slow
 and signals "did it get slower", not "did it break", so it isn't worth
 paying on every PR push.
 
-Apply the `test-ui-performance` label to a PR to run the full suite,
-including these tests, on its next check. Since the workflow's
-`pull_request` trigger includes `labeled` (in addition to the default
-`opened`/`synchronize`/`reopened`), applying the label re-triggers the
-check immediately, without requiring a new commit. Removing the label
-reverts subsequent triggers to the default (fast) tier.
+Apply the `test-ui-performance` label to a PR to run them in the separate
+**Performance tests** workflow
+([`.github/workflows/perf.yml`](./.github/workflows/perf.yml)). It starts as
+soon as the label is applied, re-runs on every push while the label stays
+on, and isn't a required check.
 
-All jobs pin the runner image and Xcode version, and every job that builds
-or runs tests also pins the simulator OS, so the pass/fail signal doesn't
+All macOS jobs pin the runner image and Xcode version, and every job that
+builds or runs tests also pins the simulator OS, so the pass/fail signal doesn't
 silently drift as GitHub updates its macOS images. If a job starts failing
 only in CI, check whether the pinned versions are still available on the
 runner before assuming the

@@ -26,6 +26,14 @@ EOF
   exit 0
 fi
 
+# CI runs the version pinned in .swiftlint-version. A different local version
+# can pass here and fail there (or the reverse), so say so but don't block.
+pinned_version="$(cat "$(git rev-parse --show-toplevel)/.swiftlint-version")"
+local_version="$(swiftlint version)"
+if [ "$local_version" != "$pinned_version" ]; then
+  echo "warning: local SwiftLint is $local_version but CI uses $pinned_version (.swiftlint-version)." >&2
+fi
+
 echo "Running SwiftLint on staged Swift files..."
 
 if ! swiftlint lint --strict --quiet --force-exclude "${staged_swift_files[@]}"; then
