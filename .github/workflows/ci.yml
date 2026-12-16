@@ -9,6 +9,8 @@ name: CI
 # Job layout (see ADR-0013): only the 3 `test` shards run on macOS, the
 # scarce runner on this account (#96). Everything else runs on Ubuntu, and
 # the `CI` gate job at the bottom is the single required check on `main`.
+# rerun-unacquired-jobs.yml re-runs this workflow's failed jobs when GitHub
+# found no runner for them (#119); it matches the gate by its name, `CI`.
 # perf.yml repeats the Xcode and simulator pins below; bump both together.
 
 on:

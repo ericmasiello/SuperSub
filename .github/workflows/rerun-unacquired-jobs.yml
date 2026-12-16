@@ -1,0 +1,42 @@
+name: Re-run unacquired CI jobs
+
+# GitHub sometimes finds no hosted macOS runner for a `test` shard and cancels
+# it after ~15 minutes, which fails the `CI` gate (#119). When a CI run
+# finishes, this re-runs its failed jobs if every one of them was cancelled
+# that way, at most twice per run. scripts/rerun-unacquired-jobs.sh decides,
+# and writes what it re-ran and why to this run's job summary.
+#
+# `workflow_run` workflows always run from the default branch's copy, so an
+# edit to this file or the script takes effect only once it's on `main`. PR
+# code never runs here: the checkout below is `main`.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: Re-run if no runner was assigned
+    # Runs that passed, or that a newer push cancelled, need nothing.
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write # re-run the CI run
+      checks: read # read each job's annotations
+      pull-requests: read # check the run's commit is still the PR's head
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Re-run failed jobs that got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: ./scripts/rerun-unacquired-jobs.sh "$RUN_ID" "$RUN_ATTEMPT"
