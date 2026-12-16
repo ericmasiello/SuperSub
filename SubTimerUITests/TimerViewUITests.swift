@@ -52,26 +52,6 @@ final class TimerViewUITests: XCTestCase {
 
     // MARK: - Synchronization Helpers
 
-    /// Waits for `element`'s label to differ from `initialLabel`, instead of
-    /// sleeping for a fixed duration and hoping SwiftUI has re-rendered by then.
-    @discardableResult
-    private func waitForLabelChange(
-        of element: XCUIElement, from initialLabel: String, timeout: TimeInterval = 3
-    ) -> Bool {
-        let predicate = NSPredicate(format: "label != %@", initialLabel)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
-    }
-
-    /// Waits for `element` to stop existing (e.g. a sheet dismissing), instead
-    /// of sleeping for a fixed duration.
-    @discardableResult
-    private func waitForNonExistence(of element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
-        let predicate = NSPredicate(format: "exists == false")
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
-    }
-
     /// Each player row applies its `player.row.<status>` accessibility
     /// identifier to the row's *children* rather than a single merged
     /// element (SwiftUI decomposes the row into separate accessibility
@@ -113,7 +93,7 @@ final class TimerViewUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Preferred time display exists with the correct format") { _ in
             let timeDisplay = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ':'")).firstMatch
-            XCTAssertTrue(timeDisplay.waitForExistence(timeout: 2), "Time display should exist")
+            XCTAssertTrue(timeDisplay.waitForExistence(timeout: UITestTimeout.short), "Time display should exist")
 
             let timeTexts = app.staticTexts.matching(
                 NSPredicate(format: "label MATCHES %@", "\\d+:\\d{2}(:\\d{2})?")
@@ -152,7 +132,7 @@ final class TimerViewUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Substitute button exists and is accessible") { _ in
             let subButton = app.buttons["Substitute"]
-            XCTAssertTrue(subButton.waitForExistence(timeout: 2), "Substitute button should exist")
+            XCTAssertTrue(subButton.waitForExistence(timeout: UITestTimeout.short), "Substitute button should exist")
             XCTAssertFalse(
                 subButton.label.isEmpty, "Substitute button should have accessibility label"
             )
@@ -165,7 +145,7 @@ final class TimerViewUITests: XCTestCase {
 
             let settingsTitle = app.navigationBars["Settings"]
             XCTAssertTrue(
-                settingsTitle.waitForExistence(timeout: 2), "Should navigate to Settings view"
+                settingsTitle.waitForExistence(timeout: UITestTimeout.short), "Should navigate to Settings view"
             )
 
             let timerTab = app.tabBars.buttons["Timer"]
@@ -173,7 +153,7 @@ final class TimerViewUITests: XCTestCase {
 
             let activeSection = app.staticTexts["Active Players"]
             XCTAssertTrue(
-                activeSection.waitForExistence(timeout: 2), "Should return to Timer view"
+                activeSection.waitForExistence(timeout: UITestTimeout.short), "Should return to Timer view"
             )
         }
     }
@@ -207,7 +187,7 @@ final class TimerViewUITests: XCTestCase {
             // Smoke test: the time display should tick forward while running.
             // Not asserted strictly (timer implementation may debounce ticks),
             // but we wait for the actual condition rather than a blind sleep.
-            _ = waitForLabelChange(of: timeDisplay, from: initialTime, timeout: 3)
+            _ = waitForLabelChange(of: timeDisplay, from: initialTime, timeout: UITestTimeout.standard)
             XCTAssertTrue(timeDisplay.exists, "Time display should still exist while timer runs")
         }
 
@@ -234,7 +214,7 @@ final class TimerViewUITests: XCTestCase {
     func testPlayerActionSheetFlow() {
         XCTContext.runActivity(named: "Tapping an active player's row shows its status-appropriate actions") { _ in
             let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: 3) else {
+            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
                 XCTFail("Expected at least one active player row from seeded fixture data")
                 return
             }
@@ -242,7 +222,7 @@ final class TimerViewUITests: XCTestCase {
             activeRowButtons.element(boundBy: 0).tap()
 
             XCTAssertTrue(
-                app.buttons["Substitute Out"].waitForExistence(timeout: 2),
+                app.buttons["Substitute Out"].waitForExistence(timeout: UITestTimeout.short),
                 "Substitute Out action should be available for an active player"
             )
             XCTAssertTrue(
@@ -257,7 +237,7 @@ final class TimerViewUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Marking an active player temporarily out shows that section") { _ in
             let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: 3) else {
+            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
                 XCTFail("Expected at least one active player row from seeded fixture data")
                 return
             }
@@ -265,7 +245,7 @@ final class TimerViewUITests: XCTestCase {
             activeRowButtons.element(boundBy: 0).tap()
 
             let tempOutButton = app.buttons["Mark Temporarily Out"]
-            guard tempOutButton.waitForExistence(timeout: 2) else {
+            guard tempOutButton.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Mark Temporarily Out action should be available")
                 return
             }
@@ -273,13 +253,13 @@ final class TimerViewUITests: XCTestCase {
 
             let tempOutSection = app.staticTexts["Temporarily Out"]
             XCTAssertTrue(
-                tempOutSection.waitForExistence(timeout: 2), "Temporarily Out section should appear"
+                tempOutSection.waitForExistence(timeout: UITestTimeout.short), "Temporarily Out section should appear"
             )
         }
 
         XCTContext.runActivity(named: "Activating a benched player moves them to Active Players") { _ in
             let benchRowButtons = playerRowActionButtons(status: "bench")
-            guard benchRowButtons.firstMatch.waitForExistence(timeout: 3) else {
+            guard benchRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
                 XCTFail("Expected at least one benched player row from seeded fixture data")
                 return
             }
@@ -287,7 +267,7 @@ final class TimerViewUITests: XCTestCase {
             benchRowButtons.element(boundBy: 0).tap()
 
             let activateButton = app.buttons["Activate Player"]
-            guard activateButton.waitForExistence(timeout: 2) else {
+            guard activateButton.waitForExistence(timeout: UITestTimeout.short) else {
                 // Only offered when the active roster has room; the previous
                 // activity already freed a slot, so this should normally be
                 // available, but close gracefully rather than fail if not.
@@ -298,7 +278,7 @@ final class TimerViewUITests: XCTestCase {
 
             let activeSection = app.staticTexts["Active Players"]
             XCTAssertTrue(
-                activeSection.waitForExistence(timeout: 2),
+                activeSection.waitForExistence(timeout: UITestTimeout.short),
                 "Active Players section should still exist after activating a player"
             )
         }
@@ -316,7 +296,7 @@ final class TimerViewUITests: XCTestCase {
     func testSubstitutionFlows() {
         XCTContext.runActivity(named: "Automatic substitution keeps the user on the Timer view") { _ in
             let subButton = app.buttons["Substitute"]
-            guard subButton.waitForExistence(timeout: 3), subButton.isEnabled else {
+            guard subButton.waitForExistence(timeout: UITestTimeout.standard), subButton.isEnabled else {
                 XCTFail("Substitute button should exist and be enabled from seeded fixture data")
                 return
             }
@@ -330,21 +310,21 @@ final class TimerViewUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Manual substitution via the action sheet can be cancelled") { _ in
             let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: 3) else {
+            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
                 XCTFail("Expected at least one active player row from seeded fixture data")
                 return
             }
             activeRowButtons.element(boundBy: 0).tap()
 
             let substituteOutButton = app.buttons["Substitute Out"]
-            guard substituteOutButton.waitForExistence(timeout: 2) else {
+            guard substituteOutButton.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Substitute Out action should be available")
                 return
             }
             substituteOutButton.tap()
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
-            guard sheetTitle.waitForExistence(timeout: 3) else {
+            guard sheetTitle.waitForExistence(timeout: UITestTimeout.standard) else {
                 XCTFail("Manual substitution sheet should appear")
                 return
             }
@@ -357,21 +337,21 @@ final class TimerViewUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Manual substitution via the action sheet can select a bench player") { _ in
             let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: 3) else {
+            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
                 XCTFail("Expected at least one active player row from seeded fixture data")
                 return
             }
             activeRowButtons.element(boundBy: 0).tap()
 
             let substituteOutButton = app.buttons["Substitute Out"]
-            guard substituteOutButton.waitForExistence(timeout: 2) else {
+            guard substituteOutButton.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Substitute Out action should be available")
                 return
             }
             substituteOutButton.tap()
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
-            guard sheetTitle.waitForExistence(timeout: 2) else {
+            guard sheetTitle.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Manual substitution sheet should appear")
                 return
             }
@@ -380,7 +360,7 @@ final class TimerViewUITests: XCTestCase {
             // play time, with no accessibility identifier of their own;
             // "Total:" reliably scopes the match to a bench-player row.
             let benchPlayerRow = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Total:'")).firstMatch
-            guard benchPlayerRow.waitForExistence(timeout: 2) else {
+            guard benchPlayerRow.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Expected at least one bench player to sub in")
                 return
             }
@@ -425,7 +405,7 @@ final class TimerViewUITests: XCTestCase {
             for _ in 1 ... 3 {
                 substituteButton.tap()
                 XCTAssertTrue(
-                    activeSection.waitForExistence(timeout: 2),
+                    activeSection.waitForExistence(timeout: UITestTimeout.short),
                     "UI should remain stable after each substitution"
                 )
             }
@@ -453,7 +433,7 @@ final class TimerViewUITests: XCTestCase {
             if substituteButton.exists, substituteButton.isEnabled {
                 let activeSection = app.staticTexts["Active Players"]
                 substituteButton.tap()
-                _ = activeSection.waitForExistence(timeout: 2)
+                _ = activeSection.waitForExistence(timeout: UITestTimeout.short)
             }
 
             // Change player status
@@ -463,7 +443,7 @@ final class TimerViewUITests: XCTestCase {
             if rowActionButtons.count > 0 {
                 let closeButton = app.buttons["Close"]
                 rowActionButtons.element(boundBy: 0).tap()
-                _ = closeButton.waitForExistence(timeout: 2)
+                _ = closeButton.waitForExistence(timeout: UITestTimeout.short)
 
                 // Close the action sheet without changing anything
                 if closeButton.exists {

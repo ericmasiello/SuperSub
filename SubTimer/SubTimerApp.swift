@@ -12,6 +12,14 @@ import SwiftUI
 struct SubTimerApp: App {
     var sharedModelContainer: ModelContainer = Self.makeModelContainer()
 
+    init() {
+        // Sheet/transition animations make UI tests timing-dependent on slow
+        // CI runners, so skip them (and speed the suite up) under UI testing.
+        if CommandLine.arguments.contains("--uitesting") {
+            UIView.setAnimationsEnabled(false)
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             MainTabView()
