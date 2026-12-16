@@ -1,0 +1,78 @@
+name: Performance tests
+
+# Runs the XCTest `measure{}` tests listed in scripts/ui-performance-tests.txt
+# on PRs labeled `test-ui-performance`. They're excluded from ci.yml because
+# repeated-iteration timing is slow and signals "did it get slower", not "did
+# it break". Not a required check.
+#
+# Kept out of ci.yml so applying a label can't cancel and restart the
+# required run (#96). Once labeled, every push re-runs these until the label
+# is removed.
+#
+# The Xcode and simulator pins and the setup steps mirror ci.yml; bump both
+# together. The label name is written out literally below because `env` isn't
+# available in `concurrency` or a job-level `if`.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+# Applying an unrelated label starts a run whose job is skipped. Giving that
+# run its own group keeps it from cancelling a perf run already in progress.
+concurrency:
+  group: perf-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name != 'test-ui-performance' && github.run_id || 'run' }}
+  cancel-in-progress: true
+
+env:
+  XCODE_VERSION: "26.5"
+  SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
+  DERIVED_DATA_PATH: DerivedData
+
+jobs:
+  perf:
+    name: Performance tests
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'test-ui-performance')
+      && (github.event.action != 'labeled' || github.event.label.name == 'test-ui-performance')
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Warm up CoreSimulator for the selected Xcode
+        # See the same step in ci.yml.
+        run: xcrun simctl list devices available
+
+      - name: Run performance tests
+        env:
+          # See the same variable in ci.yml.
+          TEST_RUNNER_CI: "1"
+        run: |
+          only_testing_flags=()
+          while IFS= read -r target; do
+            [ -n "$target" ] && only_testing_flags+=("-only-testing:$target")
+          done < scripts/ui-performance-tests.txt
+
+          xcodebuild test \
+            -project SubTimer.xcodeproj \
+            -scheme SubTimer \
+            -testPlan SubTimerCI \
+            -destination "${{ env.SIMULATOR_DESTINATION }}" \
+            -derivedDataPath "${{ env.DERIVED_DATA_PATH }}" \
+            -resultBundlePath perf.xcresult \
+            -retry-tests-on-failure \
+            -test-iterations 3 \
+            "${only_testing_flags[@]}"
+
+      - name: Upload result bundle on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult-perf
+          path: perf.xcresult
+          retention-days: 5

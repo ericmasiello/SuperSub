@@ -1,23 +1,24 @@
 name: CI
 
-# Versions pinned deliberately (not "latest") so GitHub rotating its macOS
-# image can't silently flip this red or change what gets tested. Bump these
+# Versions pinned deliberately (not "latest") so GitHub rotating its runner
+# images can't silently flip this red or change what gets tested. Bump these
 # on purpose when adopting a new Xcode release; check what's available on
 # the `macos-26` runner first:
 # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md
+#
+# Job layout (see ADR-0013): only the 3 `test` shards run on macOS, the
+# scarce runner on this account (#96). Everything else runs on Ubuntu, and
+# the `CI` gate job at the bottom is the single required check on `main`.
+# perf.yml repeats the Xcode and simulator pins below; bump both together.
 
 on:
   pull_request:
-    # Default types are [opened, synchronize, reopened]. `labeled` is added
-    # so applying the `test-ui-performance` label (see the `test` job below)
-    # re-triggers this workflow immediately, without requiring a new commit.
-    types: [opened, synchronize, reopened, labeled]
+    # No `labeled` here: applying any label used to cancel and restart a
+    # healthy run. The `test-ui-performance` label is handled by perf.yml.
+    types: [opened, synchronize, reopened]
 
-# Without this, every push (or label) to a PR queues a brand-new set of 6
-# macOS jobs without canceling whatever this workflow already queued/started
-# for that same PR - on an account with a limited macOS-runner concurrency
-# quota, that backlog is what makes later pushes sit queued behind a run
-# that's testing an already-superseded commit.
+# Cancels this PR's previous run when a new commit arrives, so a superseded
+# commit doesn't hold macOS runners that the new one is queued behind.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -26,44 +27,96 @@ env:
   XCODE_VERSION: "26.5"
   SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
   DERIVED_DATA_PATH: DerivedData
-  PERF_TEST_LABEL: "test-ui-performance"
 
 jobs:
+  # Decides whether this PR touches anything the macOS test shards exercise.
+  # A PR that only changes docs skips them; the `CI` gate still reports.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code_changed: ${{ steps.classify.outputs.code_changed }}
+    steps:
+      - name: Classify changed files
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The file list is written out first, not read through `< <(...)`:
+        # a failure inside process substitution doesn't fail the step, and
+        # an empty list would read as "docs only" and skip every test.
+        run: |
+          gh api --paginate \
+            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            --jq '.[].filename' > changed-files.txt
+          if [ ! -s changed-files.txt ]; then
+            echo "::error::Found no changed files for this PR" >&2
+            exit 1
+          fi
+
+          code_changed=false
+          while IFS= read -r file; do
+            case "$file" in
+              docs/*|*.md|.github/ISSUE_TEMPLATE/*) ;;
+              *) code_changed=true; echo "Code change: $file" ;;
+            esac
+          done < changed-files.txt
+          echo "code_changed=$code_changed" >> "$GITHUB_OUTPUT"
+
   lint:
     name: SwiftLint
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode ${{ env.XCODE_VERSION }}
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
-
-      - name: Install SwiftLint
-        run: brew install swiftlint
-
+      # The upstream image bundles SourceKit, so rules that need it run the
+      # same as on macOS. The version comes from .swiftlint-version, which
+      # the local pre-commit hook checks against too.
       - name: Run SwiftLint
-        run: swiftlint lint --strict
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work \
+            "ghcr.io/realm/swiftlint:$(cat .swiftlint-version)" \
+            swiftlint lint --strict
 
       # The UI shards in the `test` job below each run only the classes they
       # name, so a new UI test class that isn't added to one never runs on CI
-      # (#113). Checked here rather than in a job of its own to avoid spending
-      # another macOS runner on it.
+      # (#113).
       - name: Check every UI test class is in a test shard
         run: ./scripts/check-ui-test-shards.rb
 
-  # Builds SubTimerTests + SubTimerUITests exactly once (instead of every
-  # `test` shard below rebuilding from scratch) and hands the built products
-  # + generated .xctestrun to them as an artifact. See #72: the previous
-  # single "Unit + UI tests" job took ~12m28s, with UI tests alone
-  # accounting for ~518s/~69% of that, serially, on one VM.
-  build-for-testing:
-    name: Build for testing
+  # Each shard builds for itself rather than sharing one build-for-testing
+  # artifact: a shared build job would be a 4th macOS job that every shard
+  # waits on, and builds take ~2 minutes (see ADR-0013).
+  #
+  # Each shard runs its own classes serially (no -parallel-testing-enabled).
+  # Simulator-clone parallel testing reliably hung on this exact
+  # macos-26/Xcode 26.5 combination - see ADR-0008.
+  test:
+    name: Test / ${{ matrix.shard }}
+    needs: changes
+    if: needs.changes.outputs.code_changed == 'true'
     runs-on: macos-26
-    outputs:
-      xctestrun: ${{ steps.locate-xctestrun.outputs.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: unit-player
+            only_testing: >-
+              SubTimerTests
+              SubTimerUITests/PlayerComponentsUITests
+              SubTimerUITests/SubTimerUITests
+              SubTimerUITests/SubTimerUITestsLaunchTests
+          - shard: ui-settings
+            only_testing: >-
+              SubTimerUITests/SettingsViewUITests
+              SubTimerUITests/PreferredPositionUITests
+              SubTimerUITests/GameSettingsUITests
+          - shard: ui-timer
+            only_testing: >-
+              SubTimerUITests/TimerViewUITests
+              SubTimerUITests/StintPositionUITests
+              SubTimerUITests/AdHocPlayerUITests
+              SubTimerUITests/IncomingPositionUITests
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -81,117 +134,11 @@ jobs:
         # matching the provided destination specifier" on a cold runner.
         run: xcrun simctl list devices available
 
-      # No DerivedData cache - see ADR-0009. One was tried and reverted;
-      # its key only hashed project.pbxproj, not source files, so it never
-      # invalidated on ordinary source edits. Every build here is
-      # deliberately cold; it's already ~1-2 minutes measured on #72's real
-      # PR runs, so the cache wasn't buying enough to justify that risk.
-
-      - name: Build for testing (SubTimerTests + SubTimerUITests)
-        run: |
-          xcodebuild build-for-testing \
-            -project SubTimer.xcodeproj \
-            -scheme SubTimer \
-            -testPlan SubTimerCI \
-            -destination "${{ env.SIMULATOR_DESTINATION }}" \
-            -derivedDataPath "${{ env.DERIVED_DATA_PATH }}"
-
-      - name: Locate the generated .xctestrun
-        id: locate-xctestrun
-        run: |
-          matches=$(find "${{ env.DERIVED_DATA_PATH }}/Build/Products" -maxdepth 1 -name '*.xctestrun')
-          match_count=$(printf '%s\n' "$matches" | grep -c . || true)
-          if [ "$match_count" -ne 1 ]; then
-            echo "::error::Expected exactly one .xctestrun under Build/Products, found $match_count" >&2
-            printf '%s\n' "$matches" >&2
-            exit 1
-          fi
-          echo "name=$(basename "$matches")" >> "$GITHUB_OUTPUT"
-
-      - name: Package built products for the test shards
-        # actions/upload-artifact's own zip/unzip roundtrip is a known
-        # footgun for the symlinks Xcode leaves inside .app/.xctest bundles
-        # on macOS runners; tarring first (tar preserves symlinks) and
-        # uploading the tarball as a single file avoids that.
-        run: tar -czf build-products.tar.gz -C "${{ env.DERIVED_DATA_PATH }}/Build/Products" .
-
-      - name: Upload built products
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-products
-          path: build-products.tar.gz
-          retention-days: 1
-
-  # Each shard below only runs its own classes serially within itself
-  # (no -parallel-testing-enabled). Simulator-clone parallel testing was
-  # attempted here and reliably hung on this exact macos-26/Xcode 26.5
-  # combination - see ADR-0008 for the evidence and why it's deferred
-  # rather than worked around. The wall-time win this ticket is after
-  # still holds without it: these 4 shards run as a matrix, concurrently
-  # on separate runners, so the PR-blocking time is `build + slowest
-  # shard`, not the old single job's serial sum of all of them.
-  test:
-    name: Test / ${{ matrix.shard }}
-    needs: build-for-testing
-    runs-on: macos-26
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - shard: unit
-            only_testing: "SubTimerTests"
-          - shard: ui-player-launch
-            only_testing: >-
-              SubTimerUITests/PlayerComponentsUITests
-              SubTimerUITests/SubTimerUITests
-              SubTimerUITests/SubTimerUITestsLaunchTests
-            # These 3 XCTest `measure{}` tests are excluded by default -
-            # repeated-iteration timing measurement is inherently slow, and
-            # they signal "did it get slower", not "did it break". Apply the
-            # `test-ui-performance` label to a PR to run them too.
-            perf_testing: >-
-              SubTimerUITests/PlayerComponentsUITests/testPlayerRowsRenderPerformance
-              SubTimerUITests/PlayerComponentsUITests/testScrollingPerformance
-              SubTimerUITests/SubTimerUITests/testLaunchPerformance
-          - shard: ui-settings
-            only_testing: >-
-              SubTimerUITests/SettingsViewUITests
-              SubTimerUITests/PreferredPositionUITests
-              SubTimerUITests/GameSettingsUITests
-          - shard: ui-timer
-            only_testing: >-
-              SubTimerUITests/TimerViewUITests
-              SubTimerUITests/StintPositionUITests
-              SubTimerUITests/AdHocPlayerUITests
-              SubTimerUITests/IncomingPositionUITests
-    steps:
-      - name: Select Xcode ${{ env.XCODE_VERSION }}
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
-
-      - name: Warm up CoreSimulator for the selected Xcode
-        run: xcrun simctl list devices available
-
-      - name: Download built products
-        uses: actions/download-artifact@v4
-        with:
-          name: build-products
-
-      - name: Unpack built products
-        run: |
-          mkdir -p "${{ env.DERIVED_DATA_PATH }}/Build/Products"
-          tar -xzf build-products.tar.gz -C "${{ env.DERIVED_DATA_PATH }}/Build/Products"
+      # No DerivedData cache - see ADR-0009. Every build here is deliberately
+      # cold.
 
       - name: Run tests (${{ matrix.shard }})
         env:
-          # `github.event.pull_request.labels` always reflects the PR's
-          # current label set, regardless of which trigger type fired this
-          # run - so a label removal (not itself a trigger, see
-          # `on.pull_request.types` above) still reverts to the fast tier on
-          # the *next* trigger, without needing `unlabeled` added to the
-          # trigger types.
-          HAS_PERF_LABEL: ${{ contains(github.event.pull_request.labels.*.name, env.PERF_TEST_LABEL) }}
           # xcodebuild forwards `TEST_RUNNER_*` vars (prefix stripped) into the
           # UI test runner, which runs inside the simulator; `UITestTimeout`
           # reads `CI` to scale its waits up for slower hosted runners.
@@ -202,16 +149,19 @@ jobs:
             only_testing_flags+=("-only-testing:$target")
           done
 
+          # The XCTest `measure{}` tests are slow and signal "did it get
+          # slower", not "did it break", so they only run in perf.yml.
           skip_testing_flags=()
-          if [ "$HAS_PERF_LABEL" != "true" ]; then
-            for target in ${{ matrix.perf_testing }}; do
-              skip_testing_flags+=("-skip-testing:$target")
-            done
-          fi
+          while IFS= read -r target; do
+            [ -n "$target" ] && skip_testing_flags+=("-skip-testing:$target")
+          done < scripts/ui-performance-tests.txt
 
-          xcodebuild test-without-building \
-            -xctestrun "${{ env.DERIVED_DATA_PATH }}/Build/Products/${{ needs.build-for-testing.outputs.xctestrun }}" \
+          xcodebuild test \
+            -project SubTimer.xcodeproj \
+            -scheme SubTimer \
+            -testPlan SubTimerCI \
             -destination "${{ env.SIMULATOR_DESTINATION }}" \
+            -derivedDataPath "${{ env.DERIVED_DATA_PATH }}" \
             -resultBundlePath "${{ matrix.shard }}.xcresult" \
             -retry-tests-on-failure \
             -test-iterations 3 \
@@ -225,3 +175,37 @@ jobs:
           name: xcresult-${{ matrix.shard }}
           path: ${{ matrix.shard }}.xcresult
           retention-days: 5
+
+  # The only check branch protection requires, so reshaping the jobs above
+  # never needs a protection change. It runs even when a dependency failed
+  # or was skipped, and passes only if every job passed or the test shards
+  # were skipped because the PR changes nothing but docs.
+  #
+  # `always()`, not `!cancelled()`: a cancelled run would then skip this job,
+  # and GitHub counts a skipped required check as passing. The cost is a red
+  # `CI` on commits whose run a newer push cancelled.
+  ci:
+    name: CI
+    if: always()
+    needs: [changes, lint, test]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check job results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          LINT: ${{ needs.lint.result }}
+          TEST: ${{ needs.test.result }}
+          CODE_CHANGED: ${{ needs.changes.outputs.code_changed }}
+        run: |
+          echo "changes=$CHANGES lint=$LINT test=$TEST code_changed=$CODE_CHANGED"
+          if [ "$CHANGES" != "success" ] || [ "$LINT" != "success" ]; then
+            exit 1
+          fi
+          if [ "$TEST" = "success" ]; then
+            exit 0
+          fi
+          if [ "$TEST" = "skipped" ] && [ "$CODE_CHANGED" = "false" ]; then
+            echo "Docs-only change; test shards skipped."
+            exit 0
+          fi
+          exit 1
