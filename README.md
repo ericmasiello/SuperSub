@@ -104,10 +104,8 @@ All macOS jobs pin the runner image and Xcode version, and every job that
 builds or runs tests also pins the simulator OS, so the pass/fail signal doesn't
 silently drift as GitHub updates its macOS images. Today that's the `xcode-27`
 runner image, Xcode 27.2 and an iPhone 17 simulator on iOS 27.2 (see ADR-0005).
-If a job starts failing
-only in CI, check whether the pinned versions are still available on the
-runner before assuming the
-code regressed.
+If a job starts failing only in CI, check whether the pinned versions are
+still available on the runner before assuming the code regressed.
 
 ## Running tests from the command line
 
