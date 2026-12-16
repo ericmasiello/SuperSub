@@ -15,9 +15,12 @@ import Testing
 /// what a real pre-#57 install would have on disk), then reopened through the
 /// full plan the way `SubTimerApp` does on every launch. Also covers
 /// `SubTimerApp.openModelContainer`'s recovery from stores the plan alone can't open.
-/// Serialized: these tests and the recovery ones below all open stores through
-/// the nested `SchemaV1`/`SchemaV2` model classes, which share entity names with
-/// the live models and crash SwiftData when two containers resolve them at once.
+/// These tests open stores through the nested `SchemaV1`/`SchemaV2` model
+/// classes, which share entity names with the live models. SwiftData crashes
+/// (`NSUnknownKeyException` on `Player.rosterMemberships`) when a `SchemaV1`
+/// save overlaps a live-model save anywhere in the process, so `.serialized`
+/// here is not enough on its own: it only orders this suite's tests. The
+/// SubTimerTests target also runs non-parallel in both test plans; see ADR-0012.
 @Suite(.serialized)
 struct DataMigrationTests {
     private func makeStoreURL() -> URL {
