@@ -15,6 +15,8 @@ struct ActivePlayerRowView: View {
     let currentPlayDuration: TimeInterval
     let isNextToSubOut: Bool
     let onTap: () -> Void
+    /// The position this player is covering on their current Stint, if any.
+    var position: String?
 
     // MARK: - Body
 
@@ -29,6 +31,11 @@ struct ActivePlayerRowView: View {
                             .foregroundStyle(.appOrange)
                             .font(.caption)
                             .accessibilityLabel("Next to Sub Out")
+                    }
+                    // Inline beside the name, not on its own line, so the row
+                    // keeps the fixed height the reorderable list sizes for.
+                    if let position {
+                        positionLabel(position)
                     }
                 }
                 Text(TimeFormatter.format(currentPlayDuration))
@@ -50,6 +57,17 @@ struct ActivePlayerRowView: View {
         .padding()
         .accessibilityIdentifier("player.row.active")
     }
+
+    private func positionLabel(_ position: String) -> some View {
+        Text(position)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color(uiColor: .tertiarySystemFill)))
+            .accessibilityLabel("Position: \(position)")
+    }
 }
 
 // MARK: - Preview
@@ -60,6 +78,17 @@ struct ActivePlayerRowView: View {
         currentPlayDuration: 120,
         isNextToSubOut: false,
         onTap: { print("Player tapped") }
+    )
+    .padding()
+}
+
+#Preview("With Position") {
+    ActivePlayerRowView(
+        player: Player(name: "John Doe"),
+        currentPlayDuration: 120,
+        isNextToSubOut: false,
+        onTap: { print("Player tapped") },
+        position: "Goalie"
     )
     .padding()
 }

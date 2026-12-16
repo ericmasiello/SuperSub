@@ -149,7 +149,9 @@ jobs:
           - shard: ui-settings
             only_testing: "SubTimerUITests/SettingsViewUITests"
           - shard: ui-timer
-            only_testing: "SubTimerUITests/TimerViewUITests"
+            only_testing: >-
+              SubTimerUITests/TimerViewUITests
+              SubTimerUITests/StintPositionUITests
     steps:
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         uses: maxim-lobanov/setup-xcode@v1

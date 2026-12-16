@@ -21,6 +21,12 @@ struct PlayerActionsSheetView: View {
     let onMarkTemporarilyOut: () -> Void
     let onReturnToBench: () -> Void
     let onClose: () -> Void
+    /// The position on an Active player's current Stint, prefilling the
+    /// Position field. Ignored for other statuses.
+    var currentPosition: String?
+    /// Called with the field's raw text on every edit; the receiver
+    /// normalizes it (blank clears the position).
+    var onSetPosition: (String?) -> Void = { _ in }
 
     // MARK: - Body
 
@@ -35,6 +41,12 @@ struct PlayerActionsSheetView: View {
                         benchedPlayerActions
                     } else if status == .temporarilyOut {
                         temporarilyOutPlayerActions
+                    }
+                }
+
+                if status == .active {
+                    Section("Position") {
+                        PositionField(initialPosition: currentPosition, onChange: onSetPosition)
                     }
                 }
 
@@ -116,6 +128,42 @@ struct PlayerActionsSheetView: View {
     }
 }
 
+// MARK: - Position Field
+
+/// Free-text Position field, kept separate so its editing state can be
+/// seeded from `initialPosition` once rather than reset on every re-render.
+private struct PositionField: View {
+    let onChange: (String?) -> Void
+    @State private var text: String
+
+    init(initialPosition: String?, onChange: @escaping (String?) -> Void) {
+        self.onChange = onChange
+        _text = State(initialValue: initialPosition ?? "")
+    }
+
+    var body: some View {
+        HStack {
+            TextField("Position", text: $text, prompt: Text("e.g. Goalie"))
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+                .accessibilityIdentifier("player.actions.position")
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Clear Position")
+            }
+        }
+        .onChange(of: text) { _, newValue in
+            onChange(newValue)
+        }
+    }
+}
+
 // MARK: - Preview
 
 #Preview("Active Player") {
@@ -129,7 +177,9 @@ struct PlayerActionsSheetView: View {
         onActivatePlayer: { print("Activate") },
         onMarkTemporarilyOut: { print("Mark temporarily out") },
         onReturnToBench: { print("Return to bench") },
-        onClose: { print("Close") }
+        onClose: { print("Close") },
+        currentPosition: "Goalie",
+        onSetPosition: { print("Set position: \($0 ?? "nil")") }
     )
 }
 
