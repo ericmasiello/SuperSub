@@ -1,0 +1,80 @@
+# Coding standards
+
+The rules a change to SubTimer is reviewed against. Each one comes from a
+decision already recorded in `docs/adr/` or `docs/architecture/`; follow the
+link for the reasoning. SwiftLint (`.swiftlint.yml`) covers formatting and
+style, so nothing here repeats it.
+
+## Mutate through `GameManager` and `TeamManager`
+
+`Player`, `Team`, `RosterMembership`, `Game` and `Stint` are anemic: stored
+properties and initializers, no methods. Every change to a Team, Roster, Game
+or Stint goes through `GameManager` or `TeamManager`, never a View or a
+ViewModel writing to a model directly. The managers keep related writes in
+one place, so a Stint can't close without its Game's order being updated.
+See [ADR-0010](./docs/adr/0010-anemic-persistence-model-with-manager-layer.md)
+and [the data model](./docs/architecture/data-model.md).
+
+## Derive, don't store
+
+Play time and status are worked out from a Game's Stints whenever they're
+needed. Don't add a stored field for something you can compute from data you
+already have: the two copies will drift apart, and that drift is what
+ADR-0010 removed.
+
+## Keep the schema CloudKit-compatible
+
+Every relationship is optional, no attribute uses `@Attribute(.unique)`, and
+ordered or unordered ID collections are plain `[UUID]` values, not
+`@Relationship` arrays. Persistence stays local-only (`cloudKitDatabase:
+.none`), but the schema is shaped so sync can be turned on later. See
+[ADR-0001](./docs/adr/0001-local-only-persistence-no-cloudkit.md).
+
+## A schema change ships with its migration
+
+Changing a `@Model`'s stored shape adds a new version to
+`SchemaMigrationPlan.swift` and a test in `DataMigrationTests` that opens a
+store at the previous version and checks the migrated data.
+
+## Views get the Current Team from `@CurrentTeam`
+
+Don't read `teams.first` or store which Team is current in SwiftData. The
+Current Team belongs to the device and lives in `UserDefaults`. See
+[ADR-0011](./docs/adr/0011-current-team-stored-per-device.md).
+
+## Player row actions open with a swipe
+
+Active, Bench and Temporarily Out rows open the player actions sheet with
+`.swipeActions`. Long-press and nested buttons both broke row behaviour
+before. See [ADR-0002](./docs/adr/0002-swipe-actions-for-player-row-actions.md).
+
+## Test logic with unit tests, flows with UI tests
+
+Rules, calculations and state changes get Swift Testing unit tests in
+`SubTimerTests`, run against an in-memory `ModelContainer` and set up through
+the managers' own functions. UI tests in `SubTimerUITests` cover what a coach
+does on screen, launch with `--uitesting`, and wait with `UITestTimeout`
+instead of fixed timeouts.
+
+Keep `"parallelizable" : false` on the unit test target. See
+[ADR-0012](./docs/adr/0012-unit-tests-run-serially-in-process.md).
+
+## Every UI test class runs in a CI shard
+
+Each `XCTestCase` class in `SubTimerUITests` is listed in exactly one
+`only_testing` entry of the `test` matrix in `.github/workflows/ci.yml`.
+`scripts/check-ui-test-shards.rb` fails otherwise. Prefer adding tests to an
+existing class over adding a new class.
+
+## Use the glossary's words
+
+Name types, functions, tests and UI copy with the terms in
+[CONTEXT.md](./CONTEXT.md): Bench, not queue; Stint, not shift; Game, not
+Session. If a concept has no term yet, name it there first.
+
+## Don't silently overturn an ADR
+
+CI's pinned Xcode and simulator (ADR-0005), the CI-only test plan (ADR-0006),
+the plain pre-commit hook (ADR-0007), serial test shards (ADR-0008) and the
+uncached cold builds (ADR-0009) are all deliberate. A change that
+contradicts an ADR says so in its description and updates the ADR.

@@ -12,7 +12,8 @@ name: Agent — Review A Pull Request
 #   checkout and three primary sources it fetches itself:
 #
 #     1. the diff              — what actually changed
-#     2. CODING_STANDARDS.md   — the rules, at the repo root
+#     2. CODING_STANDARDS.md   — the rules, at the repo root, and the ADRs
+#                                they link to
 #     3. the originating issue — what was asked for, read from the ticket the
 #                                PR closes, not from the PR description
 #
@@ -55,8 +56,13 @@ name: Agent — Review A Pull Request
 #   secrets.GITHUB_TOKEN — supplied by Actions, used only for the checkout.
 #   The `agent:review` label. A fresh clone of this repository does not have
 #     it, and no workflow can create the label that starts it. Create it once:
-#       gh label create "agent:review" --color 5319E7 \
+#       gh label create "agent:review" --color 0052CC \
 #         --description "Ask the review workflow to read this pull request"
+#
+# WHERE IT RUNS
+#   macOS, because the review fixes what it finds and has to build and test
+#   its fixes. The Xcode version and simulator are pinned to match ci.yml
+#   (ADR-0005); bump them together.
 #
 # A CAUTION THAT COMES WITH IT
 #   `pull_request` (not `pull_request_target`), so a PR from a fork runs with
@@ -86,10 +92,13 @@ concurrency:
 jobs:
   review:
     if: github.event.label.name == 'agent:review'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: macos-26
+    timeout-minutes: 60
 
     env:
+      # Pinned to match ci.yml (ADR-0005).
+      XCODE_VERSION: "26.5"
+      SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       BRANCH: ${{ github.event.pull_request.head.ref }}
@@ -133,7 +142,7 @@ jobs:
           # 1. The diff: the agent takes it against `origin/$BASE_REF`, the
           #    base as it is now, three-dot, so anything pushed to the base
           #    since the PR opened is not blamed on the PR.
-          # 2. The standards: CODING_STANDARDS.md, in the checkout.
+          # 2. The standards: CODING_STANDARDS.md and docs/adr/, in the checkout.
           # 3. The spec. Whatever issue this PR closes — found in the PR body,
           #    which is the one thing here we do read from the PR. If there is
           #    no `Closes #n`, the Spec axis reports "no spec available"
@@ -151,6 +160,28 @@ jobs:
           fi
           cat /tmp/review-spec.md
 
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Boot the simulator
+        # Listing first warms CoreSimulator up for the selected Xcode (see
+        # ci.yml). Booting it now means the agent's first test run doesn't
+        # pay for it, and `xcrun simctl io booted screenshot` has a target.
+        run: |
+          set -euo pipefail
+          udid="$(xcrun simctl list devices available -j | jq -r \
+            '.devices["com.apple.CoreSimulator.SimRuntime.iOS-26-5"][]? | select(.name == "iPhone 17") | .udid' \
+            | head -n1)"
+          [ -n "$udid" ] || { echo "::error::No iPhone 17 simulator on iOS 26.5."; exit 1; }
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Install SwiftLint
+        # The pre-commit hook lets a commit through when SwiftLint is
+        # missing, so it has to be here or the hook checks nothing.
+        run: brew install swiftlint
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -158,17 +189,11 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        # Sandcastle and its TypeScript runner, nothing the app needs.
         run: npm ci
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
-
-      - name: Migrate and seed the database
-        # The pre-commit hook runs on every commit the agent makes, and the
-        # repo's checks need a database.
-        run: |
-          npm run db:migrate
-          npm run db:seed
 
       - name: Open the branch
         run: |
@@ -176,10 +201,12 @@ jobs:
           git config user.name "agent-factory[bot]"
           git config user.email "agent-factory[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          # `npm ci` ran husky, which points git at .husky/_. If it did not,
-          # the agent's commits would skip the hook without anyone noticing.
-          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
+          # The hook, installed the way the README's symlink would. Checked,
+          # because without it the agent's commits would skip SwiftLint
+          # without anyone noticing.
+          git config core.hooksPath scripts/git-hooks
+          if [ ! -x scripts/git-hooks/pre-commit ] || ! command -v swiftlint >/dev/null; then
+            echo "::error::The pre-commit hook or SwiftLint is missing."
             exit 1
           fi
 
@@ -206,7 +233,8 @@ jobs:
           git log --oneline "$HEAD_SHA..HEAD"
           # The token exists for these commands. Hooks are off, so nothing
           # the PR or the agent wrote runs while it does.
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          # macOS base64 has no -w; strip the newline instead.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           push_to() {
             git -c core.hooksPath=/dev/null \
               -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \

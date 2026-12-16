@@ -36,7 +36,7 @@ name: Agent — Implement A Ticket
 #   The `agent:implement` label. A fresh clone of this repository does not
 #     have it, and no workflow can create the label that starts it. Create it
 #     once:
-#       gh label create "agent:implement" --color 5319E7 \
+#       gh label create "agent:implement" --color 1D76DB \
 #         --description "Hand this issue to the implementer agent"
 #
 # WHERE THE TOKENS GO
@@ -54,12 +54,23 @@ name: Agent — Implement A Ticket
 #   the label is an approval only a collaborator can give.
 #
 # WHO COMMITS
-#   The agent does, and the repo's own pre-commit hook runs on every commit it
-#   makes — `npm ci` installs it, through husky's `prepare` script, exactly as
-#   it does on your machine. When the hook rejects a commit, the agent reads
-#   the failure, fixes its work and commits again. The hook is code from the
-#   repo, so it runs only where there is no token: every git command that
-#   holds one switches hooks off with `core.hooksPath=/dev/null`.
+#   The agent does, and the repo's own pre-commit hook
+#   (scripts/git-hooks/pre-commit, SwiftLint on the staged files) runs on
+#   every commit it makes. "Open the branch" points `core.hooksPath` at it,
+#   the CI equivalent of the symlink the README has you make by hand
+#   (ADR-0007). When the hook rejects a commit, the agent reads the failure,
+#   fixes its work and commits again. The hook is code from the repo, so it
+#   runs only where there is no token: every git command that holds one
+#   switches hooks off with `core.hooksPath=/dev/null`.
+#
+#   The hook only lints. The build and the tests are `scripts/check.sh`, which
+#   the prompt has the agent run before it finishes, and which the PR's own
+#   CI runs again.
+#
+# WHERE IT RUNS
+#   macOS, because the agent has to build the app and run its tests. The
+#   Xcode version and simulator are pinned to match ci.yml (ADR-0005); bump
+#   them together.
 #
 # A CAUTION THAT COMES WITH IT
 #   `issues: labeled` fires on issues, which cannot come from a fork. Do not
@@ -88,10 +99,13 @@ jobs:
   implement:
     # Every other label on every other issue stops here, for free.
     if: github.event.label.name == 'agent:implement'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    runs-on: macos-26
+    timeout-minutes: 90
 
     env:
+      # Pinned to match ci.yml (ADR-0005).
+      XCODE_VERSION: "26.5"
+      SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
       GH_REPO: ${{ github.repository }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
       # The run id makes the branch new on every run. See WHAT IT DOES.
@@ -120,6 +134,28 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Boot the simulator
+        # Listing first warms CoreSimulator up for the selected Xcode (see
+        # ci.yml). Booting it now means the agent's first test run doesn't
+        # pay for it, and `xcrun simctl io booted screenshot` has a target.
+        run: |
+          set -euo pipefail
+          udid="$(xcrun simctl list devices available -j | jq -r \
+            '.devices["com.apple.CoreSimulator.SimRuntime.iOS-26-5"][]? | select(.name == "iPhone 17") | .udid' \
+            | head -n1)"
+          [ -n "$udid" ] || { echo "::error::No iPhone 17 simulator on iOS 26.5."; exit 1; }
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Install SwiftLint
+        # The pre-commit hook lets a commit through when SwiftLint is
+        # missing, so it has to be here or the hook checks nothing.
+        run: brew install swiftlint
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -127,18 +163,11 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        # Sandcastle and its TypeScript runner, nothing the app needs.
         run: npm ci
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
-
-      - name: Migrate and seed the database
-        # The agent gets a real database, because half of this repo's checks
-        # need one. It is disposable: a fresh one, migrated and seeded, on
-        # every run.
-        run: |
-          npm run db:migrate
-          npm run db:seed
 
       - name: Open the branch
         id: branch
@@ -149,10 +178,12 @@ jobs:
           git checkout -b "$BRANCH"
           # Where the agent starts. Anything after this is a commit it made.
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # `npm ci` ran husky, which points git at .husky/_. If it did not,
-          # the agent's commits would skip the hook without anyone noticing.
-          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
+          # The hook, installed the way the README's symlink would. Checked,
+          # because without it the agent's commits would skip SwiftLint
+          # without anyone noticing.
+          git config core.hooksPath scripts/git-hooks
+          if [ ! -x scripts/git-hooks/pre-commit ] || ! command -v swiftlint >/dev/null; then
+            echo "::error::The pre-commit hook or SwiftLint is missing."
             exit 1
           fi
 
@@ -215,7 +246,8 @@ jobs:
           set -euo pipefail
           # The token exists for this one command. Hooks are off, so nothing
           # the agent wrote runs while it does.
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          # macOS base64 has no -w; strip the newline instead.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           git -c core.hooksPath=/dev/null \
             -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
             push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"

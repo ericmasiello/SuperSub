@@ -28,14 +28,14 @@ export const specDecompositionSchema = z
             ),
           shape: z
             .enum([
-              "service-module",
-              "route-only",
+              "manager-logic",
+              "view-wiring",
               "ui-only",
               "schema-change",
               "cross-cutting",
             ])
             .describe(
-              "Where the ticket's change mostly lands. `service-module`: a rule, calculation or query behind a module's entry point, with its tests. `route-only`: a loader or action, and nothing it calls changes. `ui-only`: components and what they render, no data change. `schema-change`: the schema plus its migration. `cross-cutting`: more than one of these at once — usually a ticket worth splitting."
+              "Where the ticket's change mostly lands. `manager-logic`: a rule, calculation or state change in GameManager, TeamManager or a utility type, with its unit tests. `view-wiring`: connecting finished logic to a View, sheet or the Live Activity, with its UI test. `ui-only`: Views and what they render, no data or logic change. `schema-change`: a @Model change plus its SchemaMigrationPlan version and migration test. `cross-cutting`: more than one of these at once — usually a ticket worth splitting."
             ),
           depends_on: z
             .array(z.number().int().min(1))

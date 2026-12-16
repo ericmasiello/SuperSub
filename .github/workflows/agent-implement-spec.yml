@@ -44,22 +44,13 @@ name: Agent — Implement A Spec
 #   The workflow has no memory between runs; the queue on GitHub is the state.
 #   That is the trick — the issues are the program counter.
 #
-# WHAT IT IS POINTED AT: ADMIN PLATFORM ANALYTICS
+# WHERE IT RUNS
 #
-#   The spec this was built for is the admin platform analytics rollup: revenue
-#   and enrolment reporting for the whole platform, over a date range, over the
-#   `purchases`, `refunds`, `courses` and `enrollments` tables that are already
-#   there. Per-course revenue net of refunds, per-instructor rollups, and a
-#   month-by-month trend, read by an admin and nobody else.
-#
-#   ⚠ `purchases.created_at` and `courses.instructor_id` have NO INDEX, and
-#   this workflow is not allowed to add one. Every date-ranged report the queue
-#   builds is therefore a full scan, and it gets slower with every seeded row.
-#   That is not an oversight and it is not yours to tidy up: the slow-query
-#   detector later in this section is supposed to find it, file its own ticket
-#   about it, and hand that ticket back to this same queue. Fix it now and you
-#   have nothing for the detector to find. The prompt below says so to the
-#   agent, in as many words.
+#   `survey`, `decompose` and `chain` run on Linux: they read issues and code
+#   and write tickets, and none of them builds the app. Only `implement` runs
+#   on macOS, pinned to the same Xcode and simulator as ci.yml (ADR-0005).
+#   GitHub gives a free account a handful of concurrent macOS runners, shared
+#   with CI, and the concurrency group below keeps this workflow to one.
 #
 # WHAT IT NEEDS
 #
@@ -94,7 +85,7 @@ name: Agent — Implement A Spec
 #   The `agent:implement-spec` label. A fresh clone of this repository does
 #     not have it, and no workflow can create the label that starts it. Create
 #     it once (the cron and the button need no label):
-#       gh label create "agent:implement-spec" --color 5319E7 \
+#       gh label create "agent:implement-spec" --color 3E4B9E \
 #         --description "Work this spec through the implement-spec queue"
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -103,22 +94,24 @@ on:
   issues:
     types: [labeled]
 
-  # 2. The clock. Every fifteen minutes it looks at the queue and moves it on
-  #    one ticket, whether or not anyone asked. This is the trigger that makes
+  # 2. The clock. Every hour it looks at the queue and moves it on one
+  #    ticket, whether or not anyone asked. This is the trigger that makes
   #    the factory a thing that runs rather than a thing you run: the queue
   #    drains overnight and you read pull requests in the morning.
   #
+  #    Hourly rather than the course's every fifteen minutes: the chain below
+  #    already starts the next ticket the moment one finishes, so the clock
+  #    only restarts a chain that stopped. A tick with no spec labelled costs
+  #    one short Linux job.
+  #
   #    Two honest caveats, because they will bite you on the day:
-  #      • GitHub schedules are best-effort. A `*/15` cron on a busy hour can
-  #        land several minutes late, and the top of the hour is the worst slot
-  #        there is. Do not stand in front of a camera waiting for :00.
+  #      • GitHub schedules are best-effort. A cron on a busy hour can land
+  #        several minutes late, and the top of the hour is the worst slot
+  #        there is, which is why this one runs at :17.
   #      • GitHub disables scheduled workflows in a repository with no commits
   #        for sixty days, and emails the owner. A quiet repo stops on its own.
-  #
-  #    SuperSub: turned off until the factory is ported to this repo (#116).
-  #    Until then every tick would start a run that fails on `npm ci`.
-  # schedule:
-  #   - cron: "*/15 * * * *"
+  schedule:
+    - cron: "17 * * * *"
 
   # 3. The button, and the chain. `workflow_dispatch` is how a human starts it
   #    without labelling anything — and it is how the `chain` job at the bottom
@@ -335,11 +328,6 @@ jobs:
           total=$(jq '.tickets | length' /tmp/queue.json)
           echo "Writing $total tickets for spec #${SPEC}."
 
-          # A ticket's screenshots are /tmp/evidence/<position>-*.png. --attach
-          # uploads them and swaps each path in the body for its URL.
-          # nullglob: none means no --attach.
-          shopt -s nullglob
-
           for i in $(seq 0 $((total - 1))); do
             title=$(jq -r ".tickets[$i].title" /tmp/queue.json)
             position=$(jq -r ".tickets[$i].position" /tmp/queue.json)
@@ -361,15 +349,11 @@ jobs:
               jq -r ".tickets[$i].body" /tmp/queue.json
             } > /tmp/ticket-body.md
 
-            attach=()
-            for png in /tmp/evidence/"${position}"-*.png; do attach+=(--attach "$png"); done
-
             gh issue create \
               --title "$title" \
               --body-file /tmp/ticket-body.md \
               --label "spec:${SPEC}" \
-              --label "agent:queued" \
-              "${attach[@]}"
+              --label "agent:queued"
           done
 
           gh issue comment "$SPEC" --body \
@@ -386,10 +370,13 @@ jobs:
   implement:
     needs: survey
     if: needs.survey.outputs.mode == 'implement'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    runs-on: macos-26
+    timeout-minutes: 90
 
     env:
+      # Pinned to match ci.yml (ADR-0005).
+      XCODE_VERSION: "26.5"
+      SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
       GH_REPO: ${{ github.repository }}
       SPEC: ${{ needs.survey.outputs.spec }}
       TICKET: ${{ needs.survey.outputs.ticket }}
@@ -403,6 +390,27 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Boot the simulator
+        # Same as agent-implement.yml: warmed up and booted before the agent
+        # starts, so its first test run doesn't pay for it.
+        run: |
+          set -euo pipefail
+          udid="$(xcrun simctl list devices available -j | jq -r \
+            '.devices["com.apple.CoreSimulator.SimRuntime.iOS-26-5"][]? | select(.name == "iPhone 17") | .udid' \
+            | head -n1)"
+          [ -n "$udid" ] || { echo "::error::No iPhone 17 simulator on iOS 26.5."; exit 1; }
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Install SwiftLint
+        # The pre-commit hook lets a commit through when SwiftLint is
+        # missing, so it has to be here or the hook checks nothing.
+        run: brew install swiftlint
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -410,15 +418,11 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        # Sandcastle and its TypeScript runner, nothing the app needs.
         run: npm ci
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
-
-      - name: Migrate and seed the database
-        run: |
-          npm run db:migrate
-          npm run db:seed
 
       - name: Claim the ticket
         # Moving the label first is what stops a cron tick that lands during a
@@ -469,9 +473,10 @@ jobs:
           git checkout -b "$BRANCH"
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           # Same as agent-implement.yml: the agent commits through the repo's
-          # pre-commit hook, which `npm ci` installed. Fail if it did not.
-          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
+          # pre-commit hook. Fail if it, or the SwiftLint it runs, is missing.
+          git config core.hooksPath scripts/git-hooks
+          if [ ! -x scripts/git-hooks/pre-commit ] || ! command -v swiftlint >/dev/null; then
+            echo "::error::The pre-commit hook or SwiftLint is missing."
             exit 1
           fi
 
@@ -507,7 +512,8 @@ jobs:
           set -euo pipefail
           # The token reaches git for this one push, with hooks off, so
           # nothing the agent wrote runs while it holds it.
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          # macOS base64 has no -w; strip the newline instead.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           git -c core.hooksPath=/dev/null \
             -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
             push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"
@@ -562,7 +568,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh label create "agent:review" --color 5319E7 \
+          gh label create "agent:review" --color 0052CC \
             --description "Ask the review workflow to read this pull request" || true
 
           # No `|| true` and no `::warning` fallback here, on purpose. If this

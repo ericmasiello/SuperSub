@@ -64,8 +64,14 @@ name: Agent — Explore The Tickets
 #     code out. Scoped per job below.
 #   The `agent:explore` label. A fresh clone of this repository does not have
 #     it, and no workflow can create the label that starts it. Create it once:
-#       gh label create "agent:explore" --color 5319E7 \
+#       gh label create "agent:explore" --color 7057FF \
 #         --description "The factory explores this ticket"
+#
+# WHERE IT RUNS
+#   Linux, unlike the other three. Exploring only reads code, so it doesn't
+#   need Xcode, and it doesn't take a macOS runner from CI. The cost is that
+#   it can't build the app, run a test or take a screenshot: it verifies an
+#   issue's claims by reading the code and the tests that cover it.
 
 on:
   issues:
@@ -178,14 +184,6 @@ jobs:
           set -euo pipefail
           echo "json=$(jq -c . "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
 
-      - name: Hand the screenshots to the apply job
-        if: steps.batch.outputs.numbers != '[]'
-        uses: actions/upload-artifact@v4
-        with:
-          name: explore-evidence
-          path: /tmp/evidence/*.png
-          if-no-files-found: ignore
-
   apply:
     needs: explore
     if: needs.explore.outputs.batch != '[]'
@@ -204,15 +202,6 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
-      - name: Take the screenshots from the explore job
-        # A pattern, not a name, so a run with no screenshots finds nothing
-        # and carries on.
-        uses: actions/download-artifact@v4
-        with:
-          pattern: explore-evidence
-          path: /tmp/evidence
-          merge-multiple: true
-
       - name: Check the plan
         env:
           # Through env, never pasted into the script. A `${{ }}` inside
@@ -257,8 +246,6 @@ jobs:
         # They are the one thing the implementer most needs to read.
         run: |
           set -euo pipefail
-          # nullglob: an issue with no screenshots gets no --attach.
-          shopt -s nullglob
 
           # Survivors first, so "closed as duplicate of #N" points at an issue
           # that already has its findings on it.
@@ -274,11 +261,7 @@ jobs:
 
             jq -r '.comment' <<< "$entry" > /tmp/comment.md
             printf '\n\n---\n\n_%s_ [Logs](%s)\n' "$next" "$RUN_URL" >> /tmp/comment.md
-            # This issue's screenshots, /tmp/evidence/<n>-*.png. --attach
-            # uploads them and swaps each path in the comment for its URL.
-            attach=()
-            for png in /tmp/evidence/"$n"-*.png; do attach+=(--attach "$png"); done
-            gh issue comment "$n" --body-file /tmp/comment.md "${attach[@]}"
+            gh issue comment "$n" --body-file /tmp/comment.md
 
             # `agent:in-progress` comes off: this issue is done, and the
             # finish job leaves it alone.
