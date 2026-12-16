@@ -62,6 +62,9 @@ classDiagram
         +totalPlayTime(playerId: UUID, in: Game) TimeInterval
         +status(playerId: UUID, in: Game) RotationBucket
         +setOrder(playerIds: [UUID], for: RotationBucket, in: Game)
+        +createGame(for: Team, bench: [Player]) Game
+        +updateSettings(game: Game, preferredPlayTimeSeconds: Int, activePlayersCount: Int)
+        +participantCount(in: Game) Int
     }
     class TeamManager {
         +createTeam(name: String, sport: String) Team
@@ -71,7 +74,7 @@ classDiagram
         +playersOnOtherRosters(excluding: Team) Player[]
         +removeFromRoster(player: Player, team: Team)
         +updatePreferredPosition(membership: RosterMembership, position: String?)
-        +updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int, openGame: Game?)
+        +updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int)
         +rosterPlayers(for: Team) Player[]
     }
     class RotationBucket {
@@ -94,11 +97,30 @@ classDiagram
     }
 
     GameManager ..> RotationBucket : uses
-    GameManager --> Game : sole mutator of activeOrder/benchOrder/temporarilyOut
+    GameManager --> Game : creates; sole mutator of activeOrder/benchOrder/temporarilyOut and per-Game settings
     GameManager --> Stint : sole opener/closer, sets position
     TeamManager --> RosterMembership : sole creator/deleter, enforces (Player,Team) uniqueness
     TeamManager --> Player : deletes a Player when their last RosterMembership is removed
     TeamManager --> Team : creates, renames, updates defaults
+```
+
+### Team defaults vs. this Game
+
+A Game copies its Team's Preferred Play Time and Active Players Count when `GameManager.createGame` creates it, and from then on uses only its own copy. Settings' "Team Defaults for New Games" section writes only the `Team` (`TeamManager.updateDefaults`), so it never changes an open Game. The Timer screen's "This Game" sheet writes only the open `Game` (`GameManager.updateSettings`), and the Timer display, Overtime and Live Activity pick the new Preferred Play Time up immediately. `updateSettings` clamps Active Players Count to `1...participantCount(in:)` (Roster plus Ad-hoc Players). Lowering it below the number of Active players benches nobody; it only blocks further activations. After "Clear Current Session" ends the Game, the Timer creates the next one from the Team's defaults.
+
+```mermaid
+sequenceDiagram
+    participant Coach
+    participant TimerView
+    participant GameManager
+    participant Game
+    participant Team
+
+    Coach->>TimerView: This Game → 2:00, 3 active
+    TimerView->>GameManager: updateSettings(game, 120, 3)
+    GameManager->>Game: preferredPlayTimeSeconds = 120, activePlayersCount = 3
+    Note over Team: untouched — defaults for new Games
+    TimerView-->>Coach: Timer, Overtime, Live Activity use 2:00
 ```
 
 ### Current Team

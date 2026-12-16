@@ -120,23 +120,13 @@ final class TeamManager {
         membership.position = position
     }
 
-    /// Updates `team`'s default Preferred Play Time and Active Players Count.
-    ///
-    /// When `openGame` is given, its own copy of both values is updated too, so a
-    /// change made in Settings takes effect in the running Timer immediately —
-    /// matching the pre-Team behavior where the Timer read a single shared
-    /// configuration. (A Game snapshots these at creation, so without this the
-    /// change would only apply to the next Game.)
-    func updateDefaults(
-        team: Team,
-        preferredPlayTimeSeconds: Int,
-        activePlayersCount: Int,
-        openGame: Game? = nil
-    ) {
+    /// Updates `team`'s default Preferred Play Time and Active Players Count,
+    /// which apply to Games created from now on. Never touches any `Game`: an
+    /// open Game keeps its own copy, changed only through
+    /// `GameManager.updateSettings` (#94).
+    func updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int) {
         team.preferredPlayTimeSeconds = preferredPlayTimeSeconds
         team.activePlayersCount = activePlayersCount
-        openGame?.preferredPlayTimeSeconds = preferredPlayTimeSeconds
-        openGame?.activePlayersCount = activePlayersCount
     }
 
     private func existingMembership(player: Player, team: Team) throws -> RosterMembership? {

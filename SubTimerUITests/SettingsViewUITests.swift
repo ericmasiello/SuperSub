@@ -144,7 +144,7 @@ final class SettingsViewUITests: XCTestCase {
                 "Settings view should load"
             )
             XCTAssertTrue(app.staticTexts["Players"].exists, "Players section should exist")
-            XCTAssertTrue(app.staticTexts["Configuration"].exists, "Configuration section should exist")
+            XCTAssertTrue(app.staticTexts["Team Defaults for New Games"].exists, "Team Defaults section should exist")
         }
 
         XCTContext.runActivity(named: "Player rows render with a usable, accessible edit action") { _ in
