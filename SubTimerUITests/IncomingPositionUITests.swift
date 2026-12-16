@@ -113,7 +113,7 @@ final class IncomingPositionUITests: XCTestCase {
         let field = app.textFields["manualSubstitution.position"]
         XCTAssertTrue(field.waitForExistence(timeout: UITestTimeout.short), "Sheet should offer a Position field")
         field.tap()
-        field.typeText("Striker")
+        field.typeText("Striker\n")
 
         let dianaRow = benchPlayerRow(named: Self.diana)
         XCTAssertTrue(dianaRow.waitForExistence(timeout: UITestTimeout.short))
@@ -198,7 +198,7 @@ final class IncomingPositionUITests: XCTestCase {
             "A player without a Preferred Position gets no suggestion"
         )
         field.tap()
-        field.typeText("Goalie")
+        field.typeText("Goalie\n")
 
         activateFromActionsSheet()
         XCTAssertTrue(
