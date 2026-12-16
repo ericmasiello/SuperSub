@@ -68,6 +68,7 @@ classDiagram
         +updateTeam(team: Team, name: String, sport: String)
         +firstTeamOrCreate() Team
         +addToRoster(player: Player, team: Team) RosterMembership
+        +playersOnOtherRosters(excluding: Team) Player[]
         +removeFromRoster(player: Player, team: Team)
         +updatePreferredPosition(membership: RosterMembership, position: String?)
         +updateDefaults(team: Team, preferredPlayTimeSeconds: Int, activePlayersCount: Int, openGame: Game?)
@@ -96,6 +97,7 @@ classDiagram
     GameManager --> Game : sole mutator of activeOrder/benchOrder/temporarilyOut
     GameManager --> Stint : sole opener/closer, sets position
     TeamManager --> RosterMembership : sole creator/deleter, enforces (Player,Team) uniqueness
+    TeamManager --> Player : deletes a Player when their last RosterMembership is removed
     TeamManager --> Team : creates, renames, updates defaults
 ```
 
