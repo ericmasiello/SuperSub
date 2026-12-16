@@ -546,6 +546,70 @@ final class SettingsViewUITests: XCTestCase {
         }
     }
 
+    // MARK: - Shared Roster (#89)
+
+    /// Create a second Team → add the fixture Team's Alice from the Add Player
+    /// sheet → remove her from the second Team → switch back → she is still on
+    /// the fixture Team's Roster.
+    @MainActor
+    func testAddExistingPlayerFromAnotherTeam() {
+        let fixtureRosterCount = playerRowEditButtons().count
+
+        XCTContext.runActivity(named: "Create a second Team and make it current") { _ in
+            app.buttons["Manage Teams"].tap()
+            let newTeamButton = app.buttons["manageTeams.newTeam"]
+            XCTAssertTrue(newTeamButton.waitForExistence(timeout: UITestTimeout.standard))
+            newTeamButton.tap()
+            saveTeamEditor(name: "Hoops", sport: "Basketball")
+            teamRow("Hoops").tap()
+            XCTAssertTrue(waitForSelected(teamRow("Hoops")))
+            app.navigationBars.buttons["Settings"].tap()
+            XCTAssertTrue(currentTeamLabel(contains: "Hoops"))
+            XCTAssertEqual(playerRowEditButtons().count, 0, "The new Team's Roster should be empty")
+        }
+
+        XCTContext.runActivity(named: "Add an existing Player from the fixture Team") { _ in
+            addPlayerButton().tap()
+            XCTAssertTrue(app.navigationBars["Add Player"].waitForExistence(timeout: UITestTimeout.standard))
+            let existing = app.buttons.matching(identifier: "addPlayer.existing")
+            XCTAssertEqual(existing.count, fixtureRosterCount, "Every fixture Player should be offered")
+            existing["Alice Johnson"].tap()
+
+            XCTAssertTrue(waitForNonExistence(of: app.navigationBars["Add Player"]), "Sheet should dismiss")
+            XCTAssertEqual(playerRowEditButtons().count, 1)
+            XCTAssertTrue(app.buttons["Edit Alice Johnson"].exists)
+        }
+
+        XCTContext.runActivity(named: "Already-added Players are no longer offered") { _ in
+            addPlayerButton().tap()
+            XCTAssertTrue(app.navigationBars["Add Player"].waitForExistence(timeout: UITestTimeout.standard))
+            let existing = app.buttons.matching(identifier: "addPlayer.existing")
+            XCTAssertEqual(existing.count, fixtureRosterCount - 1)
+            XCTAssertFalse(existing["Alice Johnson"].exists)
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(waitForNonExistence(of: app.navigationBars["Add Player"]))
+        }
+
+        XCTContext.runActivity(named: "Remove her from the second Team's Roster") { _ in
+            lastPlayerRowSwipeTarget().swipeLeft()
+            let deleteButton = app.buttons["Delete"]
+            XCTAssertTrue(deleteButton.waitForExistence(timeout: UITestTimeout.short))
+            deleteButton.tap()
+            XCTAssertTrue(waitForRowCountBelow(1), "The second Team's Roster should be empty again")
+        }
+
+        XCTContext.runActivity(named: "Switch back: she is still on the fixture Team's Roster") { _ in
+            app.buttons["Manage Teams"].tap()
+            XCTAssertTrue(teamRow("Dream Team").waitForExistence(timeout: UITestTimeout.standard))
+            teamRow("Dream Team").tap()
+            XCTAssertTrue(waitForSelected(teamRow("Dream Team")))
+            app.navigationBars.buttons["Settings"].tap()
+            XCTAssertTrue(currentTeamLabel(contains: "Dream Team"))
+            XCTAssertTrue(app.buttons["Edit Alice Johnson"].waitForExistence(timeout: UITestTimeout.standard))
+            XCTAssertEqual(playerRowEditButtons().count, fixtureRosterCount)
+        }
+    }
+
     // MARK: - Teams Helpers
 
     private func currentTeamLabel(contains name: String) -> Bool {

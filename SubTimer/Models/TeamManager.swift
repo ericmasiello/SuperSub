@@ -79,13 +79,40 @@ final class TeamManager {
         return membership
     }
 
+    /// Players on at least one other Team's Roster but not on `team`'s, sorted
+    /// by name: the existing Players a coach can add to `team`'s Roster. Players
+    /// with no `RosterMembership` at all (Ad-hoc Players) are never offered.
+    func playersOnOtherRosters(excluding team: Team) throws -> [Player] {
+        let memberships = try context.fetch(FetchDescriptor<RosterMembership>())
+        let onTeam = Set(memberships.filter { $0.team?.id == team.id }.compactMap { $0.player?.id })
+        var candidates: [UUID: Player] = [:]
+        for membership in memberships where membership.team?.id != team.id {
+            guard let player = membership.player, !onTeam.contains(player.id) else { continue }
+            candidates[player.id] = player
+        }
+        return candidates.values
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     /// Deletes the `RosterMembership` linking `player` to `team`, throwing
-    /// `.rosterMembershipNotFound` if none exists.
+    /// `.rosterMembershipNotFound` if none exists. The `Player` itself is deleted
+    /// only when that was their last Roster; otherwise they stay on every other
+    /// Team's Roster.
     func removeFromRoster(player: Player, team: Team) throws {
         guard let membership = try existingMembership(player: player, team: team) else {
             throw TeamManagerError.rosterMembershipNotFound
         }
+        let playerId = player.id
+        let membershipId = membership.id
+        let otherMemberships = try context.fetch(
+            FetchDescriptor<RosterMembership>(
+                predicate: #Predicate { $0.player?.id == playerId && $0.id != membershipId }
+            )
+        )
         context.delete(membership)
+        if otherMemberships.isEmpty {
+            context.delete(player)
+        }
     }
 
     /// Updates `membership`'s preferred position.

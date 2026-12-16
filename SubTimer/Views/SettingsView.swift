@@ -196,6 +196,8 @@ struct SettingsView: View {
     private var addPlayerSheet: some View {
         AddPlayerSheetView(
             playerName: $newPlayerName,
+            existingPlayers: (try? teamManager.playersOnOtherRosters(excluding: team)) ?? [],
+            onAddExisting: addExistingPlayer,
             onCancel: {
                 showingAddPlayer = false
                 newPlayerName = ""
@@ -244,6 +246,17 @@ extension SettingsView {
         newPlayerName = ""
     }
 
+    func addExistingPlayer(_ player: Player) {
+        do {
+            try teamManager.addToRoster(player: player, team: team)
+        } catch {
+            assertionFailure("Failed to add existing player to roster: \(error)")
+        }
+
+        showingAddPlayer = false
+        newPlayerName = ""
+    }
+
     func deletePlayers(at offsets: IndexSet) {
         let currentRoster = roster
         for index in offsets {
@@ -253,7 +266,6 @@ extension SettingsView {
             } catch {
                 assertionFailure("Failed to remove player from roster: \(error)")
             }
-            modelContext.delete(player)
         }
     }
 
