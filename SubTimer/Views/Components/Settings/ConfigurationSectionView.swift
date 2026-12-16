@@ -7,7 +7,9 @@
 
 import SwiftUI
 
-/// Component for the configuration section in settings
+/// Settings' Team-defaults section: the Current Team's Preferred Play Time and
+/// Active Players Count for Games created from now on (the open Game is
+/// overridden from the Timer's "This Game" sheet instead).
 struct ConfigurationSectionView: View {
     // MARK: - Properties
 
@@ -32,7 +34,10 @@ struct ConfigurationSectionView: View {
                 onChange: onPreferredTimeChange
             )
         } header: {
-            Text("Configuration")
+            // One line, no footer: taller rows here push Session Management
+            // off-screen in the lazy Form. The open Game is changed from the
+            // Timer's "This Game" sheet (#94).
+            Text("Team Defaults for New Games")
         } footer: {
             if maxPlayers < activePlayersCount {
                 Text(

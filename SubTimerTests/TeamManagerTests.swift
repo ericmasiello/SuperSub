@@ -138,34 +138,20 @@ struct TeamManagerTests {
         #expect(team.activePlayersCount == 5)
     }
 
-    @Test func updateDefaultsSyncsOpenGameWhenProvided() throws {
+    // Settings edits only the Team's defaults for new Games; the open Game
+    // keeps its own values, overridden from the Timer instead (#94).
+    @Test func updateDefaultsLeavesTheOpenGameUntouched() throws {
         let context = try makeContext()
         let team = Team(name: "Warriors", sport: "Soccer")
         context.insert(team)
-        let game = Game(preferredPlayTimeSeconds: 180, activePlayersCount: 4, team: team)
-        context.insert(game)
-        let manager = TeamManager(context: context)
-
-        manager.updateDefaults(
-            team: team, preferredPlayTimeSeconds: 240, activePlayersCount: 5, openGame: game
-        )
-
-        #expect(game.preferredPlayTimeSeconds == 240)
-        #expect(game.activePlayersCount == 5)
-    }
-
-    @Test func updateDefaultsLeavesOtherGamesUntouchedWhenNoOpenGameProvided() throws {
-        let context = try makeContext()
-        let team = Team(name: "Warriors", sport: "Soccer")
-        context.insert(team)
-        let endedGame = Game(preferredPlayTimeSeconds: 180, activePlayersCount: 4, team: team)
-        context.insert(endedGame)
+        let openGame = Game(preferredPlayTimeSeconds: 180, activePlayersCount: 4, team: team)
+        context.insert(openGame)
         let manager = TeamManager(context: context)
 
         manager.updateDefaults(team: team, preferredPlayTimeSeconds: 240, activePlayersCount: 5)
 
-        #expect(endedGame.preferredPlayTimeSeconds == 180)
-        #expect(endedGame.activePlayersCount == 4)
+        #expect(openGame.preferredPlayTimeSeconds == 180)
+        #expect(openGame.activePlayersCount == 4)
     }
 }
 

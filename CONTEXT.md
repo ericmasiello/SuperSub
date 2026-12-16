@@ -66,7 +66,7 @@ The configured target duration an Active player should play before substituting 
 _Avoid_: target time, shift length, rotation time
 
 **Active Players Count**:
-The configured number of spots that are simultaneously Active in a Game (default 4). Each Team has a default; a given Game can override it. Must be less than or equal to the number of players participating in that Game (Roster players and Ad-hoc Players combined).
+The configured number of spots that are simultaneously Active in a Game (default 4). Each Team has a default; a given Game can override it. Must be less than or equal to the number of players participating in that Game (Roster players and Ad-hoc Players combined). Lowering it below the number of players currently Active doesn't bench anyone; it only blocks further activations until the Active count drops.
 _Avoid_: active spots, active count
 
 **Overtime**:

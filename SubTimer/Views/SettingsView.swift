@@ -118,16 +118,14 @@ struct SettingsView: View {
                 teamManager.updateDefaults(
                     team: team,
                     preferredPlayTimeSeconds: team.preferredPlayTimeSeconds,
-                    activePlayersCount: newValue,
-                    openGame: currentGame
+                    activePlayersCount: newValue
                 )
             },
             onPreferredTimeChange: { newValue in
                 teamManager.updateDefaults(
                     team: team,
                     preferredPlayTimeSeconds: newValue,
-                    activePlayersCount: team.activePlayersCount,
-                    openGame: currentGame
+                    activePlayersCount: team.activePlayersCount
                 )
             }
         )

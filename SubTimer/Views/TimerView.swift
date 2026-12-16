@@ -25,9 +25,12 @@ private struct TimerVisibilityPreferenceKey: PreferenceKey {
 private enum TimerSheet: Identifiable {
     case playerActions(Player)
     case manualSubstitution(playerToSubOut: Player)
+    case gameSettings
 
     var id: String {
         switch self {
+        case .gameSettings:
+            "gameSettings"
         case .playerActions(let player):
             "playerActions-\(player.id)"
         case .manualSubstitution(let player):
@@ -115,15 +118,7 @@ struct TimerView: View {
                 }
             }
             .navigationTitle("Super Sub")
-            .toolbar {
-                // Single-Team coaches see no switcher, so the screen stays as it
-                // was before Teams could be created (#88, user story 3).
-                if $team.allTeams.count > 1 {
-                    ToolbarItem(placement: .topBarLeading) {
-                        teamSwitcher
-                    }
-                }
-            }
+            .toolbar { toolbarContent }
             .onAppear {
                 initializeViewModel(allPlayers: roster)
                 syncGameToCurrentTeam()
@@ -137,8 +132,29 @@ struct TimerView: View {
                     playerActionsSheet(player: player)
                 case .manualSubstitution(let playerToSubOut):
                     manualSubstitutionSheet(playerToSubOut: playerToSubOut)
+                case .gameSettings:
+                    gameSettingsSheet
                 }
             }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        // Single-Team coaches see no switcher, so the screen stays as it
+        // was before Teams could be created (#88, user story 3).
+        if $team.allTeams.count > 1 {
+            ToolbarItem(placement: .topBarLeading) {
+                teamSwitcher
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                activeSheet = .gameSettings
+            } label: {
+                Label("This Game", systemImage: "slider.horizontal.3")
+            }
+            .accessibilityIdentifier("timer.gameSettings")
         }
     }
 
@@ -354,6 +370,21 @@ struct TimerView: View {
         )
     }
 
+    @ViewBuilder
+    private var gameSettingsSheet: some View {
+        if let game = currentGame {
+            GameSettingsSheetView(
+                preferredTimeSeconds: game.preferredPlayTimeSeconds,
+                activePlayersCount: game.activePlayersCount,
+                participantCount: gameManager.participantCount(in: game),
+                currentlyActiveCount: activePlayers.count,
+                onPreferredTimeChange: { updateGameSettings(preferredPlayTimeSeconds: $0) },
+                onActivePlayersChange: { updateGameSettings(activePlayersCount: $0) },
+                onDone: { activeSheet = nil }
+            )
+        }
+    }
+
     private func playerActionsSheet(player: Player) -> some View {
         let status = currentGame.map { gameManager.status(playerId: player.id, in: $0) } ?? .benched
         let maxActive = currentGame?.activePlayersCount ?? team.activePlayersCount
@@ -403,13 +434,15 @@ extension TimerView {
     /// Points `currentGame` at the Current Team's open Game. When the coach has
     /// switched Teams, first resets the running clock and ends the Live Activity
     /// (as "Reset Timer" does); neither Team's Game is ended, so switching back
-    /// resumes the original Team's open Game.
+    /// resumes the original Team's open Game. Likewise once "Clear Current
+    /// Session" has ended the Game, so the next Game starts from the Team's
+    /// defaults rather than the ended Game's override.
     func syncGameToCurrentTeam() {
         guard let game = currentGame else {
             resolveOrCreateGame()
             return
         }
-        guard game.team?.id != team.id else { return }
+        guard game.team?.id != team.id || game.endDate != nil else { return }
         resetTimer()
         currentGame = nil
         resolveOrCreateGame()
@@ -424,22 +457,23 @@ extension TimerView {
             return
         }
 
-        let newGame = Game(
-            preferredPlayTimeSeconds: resolvedTeam.preferredPlayTimeSeconds,
-            activePlayersCount: resolvedTeam.activePlayersCount,
-            team: resolvedTeam
-        )
-        modelContext.insert(newGame)
+        currentGame = gameManager.createGame(for: resolvedTeam, bench: roster)
+    }
 
-        let snapshot = LegacyRotationSnapshot(
-            activePlayers: [],
-            benchedPlayers: roster,
-            temporarilyOutPlayers: [],
-            existingActiveOrder: [],
-            existingBenchOrder: []
+    /// Overrides the open Game's settings (never the Team's defaults). A new
+    /// Preferred Play Time reaches the Timer display immediately through
+    /// `currentGame`, and the Live Activity and its Overtime update here.
+    func updateGameSettings(preferredPlayTimeSeconds: Int? = nil, activePlayersCount: Int? = nil) {
+        guard let game = currentGame else { return }
+        gameManager.updateSettings(
+            game: game,
+            preferredPlayTimeSeconds: preferredPlayTimeSeconds ?? game.preferredPlayTimeSeconds,
+            activePlayersCount: activePlayersCount ?? game.activePlayersCount
         )
-        gameManager.seedFromLegacyStatus(snapshot, in: newGame)
-        currentGame = newGame
+        updateLiveActivity()
+        if timerViewModel?.isRunning == true {
+            scheduleOvertimeUpdate()
+        }
     }
 
     func reorderPlayers(_ reorderedPlayers: [Player], role: RotationBucket) {
@@ -633,8 +667,11 @@ extension TimerView {
         let preferredSeconds = game.preferredPlayTimeSeconds
         guard preferredSeconds > 0 else { return }
 
+        // Elapsed including the running segment, so a Preferred Play Time
+        // changed mid-run (#94) still lands the update on the Overtime instant.
         let accumulated = timerViewModel?.accumulatedTime ?? 0
-        let delay = TimeInterval(preferredSeconds) - accumulated
+        let runningSegment = timerViewModel?.timerStartDate.map { Date().timeIntervalSince($0) } ?? 0
+        let delay = TimeInterval(preferredSeconds) - accumulated - runningSegment
         guard delay > 0 else { return }
 
         let work = DispatchWorkItem { [self] in

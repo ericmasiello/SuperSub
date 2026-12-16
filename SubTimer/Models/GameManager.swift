@@ -225,6 +225,51 @@ final class GameManager {
             }
     }
 
+    /// Creates and inserts a new open `Game` for `team`, copying the Team's
+    /// default Preferred Play Time and Active Players Count, with every Roster
+    /// player on the Bench. The Game keeps its own copy of both values, so a
+    /// later override (`updateSettings`) or Team-default change never leaks
+    /// between Games.
+    @discardableResult
+    func createGame(for team: Team, bench: [Player]) -> Game {
+        let game = Game(
+            preferredPlayTimeSeconds: team.preferredPlayTimeSeconds,
+            activePlayersCount: team.activePlayersCount,
+            team: team
+        )
+        context.insert(game)
+        let snapshot = LegacyRotationSnapshot(
+            activePlayers: [],
+            benchedPlayers: bench,
+            temporarilyOutPlayers: [],
+            existingActiveOrder: [],
+            existingBenchOrder: []
+        )
+        seedFromLegacyStatus(snapshot, in: game)
+        return game
+    }
+
+    /// Overrides `game`'s own Preferred Play Time and Active Players Count for
+    /// this occasion only; its Team's defaults are never touched.
+    /// `activePlayersCount` is clamped to `1...participantCount(in: game)`.
+    /// Lowering it below the number of players currently Active benches nobody:
+    /// it only blocks further activations until the Active count drops.
+    func updateSettings(game: Game, preferredPlayTimeSeconds: Int, activePlayersCount: Int) {
+        game.preferredPlayTimeSeconds = preferredPlayTimeSeconds
+        game.activePlayersCount = min(max(1, activePlayersCount), max(1, participantCount(in: game)))
+    }
+
+    /// How many players take part in `game`: its Team's Roster plus any
+    /// Ad-hoc Players in its rotation. Ids of players that no longer exist
+    /// are not counted.
+    func participantCount(in game: Game) -> Int {
+        let rosterIds = (game.team?.rosterMemberships ?? []).compactMap { $0.player?.id }
+        let rotationIds = game.activeOrder + game.benchOrder + Array(game.temporarilyOut)
+        let candidateIds = Set(rosterIds + rotationIds)
+        let players = (try? context.fetch(FetchDescriptor<Player>())) ?? []
+        return players.filter { candidateIds.contains($0.id) }.count
+    }
+
     /// Resolves which `RotationBucket` `playerId` currently occupies in `game`.
     /// Defaults to `.benched` when the player is in none of the three buckets
     /// (e.g. a roster player never yet transitioned into this `Game`'s
