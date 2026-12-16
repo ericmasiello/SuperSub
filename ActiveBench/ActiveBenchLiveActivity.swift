@@ -180,10 +180,6 @@ struct ActiveBenchLiveActivity: Widget {
 
     // MARK: - Helper Functions
 
-    private func overtimeDate(_ state: ActiveBenchAttributes.ContentState) -> Date {
-        state.timerRefDate.addingTimeInterval(TimeInterval(state.preferredPlayTimeSeconds))
-    }
-
     private func formatTime(_ timeInterval: TimeInterval) -> String {
         let totalSeconds = Int(timeInterval)
         let hours = totalSeconds / 3600
@@ -204,23 +200,15 @@ struct ActiveBenchLiveActivity: Widget {
         return String(format: "%d:%02d", minutes, seconds)
     }
 
+    // Evaluated at render time with the same rule `LiveActivityManager` uses
+    // to set the content's staleDate to the Overtime instant.
     private func isOvertime(_ state: ActiveBenchAttributes.ContentState) -> Bool {
-        guard state.preferredPlayTimeSeconds > 0 else { return false }
-        if state.isRunning {
-            let elapsed = Date().timeIntervalSince(state.timerRefDate)
-            return elapsed > TimeInterval(state.preferredPlayTimeSeconds)
-        }
-        return state.accumulatedTime > TimeInterval(state.preferredPlayTimeSeconds)
-    }
-
-    private func timeRemainingText(_ state: ActiveBenchAttributes.ContentState) -> String {
-        let timeRemaining = TimeInterval(state.preferredPlayTimeSeconds) - state.accumulatedTime
-
-        if timeRemaining < 0 {
-            return "Over by \(formatTimeCompact(abs(timeRemaining)))"
-        } else {
-            return "Preferred: \(formatTimeCompact(TimeInterval(state.preferredPlayTimeSeconds)))"
-        }
+        PlayTimeStatus(
+            isRunning: state.isRunning,
+            timerRefDate: state.timerRefDate,
+            accumulatedTime: state.accumulatedTime,
+            preferredPlayTimeSeconds: state.preferredPlayTimeSeconds
+        ).isOvertime
     }
 }
 
