@@ -440,7 +440,7 @@ enum SubTimerMigrationPlan: SchemaMigrationPlan {
 /// `Team`, and a `Game` for every existing `Session`, carrying over
 /// `startDate`/`endDate`/`duration`/`substitutionCount`/`preferredPlayTimeSeconds`/
 /// `activePlayersCount`.
-private func migrateLegacyDataToTeamModel(in context: ModelContext) throws {
+func migrateLegacyDataToTeamModel(in context: ModelContext) throws {
     guard try context.fetchCount(FetchDescriptor<SchemaV2.Team>()) == 0 else {
         return
     }
