@@ -14,14 +14,20 @@ struct TemporarilyOutPlayerRowView: View {
     let player: Player
     let totalPlayTime: TimeInterval
     let onReturnToBench: () -> Void
+    var isAdHoc = false
 
     // MARK: - Body
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(player.name)
-                    .font(.headline)
+                HStack {
+                    Text(player.name)
+                        .font(.headline)
+                    if isAdHoc {
+                        AdHocPlayerBadge()
+                    }
+                }
                 Text("Total: \(TimeFormatter.format(totalPlayTime))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

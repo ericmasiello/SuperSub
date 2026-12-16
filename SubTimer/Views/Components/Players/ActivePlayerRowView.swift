@@ -17,6 +17,7 @@ struct ActivePlayerRowView: View {
     let onTap: () -> Void
     /// The position this player is covering on their current Stint, if any.
     var position: String?
+    var isAdHoc = false
 
     // MARK: - Body
 
@@ -26,6 +27,9 @@ struct ActivePlayerRowView: View {
                 HStack {
                     Text(player.name)
                         .font(.headline)
+                    if isAdHoc {
+                        AdHocPlayerBadge()
+                    }
                     if isNextToSubOut {
                         Image(systemName: "arrow.down.circle.fill")
                             .foregroundStyle(.appOrange)

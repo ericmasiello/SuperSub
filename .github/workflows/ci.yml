@@ -154,6 +154,7 @@ jobs:
             only_testing: >-
               SubTimerUITests/TimerViewUITests
               SubTimerUITests/StintPositionUITests
+              SubTimerUITests/AdHocPlayerUITests
     steps:
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         uses: maxim-lobanov/setup-xcode@v1

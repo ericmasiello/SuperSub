@@ -26,11 +26,14 @@ private enum TimerSheet: Identifiable {
     case playerActions(Player)
     case manualSubstitution(playerToSubOut: Player)
     case gameSettings
+    case addAdHocPlayer
 
     var id: String {
         switch self {
         case .gameSettings:
             "gameSettings"
+        case .addAdHocPlayer:
+            "addAdHocPlayer"
         case .playerActions(let player):
             "playerActions-\(player.id)"
         case .manualSubstitution(let player):
@@ -46,6 +49,7 @@ struct TimerView: View {
     @Environment(\.modelContext) private var modelContext
     @CurrentTeam private var team: Team
     @Query private var games: [Game]
+    @Query private var allPlayers: [Player]
 
     @State var timerViewModel: TimerViewModel?
     @State private var activeSheet: TimerSheet?
@@ -61,9 +65,22 @@ struct TimerView: View {
         teamManager.rosterPlayers(for: team)
     }
 
+    /// Players in the current Game's buckets who aren't on the Team's Roster.
+    var adHocPlayers: [Player] {
+        guard let game = currentGame else { return [] }
+        let gamePlayerIds = Set(game.activeOrder + game.benchOrder).union(game.temporarilyOut)
+        let rosterIds = Set(roster.map(\.id))
+        return allPlayers.filter { gamePlayerIds.contains($0.id) && !rosterIds.contains($0.id) }
+    }
+
+    /// Everyone taking part in the current Game: the Roster plus its Ad-hoc Players.
+    var participants: [Player] {
+        roster + adHocPlayers
+    }
+
     var activePlayers: [Player] {
         guard let game = currentGame else { return [] }
-        let active = roster.filter { gameManager.status(playerId: $0.id, in: game) == .active }
+        let active = participants.filter { gameManager.status(playerId: $0.id, in: game) == .active }
 
         return active.sorted { player1, player2 in
             let pos1 = game.activeOrder.firstIndex(of: player1.id)
@@ -84,7 +101,7 @@ struct TimerView: View {
 
     var benchedPlayers: [Player] {
         guard let game = currentGame else { return [] }
-        let benched = roster.filter { gameManager.status(playerId: $0.id, in: game) == .benched }
+        let benched = participants.filter { gameManager.status(playerId: $0.id, in: game) == .benched }
 
         return benched.sorted { player1, player2 in
             let pos1 = game.benchOrder.firstIndex(of: player1.id)
@@ -104,7 +121,7 @@ struct TimerView: View {
 
     var temporarilyOutPlayers: [Player] {
         guard let game = currentGame else { return [] }
-        let outPlayers = roster.filter { gameManager.status(playerId: $0.id, in: game) == .temporarilyOut }
+        let outPlayers = participants.filter { gameManager.status(playerId: $0.id, in: game) == .temporarilyOut }
         return outPlayers.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -126,16 +143,27 @@ struct TimerView: View {
             .onChange(of: team.id) {
                 syncGameToCurrentTeam()
             }
-            .sheet(item: $activeSheet) { sheet in
-                switch sheet {
-                case .playerActions(let player):
-                    playerActionsSheet(player: player)
-                case .manualSubstitution(let playerToSubOut):
-                    manualSubstitutionSheet(playerToSubOut: playerToSubOut)
-                case .gameSettings:
-                    gameSettingsSheet
+            .sheet(item: $activeSheet, content: sheetContent)
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: TimerSheet) -> some View {
+        switch sheet {
+        case .playerActions(let player):
+            playerActionsSheet(player: player)
+        case .manualSubstitution(let playerToSubOut):
+            manualSubstitutionSheet(playerToSubOut: playerToSubOut)
+        case .gameSettings:
+            gameSettingsSheet
+        case .addAdHocPlayer:
+            AdHocPlayerSheetView(
+                onCancel: { activeSheet = nil },
+                onAdd: { name in
+                    addAdHocPlayer(named: name)
+                    activeSheet = nil
                 }
-            }
+            )
         }
     }
 
@@ -305,8 +333,14 @@ struct TimerView: View {
             currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
             onPlayerTap: { player in activeSheet = .playerActions(player) },
             onReorder: { self.reorderPlayers($0, role: .active) },
-            currentPosition: { resolvedCurrentPosition(for: $0) }
+            currentPosition: { resolvedCurrentPosition(for: $0) },
+            isAdHoc: adHocPredicate()
         )
+    }
+
+    private func adHocPredicate() -> (Player) -> Bool {
+        let adHocIds = Set(adHocPlayers.map(\.id))
+        return { adHocIds.contains($0.id) }
     }
 
     private var benchSection: some View {
@@ -318,7 +352,9 @@ struct TimerView: View {
             totalPlayTime: { resolvedTotalPlayTime(for: $0) },
             onPlayerTap: { player in activeSheet = .playerActions(player) },
             onActivatePlayer: activatePlayer,
-            onReorder: { self.reorderPlayers($0, role: .benched) }
+            onReorder: { self.reorderPlayers($0, role: .benched) },
+            isAdHoc: adHocPredicate(),
+            onAddAdHocPlayer: { activeSheet = .addAdHocPlayer }
         )
     }
 
@@ -326,7 +362,8 @@ struct TimerView: View {
         TemporarilyOutSectionView(
             players: temporarilyOutPlayers,
             totalPlayTime: { resolvedTotalPlayTime(for: $0) },
-            onReturnToBench: returnPlayerToBench
+            onReturnToBench: returnPlayerToBench,
+            isAdHoc: adHocPredicate()
         )
     }
 
@@ -436,7 +473,8 @@ extension TimerView {
     /// (as "Reset Timer" does); neither Team's Game is ended, so switching back
     /// resumes the original Team's open Game. Likewise once "Clear Current
     /// Session" has ended the Game, so the next Game starts from the Team's
-    /// defaults rather than the ended Game's override.
+    /// defaults rather than the ended Game's override, and is seeded from the
+    /// Roster alone, leaving the ended Game's Ad-hoc Players behind.
     func syncGameToCurrentTeam() {
         guard let game = currentGame else {
             resolveOrCreateGame()
@@ -597,6 +635,20 @@ extension TimerView {
     func markPlayerTemporarilyOut(_ player: Player) {
         guard let game = currentGame else { return }
         try? gameManager.transition(playerId: player.id, to: .temporarilyOut, in: game)
+        updateLiveActivity()
+    }
+
+    /// Creates a `Player` with no `RosterMembership` and puts them at the back
+    /// of the current Game's Bench, as an Ad-hoc Player for this Game only.
+    func addAdHocPlayer(named name: String) {
+        guard let game = currentGame else { return }
+        let player = Player(name: name)
+        modelContext.insert(player)
+        do {
+            try gameManager.addAdHocPlayer(player, to: game)
+        } catch {
+            assertionFailure("GameManager.addAdHocPlayer failed: \(error)")
+        }
         updateLiveActivity()
     }
 
