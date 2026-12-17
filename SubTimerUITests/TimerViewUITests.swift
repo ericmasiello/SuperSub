@@ -494,9 +494,8 @@ final class TimerViewUITests: XCTestCase {
         XCTAssertLessThan(charlie.frame.minY, diana.frame.minY, "Charlie should start as Next Up")
 
         let handle = diana.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).firstMatch
-        let dragStart = handle.exists
-            ? handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            : diana.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        XCTAssertTrue(handle.exists, "Diana's Bench row should show a drag handle")
+        let dragStart = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let dropAbove = charlie.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.1))
         dragStart.press(forDuration: 0.5, thenDragTo: dropAbove)
 
