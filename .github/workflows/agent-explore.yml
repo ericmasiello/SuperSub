@@ -38,9 +38,12 @@ name: Agent — Explore The Tickets
 #   human can read in thirty seconds instead of a diff they have to review.
 #
 # AND THEN IT STOPS
-#   The findings go on the issue as a comment, and the run ends there. You
-#   read the comment and make the call: label `agent:implement` to build it,
-#   or leave it. A plan the workflow cannot use is refused whole: nothing is
+#   The findings go on the issue as a comment, and the run ends there. Each
+#   surviving issue also gets a `next:*` label for every kind of work left to
+#   you (grill, decide, design, split, wait, human-task; see
+#   docs/agents/triage-labels.md), or `ready-for-agent` when there is none, so
+#   the issue list shows what each ticket needs. You read the comment and make
+#   the call: label `agent:implement` to build it, or leave it. A plan the workflow cannot use is refused whole: nothing is
 #   written, the run goes red, and every issue in the batch is marked
 #   `agent:blocked`.
 #
@@ -230,7 +233,18 @@ jobs:
                 # A duplicate points at an issue in this batch that survives.
                 ($plan[] | select(.duplicate_of) | . as $dup
                  | select([$plan[] | select(.number == $dup.duplicate_of and (.duplicate_of | not))] == [])
-                 | "#\(.number) is a duplicate of #\(.duplicate_of), which is not a surviving issue in this batch.")
+                 | "#\(.number) is a duplicate of #\(.duplicate_of), which is not a surviving issue in this batch."),
+
+                # Next actions on every survivor, and only on survivors.
+                ($plan[] | select((.duplicate_of | not) and (.next_actions | type) != "array")
+                 | "#\(.number) survives but has no next_actions list."),
+                ($plan[] | select(.duplicate_of and .next_actions != null)
+                 | "#\(.number) is a duplicate but has next_actions."),
+
+                # Only the actions in NEXT_ACTIONS, in plan-schema.ts.
+                ($plan[] | . as $entry | (.next_actions // [])[]
+                 | select(IN("grill", "decide", "design", "split", "wait", "human-task") | not)
+                 | "#\($entry.number) has an unknown next action: \(.).")
               ]
             | .[]
           ' /tmp/plan.json > /tmp/problems.txt
@@ -247,16 +261,34 @@ jobs:
         run: |
           set -euo pipefail
 
+          # The next-action labels, defined in docs/agents/triage-labels.md.
+          # A fresh clone of this repository does not have them yet.
+          gh label create "next:grill" --color C5DEF5 \
+            --description "Open design questions need an interview session" || true
+          gh label create "next:decide" --color C5DEF5 \
+            --description "The options are set out; the maintainer picks" || true
+          gh label create "next:design" --color C5DEF5 \
+            --description "Needs mockups or Stitch work before it can be built" || true
+          gh label create "next:split" --color C5DEF5 \
+            --description "Too big for one ticket; break it into sub-issues" || true
+          gh label create "next:wait" --color C5DEF5 \
+            --description "Waiting on time or data. The Waiting on: line says what" || true
+          gh label create "next:human-task" --color C5DEF5 \
+            --description "A step only the maintainer can take" || true
+
           # Survivors first, so "closed as duplicate of #N" points at an issue
           # that already has its findings on it.
           for n in $(jq -r '.issues | sort_by([.duplicate_of != null, .number]) | .[].number' /tmp/plan.json); do
             entry="$(jq -c --argjson n "$n" '.issues[] | select(.number == $n)' /tmp/plan.json)"
             dup="$(jq -r '.duplicate_of // empty' <<< "$entry")"
+            actions="$(jq -r '(.next_actions // []) | join(", ")' <<< "$entry")"
 
             if [ -n "$dup" ]; then
               next="Closed as duplicate of #$dup."
+            elif [ -n "$actions" ]; then
+              next="Explored. Next: $actions. Then label \`agent:implement\` yourself."
             else
-              next="Explored. Settle the open questions, then label \`agent:implement\` yourself."
+              next="Explored. Nothing left to settle: label \`agent:implement\` when you want it built."
             fi
 
             jq -r '.comment' <<< "$entry" > /tmp/comment.md
@@ -266,6 +298,22 @@ jobs:
             # `agent:in-progress` comes off: this issue is done, and the
             # finish job leaves it alone.
             gh issue edit "$n" --remove-label "agent:in-progress"
+
+            # A re-explored issue drops its old next actions for the new ones.
+            if [ -z "$dup" ]; then
+              for old in $(gh issue view "$n" --json labels \
+                  --jq '.labels[].name | select(startswith("next:") or . == "ready-for-agent")'); do
+                gh issue edit "$n" --remove-label "$old"
+              done
+              if [ -n "$actions" ]; then
+                for a in $(jq -r '.next_actions[]' <<< "$entry"); do
+                  gh issue edit "$n" --add-label "next:$a"
+                done
+              else
+                gh issue edit "$n" --add-label "ready-for-agent"
+              fi
+            fi
+
             if [ -n "$dup" ]; then
               gh api --method PATCH "repos/$GH_REPO/issues/$n" \
                 -f state=closed -f state_reason=duplicate --silent
