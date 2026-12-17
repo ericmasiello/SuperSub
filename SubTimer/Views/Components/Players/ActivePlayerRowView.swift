@@ -36,8 +36,7 @@ struct ActivePlayerRowView: View {
                             .font(.caption)
                             .accessibilityLabel("Next to Sub Out")
                     }
-                    // Inline beside the name, not on its own line, so the row
-                    // keeps the fixed height the reorderable list sizes for.
+                    // Inline beside the name; the row sizes to its content (#41).
                     if let position {
                         positionLabel(position)
                     }
