@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  XCODE_VERSION: "26.5"
-  SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=26.5"
+  XCODE_VERSION: "27.2"
+  SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
   DERIVED_DATA_PATH: DerivedData
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
     if: >-
       contains(github.event.pull_request.labels.*.name, 'test-ui-performance')
       && (github.event.action != 'labeled' || github.event.label.name == 'test-ui-performance')
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - name: Checkout
         uses: actions/checkout@v4
