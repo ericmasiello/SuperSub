@@ -1,4 +1,10 @@
+---
+status: superseded by ADR-0016
+---
+
 # Swipe actions, not long-press, open the player actions sheet
+
+> Superseded by [ADR 0016](./0016-explicit-row-buttons-for-player-actions.md): swipe actions don't fire while the rows' `List` is in permanent edit mode.
 
 Player rows (Active, Bench, Temporarily Out) reveal the player actions sheet via `.swipeActions`, not a long-press gesture. Bench rows that are full (`canActivate == false`) also keep tap-to-open as a fallback for quick access.
 
