@@ -39,7 +39,7 @@ A player who takes part in a single Game without being on that Game's Team's Ros
 A person tracked by the app, independent of any particular Team. Has a name. Everything else about them — which Team(s) they're on, their Preferred Position on each, their play time and status during a given Game — is tracked per-Team or per-Game, not on the Player directly.
 
 **Active**:
-A player's status during a Game meaning they're currently on the field/court and their play clock is counting toward the Preferred Play Time.
+A player's status during a Game meaning they're currently on the field/court and their play clock is counting toward the Preferred Play Time. The Active players are also ordered: the one at the top is Next Out. A player who comes in joins the bottom.
 _Avoid_: on field, playing, starting
 
 **Bench** / **Benched**:
@@ -52,6 +52,9 @@ _Avoid_: injured, inactive, unavailable
 
 **Next Up**:
 The Benched player at the front of the Bench order — the one an Automatic Substitution brings in next.
+
+**Next Out**:
+The Active player at the top of the Active order — the one an Automatic Substitution takes out next. The coach changes who it is by reordering the Active players.
 
 ### Game & configuration
 
@@ -78,7 +81,7 @@ The state where an Active player's current play duration has exceeded the Prefer
 Swapping one Active player out for one Benched player in: the outgoing player's Stint ends and its duration is added to their total for the Game, and they move to the back of the Bench; the incoming player becomes Active with a new Stint starting at zero.
 
 **Automatic Substitution**:
-A Substitution triggered by the primary Substitute button. Always swaps the longest-serving Active player for the player Next Up on the Bench — no player selection required.
+A Substitution triggered by the primary Substitute button. Always swaps the Active player at the top of the Active order for the player Next Up on the Bench — no player selection required.
 _Avoid_: auto-sub, quick sub
 
 **Manual Substitution**:
