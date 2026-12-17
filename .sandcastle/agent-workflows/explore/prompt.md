@@ -26,4 +26,13 @@ Include filenames, and lines of code. Remember that the agent that implements wi
      - the duplicates closed onto it, crediting by number any detail only they had;
      - last, the open questions a human has to settle. An empty list is a claim, and usually a wrong one.
 
-You and every subagent are read-only. The plan is your only output, and you will be asked for it as structured output. The workflow checks it, posts every comment and closes every duplicate.
+5. NEXT ACTIONS. Give every survivor `next_actions`: what the maintainer does next, one entry per kind of work, in any order. Each becomes a `next:<action>` label the maintainer scans the issue list by. The comment's open questions say the order.
+   - `grill`: open design questions that need an interview session before anyone can write a spec.
+   - `decide`: you set out the options; the maintainer picks. Put them under a "Decisions for the maintainer" heading, each with its options.
+   - `design`: it needs mockups or Stitch work before it can be built.
+   - `split`: too big for one ticket; it should become sub-issues.
+   - `wait`: blocked on time or data, not on a person. The comment must have a `Waiting on:` line an agent can check, e.g. "Waiting on: median job queue time under 2 min across the next 5 PRs".
+   - `human-task`: a step only the maintainer can take: buying hardware, adding a secret, changing branch protection.
+   Leave the list empty only when nothing is left to settle; the issue then gets `ready-for-agent`. Leave it out on a duplicate.
+
+You and every subagent are read-only. The plan is your only output, and you will be asked for it as structured output. The workflow checks it, posts every comment, applies the labels and closes every duplicate.
