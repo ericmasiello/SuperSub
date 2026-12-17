@@ -462,4 +462,91 @@ final class TimerViewUITests: XCTestCase {
             )
         }
     }
+
+    // MARK: - One Scrolling List (#41)
+
+    /// The List cell holding `name`'s row, in the section `status` names.
+    private func playerCell(status: String, named name: String) -> XCUIElement {
+        app.cells
+            .containing(.button, identifier: "player.row.\(status)")
+            .containing(NSPredicate(format: "label == %@", name))
+            .firstMatch
+    }
+
+    /// Scrolls the Timer screen until `element` is hittable, or gives up.
+    private func scrollUntilHittable(_ element: XCUIElement) {
+        var remainingSwipes = 6
+        while !(element.exists && element.isHittable), remainingSwipes > 0 {
+            app.swipeUp(velocity: .slow)
+            remainingSwipes -= 1
+        }
+    }
+
+    /// Dragging Diana (second on the Bench) above Charlie (Next Up) in the
+    /// fixture makes Diana Next Up: her row moves to the top of the Bench,
+    /// and the Substitute button brings her in.
+    @MainActor
+    func testDraggingBenchRowAboveNextUpChangesNextUp() {
+        let charlie = playerCell(status: "bench", named: "Charlie Brown")
+        let diana = playerCell(status: "bench", named: "Diana Prince")
+        XCTAssertTrue(diana.waitForExistence(timeout: UITestTimeout.launch), "Fixture Bench should show Diana")
+        scrollUntilHittable(diana)
+        XCTAssertLessThan(charlie.frame.minY, diana.frame.minY, "Charlie should start as Next Up")
+
+        let handle = diana.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).firstMatch
+        let dragStart = handle.exists
+            ? handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            : diana.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        let dropAbove = charlie.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.1))
+        dragStart.press(forDuration: 0.5, thenDragTo: dropAbove)
+
+        let dianaFirst = NSPredicate { _, _ in diana.frame.minY < charlie.frame.minY }
+        let reordered = XCTNSPredicateExpectation(predicate: dianaFirst, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [reordered], timeout: UITestTimeout.standard), .completed,
+            "Diana should be Next Up after dragging her above Charlie"
+        )
+
+        app.buttons["Substitute"].tap()
+        XCTAssertTrue(
+            playerCell(status: "active", named: "Diana Prince").waitForExistence(timeout: UITestTimeout.standard),
+            "The Substitute button should bring in the new Next Up, Diana"
+        )
+    }
+
+    /// The compact timer bar still appears once the full timer scrolls out
+    /// of the single List, and tapping it scrolls back to the timer.
+    @MainActor
+    func testCompactTimerBarAppearsOnScrollAndReturnsToTimer() {
+        let compactBar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Current play time'")).firstMatch
+        let startButton = app.buttons.matching(identifier: "timer.play.pause").firstMatch
+        XCTAssertTrue(startButton.waitForExistence(timeout: UITestTimeout.launch), "Timer controls should show")
+        XCTAssertFalse(compactBar.exists, "Compact timer bar should be hidden at the top")
+
+        // The fixture alone is too short to scroll the full timer away, so
+        // add Ad-hoc Players to the Bench first.
+        for name in ["Guest One", "Guest Two", "Guest Three"] {
+            app.buttons["timer.addAdHocPlayer"].tap()
+            let nameField = app.textFields["adHocPlayer.name"]
+            XCTAssertTrue(nameField.waitForExistence(timeout: UITestTimeout.standard), "Name sheet should appear")
+            nameField.tap()
+            nameField.typeText(name)
+            app.buttons["Add"].tap()
+            XCTAssertTrue(waitForNonExistence(of: nameField), "Name sheet should dismiss after adding")
+        }
+
+        var remainingSwipes = 4
+        while !compactBar.exists, remainingSwipes > 0 {
+            app.swipeUp()
+            remainingSwipes -= 1
+        }
+        XCTAssertTrue(
+            compactBar.waitForExistence(timeout: UITestTimeout.short),
+            "Compact timer bar should show once the full timer scrolls away"
+        )
+
+        compactBar.tap()
+        XCTAssertTrue(waitForNonExistence(of: compactBar), "Tapping the bar should scroll back to the full timer")
+        XCTAssertTrue(startButton.isHittable, "Timer controls should be back on screen")
+    }
 }

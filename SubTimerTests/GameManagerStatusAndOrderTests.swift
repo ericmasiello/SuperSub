@@ -105,6 +105,60 @@ struct GameManagerStatusAndOrderTests {
         #expect(game.temporarilyOut == [player.id])
     }
 
+    @Test func moveBenchRowAboveNextUpChangesNextUp() throws {
+        let context = try makeGameManagerTestContext()
+        let charlie = Player(name: "Charlie")
+        let diana = Player(name: "Diana")
+        let eve = Player(name: "Eve")
+        let game = Game(benchOrder: [charlie.id, diana.id, eve.id])
+        [charlie, diana, eve].forEach(context.insert)
+        context.insert(game)
+        let manager = GameManager(context: context)
+
+        manager.move(game.benchOrder, fromOffsets: IndexSet(integer: 1), toOffset: 0, for: .benched, in: game)
+
+        #expect(game.benchOrder == [diana.id, charlie.id, eve.id])
+    }
+
+    @Test func moveNextOutDownChangesNextOut() throws {
+        let context = try makeGameManagerTestContext()
+        let alice = Player(name: "Alice")
+        let bob = Player(name: "Bob")
+        let game = Game(activeOrder: [alice.id, bob.id])
+        [alice, bob].forEach(context.insert)
+        context.insert(game)
+        let manager = GameManager(context: context)
+
+        // Dropping below the last row passes `count` as the destination.
+        manager.move(game.activeOrder, fromOffsets: IndexSet(integer: 0), toOffset: 2, for: .active, in: game)
+
+        #expect(game.activeOrder == [bob.id, alice.id])
+    }
+
+    @Test func moveSeveralRowsKeepsTheirRelativeOrder() throws {
+        let context = try makeGameManagerTestContext()
+        let ids = (0 ..< 5).map { _ in UUID() }
+        let game = Game(benchOrder: ids)
+        context.insert(game)
+        let manager = GameManager(context: context)
+
+        manager.move(ids, fromOffsets: IndexSet([1, 3]), toOffset: 5, for: .benched, in: game)
+
+        #expect(game.benchOrder == [ids[0], ids[2], ids[4], ids[1], ids[3]])
+    }
+
+    @Test func moveToSamePlaceLeavesOrderUnchanged() throws {
+        let context = try makeGameManagerTestContext()
+        let ids = (0 ..< 3).map { _ in UUID() }
+        let game = Game(activeOrder: ids)
+        context.insert(game)
+        let manager = GameManager(context: context)
+
+        manager.move(ids, fromOffsets: IndexSet(integer: 1), toOffset: 2, for: .active, in: game)
+
+        #expect(game.activeOrder == ids)
+    }
+
     @Test func seedFromLegacyStatusSeedsBucketMembership() throws {
         let context = try makeGameManagerTestContext()
         let active = Player(name: "Active")

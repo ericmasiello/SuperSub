@@ -7,7 +7,10 @@
 
 import SwiftUI
 
-/// Component for displaying the bench players section
+/// The Bench section of the Timer screen's single `List`. Rows can be
+/// dragged to reorder within the section (never into Active): the top row is
+/// Next Up. Place it inside a `List` whose edit mode is `.active`, so the drag
+/// handles show.
 struct BenchSectionView: View {
     // MARK: - Properties
 
@@ -17,7 +20,9 @@ struct BenchSectionView: View {
     let totalPlayTime: (Player) -> TimeInterval
     let onPlayerTap: (Player) -> Void
     let onActivatePlayer: (Player) -> Void
-    let onReorder: (([Player]) -> Void)?
+    /// Called with the drag's source offsets and destination; `nil` turns
+    /// reordering off.
+    let onMove: ((IndexSet, Int) -> Void)?
     var isAdHoc: (Player) -> Bool = { _ in false }
     /// Shows the "Add player for this Game" button in the header when set.
     var onAddAdHocPlayer: (() -> Void)?
@@ -31,25 +36,20 @@ struct BenchSectionView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            headerView
-
+        Section {
             if players.isEmpty {
                 emptyStateView
-            } else if onReorder != nil {
-                reorderableListView
+                    .playerSectionRow()
             } else {
-                staticListView
+                ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
+                    playerRow(player: player, index: index)
+                        .playerSectionRow(background: rowBackground(index: index))
+                }
+                .onMove(perform: onMove)
             }
+        } header: {
+            headerView
         }
-    }
-
-    // MARK: - Helper Methods
-
-    private func movePlayer(from source: IndexSet, to destination: Int) {
-        var reorderedPlayers = players
-        reorderedPlayers.move(fromOffsets: source, toOffset: destination)
-        onReorder?(reorderedPlayers)
     }
 
     // MARK: - Helper Views
@@ -73,32 +73,7 @@ struct BenchSectionView: View {
                 .accessibilityIdentifier("timer.addAdHocPlayer")
             }
         }
-    }
-
-    private var reorderableListView: some View {
-        List {
-            ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
-                playerRow(player: player, index: index)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(rowBackground(index: index))
-            }
-            .onMove(perform: movePlayer)
-        }
-        .listStyle(.plain)
-        .listRowSpacing(8)
-        .environment(\.editMode, .constant(.active))
-        .frame(height: CGFloat(players.count) * 80)
-    }
-
-    private var staticListView: some View {
-        LazyVStack(spacing: 8) {
-            ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
-                playerRow(player: player, index: index)
-                    .padding(.horizontal, 4)
-                    .background(rowBackground(index: index))
-            }
-        }
+        .playerSectionHeader()
     }
 
     private func playerRow(player: Player, index: Int) -> some View {
@@ -144,9 +119,9 @@ struct BenchSectionView: View {
         totalPlayTime: { totals[$0.name] ?? 0 },
         onPlayerTap: { player in print("Tapped: \(player.name)") },
         onActivatePlayer: { player in print("Activate: \(player.name)") },
-        onReorder: { players in print("Reordered: \(players.map { $0.name })") }
+        onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Empty Bench") {
@@ -157,9 +132,9 @@ struct BenchSectionView: View {
         totalPlayTime: { _ in 0 },
         onPlayerTap: { _ in },
         onActivatePlayer: { _ in },
-        onReorder: nil
+        onMove: nil
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Can Activate") {
@@ -174,9 +149,9 @@ struct BenchSectionView: View {
         totalPlayTime: { totals[$0.name] ?? 0 },
         onPlayerTap: { _ in },
         onActivatePlayer: { _ in },
-        onReorder: { _ in print("Reordered") }
+        onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Cannot Activate") {
@@ -191,9 +166,9 @@ struct BenchSectionView: View {
         totalPlayTime: { totals[$0.name] ?? 0 },
         onPlayerTap: { _ in },
         onActivatePlayer: { _ in },
-        onReorder: nil
+        onMove: nil
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Single Bench Player") {
@@ -206,7 +181,7 @@ struct BenchSectionView: View {
         totalPlayTime: { _ in 60 },
         onPlayerTap: { _ in },
         onActivatePlayer: { _ in },
-        onReorder: nil
+        onMove: nil
     )
-    .padding()
+    .timerPreviewList()
 }

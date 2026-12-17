@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Component for displaying the temporarily out players section
+/// The Temporarily Out section of the Timer screen's single `List`. Its rows
+/// can't be reordered: Temporarily Out has no order.
 struct TemporarilyOutSectionView: View {
     // MARK: - Properties
 
@@ -19,33 +20,24 @@ struct TemporarilyOutSectionView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Header
+        Section {
+            ForEach(players) { player in
+                TemporarilyOutPlayerRowView(
+                    player: player,
+                    totalPlayTime: totalPlayTime(player),
+                    onReturnToBench: { onReturnToBench(player) },
+                    isAdHoc: isAdHoc(player)
+                )
+                .playerSectionRow(
+                    background: RoundedRectangle(cornerRadius: 12).fill(Color.yellow.opacity(0.1))
+                )
+            }
+        } header: {
             Label("Temporarily Out", systemImage: "exclamationmark.triangle")
                 .font(.title3)
                 .bold()
-
-            // Content
-
-            // A plain (not Lazy) VStack: this section only ever holds a
-            // handful of temporarily-out players at once, and a LazyVStack
-            // here was observed to sometimes fail to materialize its single
-            // row when scrolled to specific offsets within the outer
-            // ScrollView - not worth the laziness for a list this short.
-            VStack(spacing: 8) {
-                ForEach(players) { player in
-                    TemporarilyOutPlayerRowView(
-                        player: player,
-                        totalPlayTime: totalPlayTime(player),
-                        onReturnToBench: { onReturnToBench(player) },
-                        isAdHoc: isAdHoc(player)
-                    )
-                    .padding(.horizontal, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12).fill(Color.yellow.opacity(0.1))
-                    )
-                }
-            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .playerSectionHeader()
         }
     }
 }
@@ -63,7 +55,7 @@ struct TemporarilyOutSectionView: View {
         totalPlayTime: { totals[$0.name] ?? 0 },
         onReturnToBench: { player in print("Return: \(player.name)") }
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Single Player") {
@@ -74,7 +66,7 @@ struct TemporarilyOutSectionView: View {
         totalPlayTime: { _ in 200 },
         onReturnToBench: { _ in }
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Multiple Players") {
@@ -89,7 +81,7 @@ struct TemporarilyOutSectionView: View {
         totalPlayTime: { totals[$0.name] ?? 0 },
         onReturnToBench: { _ in }
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Zero Play Time") {
@@ -100,5 +92,5 @@ struct TemporarilyOutSectionView: View {
         totalPlayTime: { _ in 0 },
         onReturnToBench: { _ in }
     )
-    .padding()
+    .timerPreviewList()
 }

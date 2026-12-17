@@ -75,8 +75,8 @@ final class PlayerComponentsUITests: XCTestCase {
         ).firstMatch
     }
 
-    /// Temporarily-out rows render in a `LazyVStack`, not a `List`, so
-    /// there's no row-level cell to query. Matches any such button without
+    /// Temporarily-out rows have no "More" button to anchor a cell query
+    /// on, so these match the row's own button instead. Matches any such button without
     /// caring which player - each one's real label is "Return <name> to
     /// Bench" (see `TemporarilyOutPlayerRowView`); use
     /// `returnToBenchButton(for:)` when that distinction matters.
@@ -90,8 +90,7 @@ final class PlayerComponentsUITests: XCTestCase {
         app.buttons["Return \(name) to Bench"]
     }
 
-    /// `TemporarilyOutSectionView` lays out its rows in a `LazyVStack`
-    /// inside the screen's outer `ScrollView`, so a row below the fold
+    /// The Timer screen is one lazily-loaded `List`, so a row below the fold
     /// (e.g. the seeded temp-out player, which sits below Active Players
     /// and Bench) isn't materialized into the accessibility tree until it
     /// scrolls into view. Swipes up until `element` exists or gives up.
@@ -158,13 +157,13 @@ final class PlayerComponentsUITests: XCTestCase {
             )
         }
 
-        // Runs last: the seeded temp-out player's row lives in a `LazyVStack`
-        // below Active Players and Bench, so this must scroll past the
-        // stability check above rather than before it (see
+        // Runs last: the Temporarily Out section sits below Active Players
+        // and Bench in the screen's lazily-loaded `List`, so this must
+        // scroll past the stability check above rather than before it (see
         // `scrollUntilVisible`'s doc comment).
         XCTContext.runActivity(named: "Temporarily Out section appears for the seeded temp-out player") { _ in
             XCTAssertTrue(
-                app.staticTexts["Temporarily Out"].waitForExistence(timeout: UITestTimeout.short),
+                scrollUntilVisible(app.staticTexts["Temporarily Out"]),
                 "Temporarily Out section should appear when a player has that status"
             )
             XCTAssertTrue(
@@ -329,7 +328,7 @@ final class PlayerComponentsUITests: XCTestCase {
                 app.staticTexts["Temporarily Out"].waitForExistence(timeout: UITestTimeout.short),
                 "Temporarily Out section should appear"
             )
-            // The temp-out row lives in a `LazyVStack` below the fold (see
+            // The temp-out row sits below the fold in the lazy `List` (see
             // `scrollUntilVisible`), so it must be scrolled into view before
             // it exists in the accessibility tree.
             XCTAssertTrue(

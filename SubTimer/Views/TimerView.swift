@@ -15,13 +15,6 @@ import ActivityKit
 import SwiftData
 import SwiftUI
 
-private struct TimerVisibilityPreferenceKey: PreferenceKey {
-    static let defaultValue: CGRect = .zero
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
-        value = nextValue()
-    }
-}
-
 private enum TimerSheet: Identifiable {
     case playerActions(Player)
     case manualSubstitution(playerToSubOut: Player)
@@ -57,6 +50,7 @@ struct TimerView: View {
     @State private var showPinnedButton = false
     @State private var overtimeUpdateWork: DispatchWorkItem?
     @State private var showCompactTimer = false
+    @State private var timerHeaderHeight: CGFloat = 0
 
     var gameManager: GameManager { GameManager(context: modelContext) }
     var teamManager: TeamManager { TeamManager(context: modelContext) }
@@ -227,23 +221,22 @@ struct TimerView: View {
         }
     }
 
+    /// One `List` holds the whole screen, so Active, Bench and Temporarily
+    /// Out scroll together (#41). Edit mode is always on for the drag
+    /// handles; only Active and Bench rows have them.
     private func scrollableContent(scrollProxy: ScrollViewProxy) -> some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                timerControlsSection
-                    .id("timerControls")
-                preferredTimeDisplay
-                    .background(timerVisibilityTracker)
-                activePlayersSection
-                benchSection
-                if !temporarilyOutPlayers.isEmpty {
-                    temporarilyOutSection
-                }
+        List {
+            timerHeaderRow
+            activePlayersSection
+            benchSection
+            if !temporarilyOutPlayers.isEmpty {
+                temporarilyOutSection
             }
-            .padding()
         }
-        .coordinateSpace(name: "timerScroll")
-        .onPreferenceChange(TimerVisibilityPreferenceKey.self, perform: handleTimerVisibilityChange)
+        .timerListStyle()
+        .onScrollGeometryChange(for: CGFloat.self, of: scrolledDistance) { _, distance in
+            handleTimerVisibilityChange(scrolledDistance: distance)
+        }
         .safeAreaInset(edge: .top) {
             compactTimerBar(scrollProxy: scrollProxy)
         }
@@ -255,20 +248,35 @@ struct TimerView: View {
         .onAppear(perform: animatePinnedButtonIn)
     }
 
-    private var timerVisibilityTracker: some View {
-        GeometryReader { geo in
-            Color.clear.preference(
-                key: TimerVisibilityPreferenceKey.self,
-                value: geo.frame(in: .named("timerScroll"))
-            )
+    /// The timer controls and the Preferred Play Time display, as the
+    /// `List`'s first row. The compact timer bar shows once this row has
+    /// scrolled out of view, and tapping that bar scrolls back to it.
+    private var timerHeaderRow: some View {
+        VStack(spacing: 24) {
+            timerControlsSection
+            preferredTimeDisplay
         }
+        // Borderless, so Start and Reset each take their own taps instead
+        // of the List row firing both.
+        .buttonStyle(.borderless)
+        .padding(.top, 16)
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { timerHeaderHeight = $0 }
+        .id("timerControls")
+        .playerSectionRow()
+        .moveDisabled(true)
     }
 
-    private func handleTimerVisibilityChange(_ frame: CGRect) {
-        let isVisible = frame.maxY > 0
-        if showCompactTimer != !isVisible {
+    /// How far the `List` has scrolled past its top, ignoring the safe-area
+    /// insets (which change when the compact timer bar comes and goes).
+    private func scrolledDistance(_ geometry: ScrollGeometry) -> CGFloat {
+        geometry.contentOffset.y + geometry.contentInsets.top
+    }
+
+    private func handleTimerVisibilityChange(scrolledDistance: CGFloat) {
+        let shouldShowCompact = timerHeaderHeight > 0 && scrolledDistance > timerHeaderHeight
+        if showCompactTimer != shouldShowCompact {
             withAnimation(.easeInOut(duration: 0.25)) {
-                showCompactTimer = !isVisible
+                showCompactTimer = shouldShowCompact
             }
         }
     }
@@ -332,7 +340,7 @@ struct TimerView: View {
             maxActiveCount: maxActive,
             currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
             onPlayerTap: { player in activeSheet = .playerActions(player) },
-            onReorder: { self.reorderPlayers($0, role: .active) },
+            onMove: { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) },
             currentPosition: { resolvedCurrentPosition(for: $0) },
             isAdHoc: adHocPredicate()
         )
@@ -353,7 +361,7 @@ struct TimerView: View {
             onPlayerTap: { player in activeSheet = .playerActions(player) },
             // Quick activate stays one tap: the Stint opens with no position.
             onActivatePlayer: { activatePlayer($0) },
-            onReorder: { self.reorderPlayers($0, role: .benched) },
+            onMove: { reorderPlayers(benchedPlayers, fromOffsets: $0, toOffset: $1, role: .benched) },
             isAdHoc: adHocPredicate(),
             onAddAdHocPlayer: { activeSheet = .addAdHocPlayer }
         )
@@ -523,10 +531,15 @@ extension TimerView {
         }
     }
 
-    func reorderPlayers(_ reorderedPlayers: [Player], role: RotationBucket) {
+    /// Drag-to-reorder within Active or Bench. The top rows are Next Out and
+    /// Next Up, so the Live Activity's Swap Recommendation follows the drag.
+    func reorderPlayers(
+        _ displayedPlayers: [Player], fromOffsets source: IndexSet, toOffset destination: Int,
+        role: RotationBucket
+    ) {
         guard let game = currentGame else { return }
-        let newOrder = reorderedPlayers.map { $0.id }
-        gameManager.setOrder(newOrder, for: role, in: game)
+        gameManager.move(displayedPlayers.map(\.id), fromOffsets: source, toOffset: destination, for: role, in: game)
+        updateLiveActivity()
     }
 
     func toggleTimer() {
