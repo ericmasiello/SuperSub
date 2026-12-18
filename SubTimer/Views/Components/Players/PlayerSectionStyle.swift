@@ -47,13 +47,38 @@ extension View {
     }
 }
 
+/// A player row's rounded background: `highlight` tinted for the row that
+/// stands out (Next Out, Next Up, Temporarily Out), otherwise the plain row
+/// colour.
+func playerRowBackground(highlight: Color? = nil) -> some View {
+    RoundedRectangle(cornerRadius: 12)
+        .fill(highlight?.opacity(0.1) ?? Color(uiColor: .secondarySystemBackground))
+}
+
 /// The "Out" swipe action on Active and Bench rows: marks the player
 /// Temporarily Out. Listed first, so a full swipe fires it.
 struct TemporarilyOutSwipeButton: View {
+    // MARK: - Properties
+
     let action: () -> Void
+
+    // MARK: - Body
 
     var body: some View {
         Button("Out", systemImage: "bandage", action: action)
             .tint(.gray)
     }
+}
+
+// MARK: - Preview
+
+#Preview("Out Swipe Action") {
+    Text("Swipe left")
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            TemporarilyOutSwipeButton {}
+        }
+        .playerSectionRow(background: playerRowBackground())
+        .timerPreviewList()
 }

@@ -79,9 +79,7 @@ struct ActivePlayersSectionView: View {
     }
 
     private func rowBackground(index: Int) -> some View {
-        isNextToSubOut(index)
-            ? RoundedRectangle(cornerRadius: 12).fill(Color.appOrange.opacity(0.1))
-            : RoundedRectangle(cornerRadius: 12).fill(Color(uiColor: .secondarySystemBackground))
+        playerRowBackground(highlight: isNextToSubOut(index) ? .appOrange : nil)
     }
 
     private var emptyStateView: some View {

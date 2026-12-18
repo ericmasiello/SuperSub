@@ -93,9 +93,7 @@ struct BenchSectionView: View {
     }
 
     private func rowBackground(index: Int) -> some View {
-        index == 0
-            ? RoundedRectangle(cornerRadius: 12).fill(Color.green.opacity(0.1))
-            : RoundedRectangle(cornerRadius: 12).fill(Color(uiColor: .secondarySystemBackground))
+        playerRowBackground(highlight: index == 0 ? .green : nil)
     }
 
     private var emptyStateView: some View {

@@ -28,9 +28,7 @@ struct TemporarilyOutSectionView: View {
                     onReturnToBench: { onReturnToBench(player) },
                     isAdHoc: isAdHoc(player)
                 )
-                .playerSectionRow(
-                    background: RoundedRectangle(cornerRadius: 12).fill(Color.yellow.opacity(0.1))
-                )
+                .playerSectionRow(background: playerRowBackground(highlight: .yellow))
             }
         } header: {
             Label("Temporarily Out", systemImage: "exclamationmark.triangle")
