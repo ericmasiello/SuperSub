@@ -7,14 +7,14 @@
 
 import SwiftUI
 
-/// Component for displaying a single active player row
+/// One Active player's row. Its actions come from the section's swipe
+/// actions (ADR-0017); tapping the row does nothing.
 struct ActivePlayerRowView: View {
     // MARK: - Properties
 
     let player: Player
     let currentPlayDuration: TimeInterval
     let isNextToSubOut: Bool
-    let onTap: () -> Void
     /// The position this player is covering on their current Stint, if any.
     var position: String?
     var isAdHoc = false
@@ -36,8 +36,7 @@ struct ActivePlayerRowView: View {
                             .font(.caption)
                             .accessibilityLabel("Next to Sub Out")
                     }
-                    // Inline beside the name, not on its own line, so the row
-                    // keeps the fixed height the reorderable list sizes for.
+                    // Inline beside the name; the row sizes to its content (#41).
                     if let position {
                         positionLabel(position)
                     }
@@ -49,14 +48,6 @@ struct ActivePlayerRowView: View {
             }
 
             Spacer()
-
-            Button(action: onTap) {
-                Image(systemName: "ellipsis.circle")
-                    .font(.title2)
-                    .foregroundStyle(.appPurple)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("More")
         }
         .padding()
         .accessibilityIdentifier("player.row.active")
@@ -80,8 +71,7 @@ struct ActivePlayerRowView: View {
     ActivePlayerRowView(
         player: Player(name: "John Doe"),
         currentPlayDuration: 120,
-        isNextToSubOut: false,
-        onTap: { print("Player tapped") }
+        isNextToSubOut: false
     )
     .padding()
 }
@@ -91,7 +81,6 @@ struct ActivePlayerRowView: View {
         player: Player(name: "John Doe"),
         currentPlayDuration: 120,
         isNextToSubOut: false,
-        onTap: { print("Player tapped") },
         position: "Goalie"
     )
     .padding()
@@ -101,8 +90,7 @@ struct ActivePlayerRowView: View {
     ActivePlayerRowView(
         player: Player(name: "Jane Smith"),
         currentPlayDuration: 180,
-        isNextToSubOut: true,
-        onTap: { print("Player tapped") }
+        isNextToSubOut: true
     )
     .padding()
 }
@@ -111,8 +99,7 @@ struct ActivePlayerRowView: View {
     ActivePlayerRowView(
         player: Player(name: "Mike Johnson"),
         currentPlayDuration: 450,
-        isNextToSubOut: true,
-        onTap: { print("Player tapped") }
+        isNextToSubOut: true
     )
     .padding()
 }
@@ -121,8 +108,7 @@ struct ActivePlayerRowView: View {
     ActivePlayerRowView(
         player: Player(name: "Sarah Williams"),
         currentPlayDuration: 0,
-        isNextToSubOut: false,
-        onTap: { print("Player tapped") }
+        isNextToSubOut: false
     )
     .padding()
 }

@@ -48,6 +48,8 @@ struct TemporarilyOutPlayerRowView: View {
             // visual "Return to Bench" text, so with 2+ players out at
             // once, VoiceOver (and anything else driven by accessibility
             // label alone) can't tell whose button it's landed on.
+            // Borderless, so only the button (not the whole List row) takes the tap.
+            .buttonStyle(.borderless)
             .accessibilityLabel("Return \(player.name) to Bench")
         }
         .padding()

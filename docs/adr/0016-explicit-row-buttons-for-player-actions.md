@@ -1,4 +1,10 @@
+---
+status: superseded by ADR-0017
+---
+
 # Explicit row buttons, not gestures, open the player actions sheet
+
+> Superseded by [ADR 0017](./0017-swipe-actions-for-player-rows-outside-edit-mode.md): the rows are only in edit mode during Reorder mode, so swipe actions work again, and the "More" button and player actions sheet are gone.
 
 Player rows on the Timer screen open the player actions sheet with a dedicated "More" (`ellipsis.circle`) button, and Bench rows activate a player with a separate "+" button (commit `5dcc855`). The Active and Bench rows sit in a `List` held permanently in edit mode for drag-to-reorder, and edit mode swallows both `.swipeActions` and `.onLongPressGesture`, so neither gesture can open the sheet reliably.
 

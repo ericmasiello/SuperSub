@@ -61,7 +61,11 @@ final class AdHocPlayerUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "They are at the back of the Bench, marked as a guest") { _ in
+            // The Timer screen is a lazy `List`: scroll the new row into view.
             let name = adHocNameText()
+            for _ in 0 ..< 4 where !name.exists {
+                app.swipeUp(velocity: .slow)
+            }
             XCTAssertTrue(name.waitForExistence(timeout: UITestTimeout.short), "Ad-hoc Player should be listed")
             XCTAssertTrue(app.staticTexts["Guest for this Game"].exists, "Ad-hoc Player's row should be marked")
 
@@ -73,15 +77,8 @@ final class AdHocPlayerUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Sub them in for an Active player") { _ in
-            let activeMoreButtons = app.buttons.matching(
-                NSPredicate(format: "identifier == 'player.row.active' AND label == 'More'")
-            )
-            XCTAssertTrue(activeMoreButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard))
-            activeMoreButtons.element(boundBy: 0).tap()
-
-            let substituteOut = app.buttons["Substitute Out"]
-            XCTAssertTrue(substituteOut.waitForExistence(timeout: UITestTimeout.standard))
-            substituteOut.tap()
+            app.swipeDown(velocity: .slow)
+            tapSwipeAction("Sub Out", on: app.playerRows(status: "active").firstMatch, in: app)
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
             XCTAssertTrue(sheetTitle.waitForExistence(timeout: UITestTimeout.standard))

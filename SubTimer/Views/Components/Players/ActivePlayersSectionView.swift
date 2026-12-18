@@ -7,32 +7,50 @@
 
 import SwiftUI
 
-/// Component for displaying the active players section
+/// The Active section of the Timer screen's single `List`. Rows can be
+/// dragged to reorder within the section (never into the Bench): the top row
+/// is Next Out. Outside edit mode a long press picks a row up; in edit mode
+/// (Reorder mode) the drag handles show. A trailing swipe offers "Out" and
+/// "Sub Out" (ADR-0017).
 struct ActivePlayersSectionView: View {
     // MARK: - Properties
 
     let players: [Player]
     let maxActiveCount: Int
     let currentPlayDuration: (Player) -> TimeInterval
-    let onPlayerTap: (Player) -> Void
-    let onReorder: (([Player]) -> Void)?
+    /// Called with the drag's source offsets and destination; `nil` turns
+    /// reordering off.
+    let onMove: ((IndexSet, Int) -> Void)?
     /// Each player's current-Stint position, shown on their row when set.
     var currentPosition: (Player) -> String? = { _ in nil }
     var isAdHoc: (Player) -> Bool = { _ in false }
+    /// The "Out" swipe action (and the full swipe): mark Temporarily Out.
+    var onTemporarilyOut: (Player) -> Void = { _ in }
+    /// The "Sub Out" swipe action: a Manual Substitution with this player going out.
+    var onSubOut: (Player) -> Void = { _ in }
 
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            headerView
-
+        Section {
             if players.isEmpty {
                 emptyStateView
-            } else if onReorder != nil {
-                reorderableListView
+                    .playerSectionRow()
             } else {
-                staticListView
+                ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
+                    playerRow(player: player, index: index)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            // The first button is the full swipe's action.
+                            TemporarilyOutSwipeButton { onTemporarilyOut(player) }
+                            Button("Sub Out", systemImage: "arrow.left.arrow.right") { onSubOut(player) }
+                                .tint(.appOrange)
+                        }
+                        .playerSectionRow(background: rowBackground(index: index))
+                }
+                .onMove(perform: onMove)
             }
+        } header: {
+            headerView
         }
     }
 
@@ -47,32 +65,7 @@ struct ActivePlayersSectionView: View {
             Text("\(players.count)/\(maxActiveCount)")
                 .foregroundStyle(.secondary)
         }
-    }
-
-    private var reorderableListView: some View {
-        List {
-            ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
-                playerRow(player: player, index: index)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(rowBackground(index: index))
-            }
-            .onMove(perform: movePlayer)
-        }
-        .listStyle(.plain)
-        .listRowSpacing(8)
-        .environment(\.editMode, .constant(.active))
-        .frame(height: CGFloat(players.count) * 80)
-    }
-
-    private var staticListView: some View {
-        LazyVStack(spacing: 8) {
-            ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
-                playerRow(player: player, index: index)
-                    .padding(.horizontal, 4)
-                    .background(rowBackground(index: index))
-            }
-        }
+        .playerSectionHeader()
     }
 
     private func playerRow(player: Player, index: Int) -> some View {
@@ -80,7 +73,6 @@ struct ActivePlayersSectionView: View {
             player: player,
             currentPlayDuration: currentPlayDuration(player),
             isNextToSubOut: isNextToSubOut(index),
-            onTap: { onPlayerTap(player) },
             position: currentPosition(player),
             isAdHoc: isAdHoc(player)
         )
@@ -107,12 +99,6 @@ struct ActivePlayersSectionView: View {
         guard players.count > 1 else { return false }
         return index == 0
     }
-
-    private func movePlayer(from source: IndexSet, to destination: Int) {
-        var reorderedPlayers = players
-        reorderedPlayers.move(fromOffsets: source, toOffset: destination)
-        onReorder?(reorderedPlayers)
-    }
 }
 
 // MARK: - Preview
@@ -130,10 +116,9 @@ struct ActivePlayersSectionView: View {
         ],
         maxActiveCount: 4,
         currentPlayDuration: { durations[$0.name] ?? 0 },
-        onPlayerTap: { player in print("Tapped: \(player.name)") },
-        onReorder: { players in print("Reordered: \(players.map { $0.name })") }
+        onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Empty State") {
@@ -141,10 +126,9 @@ struct ActivePlayersSectionView: View {
         players: [],
         maxActiveCount: 4,
         currentPlayDuration: { _ in 0 },
-        onPlayerTap: { _ in },
-        onReorder: nil
+        onMove: nil
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Single Player") {
@@ -154,10 +138,9 @@ struct ActivePlayersSectionView: View {
         ],
         maxActiveCount: 4,
         currentPlayDuration: { _ in 200 },
-        onPlayerTap: { _ in },
-        onReorder: nil
+        onMove: nil
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("At Capacity") {
@@ -170,10 +153,9 @@ struct ActivePlayersSectionView: View {
         ],
         maxActiveCount: 3,
         currentPlayDuration: { durations[$0.name] ?? 0 },
-        onPlayerTap: { _ in },
-        onReorder: { _ in print("Reordered") }
+        onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
-    .padding()
+    .timerPreviewList()
 }
 
 #Preview("Under Capacity") {
@@ -185,8 +167,7 @@ struct ActivePlayersSectionView: View {
         ],
         maxActiveCount: 5,
         currentPlayDuration: { durations[$0.name] ?? 0 },
-        onPlayerTap: { _ in },
-        onReorder: nil
+        onMove: nil
     )
-    .padding()
+    .timerPreviewList()
 }

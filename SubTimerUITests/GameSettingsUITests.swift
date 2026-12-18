@@ -133,9 +133,7 @@ final class GameSettingsUITests: XCTestCase {
             app.steppers.firstMatch.buttons["Decrement"].tap()
             XCTAssertEqual(app.steppers.firstMatch.value as? String, "1")
             closeThisGameSheet()
-            let activeRows = app.buttons.matching(
-                NSPredicate(format: "identifier == 'player.row.active' AND label == 'More'")
-            )
+            let activeRows = app.playerRows(status: "active")
             XCTAssertEqual(activeRows.count, 2, "No Active player should be benched automatically")
         }
 

@@ -39,10 +39,12 @@ Located in `Timer/` directory - Components specific to the timer screen
    - Main substitute button
 
 4. **ManualSubstitutionSheetView** (97 lines, 4 previews)
-   - Player selection sheet for manual substitutions
+   - Player selection sheet for manual substitutions, opened by an Active
+     row's "Sub Out" swipe action
 
-5. **PlayerActionsSheetView** (207 lines, 5 previews)
-   - Context-sensitive player actions sheet
+The player actions sheet and the compact timer bar were removed in #41
+(ADR-0017): rows use swipe actions, and the play time shows in the
+navigation bar's title spot.
 
 **Total**: 551 lines, 20 preview states
 
@@ -131,7 +133,7 @@ Every component has multiple preview states:
 ### 4. Size Targets
 - Target: <150 lines per component
 - 19/21 components meet this target (90%)
-- Exceptions: PlayerActionsSheetView (207), EditPlayerSheetView (167)
+- Exception: EditPlayerSheetView (167)
 
 ---
 
