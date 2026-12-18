@@ -54,6 +54,7 @@ struct TimerView: View {
     // PROTOTYPE: which reorder idea the Timer screen is showing.
     @AppStorage("prototype.reorderVariant") private var reorderVariant: ReorderVariant = .alwaysHandles
     @State private var isReordering = false
+    @State private var prototypeScrolledDistance: CGFloat = 0
     @AppStorage("prototype.timerBarVariant") private var timerBarVariant: TimerBarVariant = .safeAreaInset
 
     /// PROTOTYPE: edit mode per reorder variant. Edit mode is what shows the
@@ -266,6 +267,7 @@ struct TimerView: View {
         .timerListStyle(editMode: listEditMode)
         .onScrollGeometryChange(for: CGFloat.self, of: scrolledDistance) { _, distance in
             handleTimerVisibilityChange(scrolledDistance: distance)
+            prototypeScrolledDistance = distance
         }
         .safeAreaInset(edge: .top) {
             if timerBarVariant == .safeAreaInset || timerBarVariant == .insetInlineTitle {
@@ -281,6 +283,13 @@ struct TimerView: View {
             if timerBarVariant == .toolbar, showCompactTimer {
                 ToolbarItem(placement: .principal) {
                     navBarTimer(scrollProxy: scrollProxy)
+                }
+            }
+            if timerBarVariant == .titleCrossfade {
+                // `.title` is the small title's own slot, leading-aligned, so
+                // the time takes the title's place without moving.
+                ToolbarItem(placement: .title) {
+                    crossfadingTitle(scrollProxy: scrollProxy)
                 }
             }
         }
@@ -350,7 +359,9 @@ struct TimerView: View {
     }
 
     /// PROTOTYPE: the compact time as the nav bar's title (variant 4).
-    private func navBarTimer(scrollProxy: ScrollViewProxy) -> some View {
+    private func navBarTimer(
+        scrollProxy: ScrollViewProxy, font: Font = .system(size: 20, weight: .bold, design: .rounded)
+    ) -> some View {
         let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
         let elapsed = timerViewModel?.elapsedTime ?? 0
         let isOvertime = PlayTimeStatus(elapsed: elapsed, preferredPlayTimeSeconds: limit).isOvertime
@@ -358,11 +369,26 @@ struct TimerView: View {
             withAnimation { scrollProxy.scrollTo("timerControls", anchor: .top) }
         } label: {
             Text(TimeFormatter.format(elapsed))
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .font(font)
                 .monospacedDigit()
                 .foregroundStyle(isOvertime ? .red : .primary)
         }
         .buttonStyle(.plain)
+    }
+
+    /// PROTOTYPE: "Super Sub" and the time in one spot, fading between them
+    /// as the full timer scrolls out of view (variant 5).
+    private func crossfadingTitle(scrollProxy: ScrollViewProxy) -> some View {
+        ZStack(alignment: .leading) {
+            // Fades in as the large title scrolls under the bar (about its
+            // height), so the two titles never show together.
+            Text("Super Sub")
+                .opacity(showCompactTimer ? 0 : min(max((prototypeScrolledDistance - 30) / 20, 0), 1))
+            navBarTimer(scrollProxy: scrollProxy, font: .headline)
+                .opacity(showCompactTimer ? 1 : 0)
+                .allowsHitTesting(showCompactTimer)
+        }
+        .font(.headline)
     }
 
     private func animatePinnedButtonIn() {

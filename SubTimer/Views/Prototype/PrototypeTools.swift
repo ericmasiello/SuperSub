@@ -108,6 +108,7 @@ enum TimerBarVariant: String, PrototypeVariant {
     case insetInlineTitle = "insetInlineTitle"
     case overlay = "overlay"
     case toolbar = "toolbar"
+    case titleCrossfade = "titleCrossfade"
 
     var key: String {
         switch self {
@@ -115,6 +116,7 @@ enum TimerBarVariant: String, PrototypeVariant {
         case .insetInlineTitle: "2"
         case .overlay: "3"
         case .toolbar: "4"
+        case .titleCrossfade: "5"
         }
     }
 
@@ -124,6 +126,7 @@ enum TimerBarVariant: String, PrototypeVariant {
         case .insetInlineTitle: "Inset + small title"
         case .overlay: "Bar floats over list"
         case .toolbar: "Time in nav bar"
+        case .titleCrossfade: "Time fades over title"
         }
     }
 }
