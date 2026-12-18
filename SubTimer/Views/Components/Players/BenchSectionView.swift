@@ -46,8 +46,7 @@ struct BenchSectionView: View {
                 ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
                     playerRow(player: player, index: index)
                         .modifier(PrototypeRowSwipe(
-                            onTemporarilyOut: onTemporarilyOut.map { action in { action(player) } },
-                            onTap: { onPlayerTap(player) }
+                            onTemporarilyOut: onTemporarilyOut.map { action in { action(player) } }
                         ))
                         .playerSectionRow(background: rowBackground(index: index))
                 }

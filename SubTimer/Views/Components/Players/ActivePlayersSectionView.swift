@@ -40,8 +40,7 @@ struct ActivePlayersSectionView: View {
                     playerRow(player: player, index: index)
                         .modifier(PrototypeRowSwipe(
                             onSubOut: onSubOut.map { action in { action(player) } },
-                            onTemporarilyOut: onTemporarilyOut.map { action in { action(player) } },
-                            onTap: { onPlayerTap(player) }
+                            onTemporarilyOut: onTemporarilyOut.map { action in { action(player) } }
                         ))
                         .playerSectionRow(background: rowBackground(index: index))
                 }

@@ -154,21 +154,17 @@ enum RowActionVariant: String, PrototypeVariant {
 
 /// The swipe actions for one player row (variant Y). A short swipe reveals the
 /// buttons; a full swipe fires the first one, Temporarily Out. With no
-/// actions it leaves the row alone.
+/// actions it leaves the row alone. Nothing opens the player actions sheet
+/// in this variant.
 struct PrototypeRowSwipe: ViewModifier {
     var onSubOut: (() -> Void)?
     var onTemporarilyOut: (() -> Void)?
-    /// Opens the player actions sheet, which the "…" button used to, for
-    /// what the swipe doesn't cover (position, Return to Bench).
-    var onTap: (() -> Void)?
 
     func body(content: Content) -> some View {
         if onTemporarilyOut == nil, onSubOut == nil {
             content
         } else {
             content
-                .contentShape(Rectangle())
-                .onTapGesture { onTap?() }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     if let onTemporarilyOut {
                         Button("Out", systemImage: "bandage", action: onTemporarilyOut)
