@@ -24,6 +24,9 @@ struct ActivePlayersSectionView: View {
     /// Each player's current-Stint position, shown on their row when set.
     var currentPosition: (Player) -> String? = { _ in nil }
     var isAdHoc: (Player) -> Bool = { _ in false }
+    // PROTOTYPE: set for the swipe variant; replaces the "…" button.
+    var onSubOut: ((Player) -> Void)?
+    var onTemporarilyOut: ((Player) -> Void)?
 
     // MARK: - Body
 
@@ -35,6 +38,11 @@ struct ActivePlayersSectionView: View {
             } else {
                 ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
                     playerRow(player: player, index: index)
+                        .modifier(PrototypeRowSwipe(
+                            onSubOut: onSubOut.map { action in { action(player) } },
+                            onTemporarilyOut: onTemporarilyOut.map { action in { action(player) } },
+                            onTap: { onPlayerTap(player) }
+                        ))
                         .playerSectionRow(background: rowBackground(index: index))
                 }
                 .onMove(perform: onMove)
@@ -65,7 +73,8 @@ struct ActivePlayersSectionView: View {
             isNextToSubOut: isNextToSubOut(index),
             onTap: { onPlayerTap(player) },
             position: currentPosition(player),
-            isAdHoc: isAdHoc(player)
+            isAdHoc: isAdHoc(player),
+            showsMoreButton: onTemporarilyOut == nil
         )
     }
 

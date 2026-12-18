@@ -55,6 +55,13 @@ struct TimerView: View {
     @AppStorage("prototype.reorderVariant") private var reorderVariant: ReorderVariant = .alwaysHandles
     @State private var isReordering = false
     @State private var prototypeScrolledDistance: CGFloat = 0
+    @AppStorage("prototype.rowActionVariant") private var rowActionVariant: RowActionVariant = .moreButton
+
+    /// PROTOTYPE: swipe actions only while the rows aren't in edit mode, where
+    /// they can't fire (ADR-0016).
+    private var usesSwipeActions: Bool {
+        rowActionVariant == .swipe && listEditMode == .inactive
+    }
     @AppStorage("prototype.timerBarVariant") private var timerBarVariant: TimerBarVariant = .safeAreaInset
 
     /// PROTOTYPE: edit mode per reorder variant. Edit mode is what shows the
@@ -296,6 +303,7 @@ struct TimerView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 #if DEBUG
+                PrototypeSwitcher(variant: $rowActionVariant)
                 PrototypeSwitcher(variant: $timerBarVariant)
                 PrototypeSwitcher(variant: $reorderVariant)
                 #endif
@@ -436,7 +444,9 @@ struct TimerView: View {
             onMove: canReorder
                 ? { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) } : nil,
             currentPosition: { resolvedCurrentPosition(for: $0) },
-            isAdHoc: adHocPredicate()
+            isAdHoc: adHocPredicate(),
+            onSubOut: usesSwipeActions ? { activeSheet = .manualSubstitution(playerToSubOut: $0) } : nil,
+            onTemporarilyOut: usesSwipeActions ? { markPlayerTemporarilyOut($0) } : nil
         )
     }
 
@@ -458,7 +468,8 @@ struct TimerView: View {
             onMove: canReorder
                 ? { reorderPlayers(benchedPlayers, fromOffsets: $0, toOffset: $1, role: .benched) } : nil,
             isAdHoc: adHocPredicate(),
-            onAddAdHocPlayer: { activeSheet = .addAdHocPlayer }
+            onAddAdHocPlayer: { activeSheet = .addAdHocPlayer },
+            onTemporarilyOut: usesSwipeActions ? { markPlayerTemporarilyOut($0) } : nil
         )
     }
 

@@ -26,6 +26,8 @@ struct BenchSectionView: View {
     var isAdHoc: (Player) -> Bool = { _ in false }
     /// Shows the "Add player for this Game" button in the header when set.
     var onAddAdHocPlayer: (() -> Void)?
+    // PROTOTYPE: set for the swipe variant; replaces the "…" button.
+    var onTemporarilyOut: ((Player) -> Void)?
 
     // MARK: - Computed Properties
 
@@ -43,6 +45,10 @@ struct BenchSectionView: View {
             } else {
                 ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
                     playerRow(player: player, index: index)
+                        .modifier(PrototypeRowSwipe(
+                            onTemporarilyOut: onTemporarilyOut.map { action in { action(player) } },
+                            onTap: { onPlayerTap(player) }
+                        ))
                         .playerSectionRow(background: rowBackground(index: index))
                 }
                 .onMove(perform: onMove)
@@ -84,7 +90,8 @@ struct BenchSectionView: View {
             canActivate: canActivate,
             onTap: { onPlayerTap(player) },
             onActivate: { onActivatePlayer(player) },
-            isAdHoc: isAdHoc(player)
+            isAdHoc: isAdHoc(player),
+            showsMoreButton: onTemporarilyOut == nil
         )
     }
 

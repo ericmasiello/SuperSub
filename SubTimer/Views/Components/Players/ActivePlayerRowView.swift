@@ -18,6 +18,8 @@ struct ActivePlayerRowView: View {
     /// The position this player is covering on their current Stint, if any.
     var position: String?
     var isAdHoc = false
+    // PROTOTYPE: the swipe variant hides the "…" button.
+    var showsMoreButton = true
 
     // MARK: - Body
 
@@ -49,16 +51,22 @@ struct ActivePlayerRowView: View {
 
             Spacer()
 
-            Button(action: onTap) {
-                Image(systemName: "ellipsis.circle")
-                    .font(.title2)
-                    .foregroundStyle(.appPurple)
+            if showsMoreButton {
+                moreButton
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("More")
         }
         .padding()
         .accessibilityIdentifier("player.row.active")
+    }
+
+    private var moreButton: some View {
+        Button(action: onTap) {
+            Image(systemName: "ellipsis.circle")
+                .font(.title2)
+                .foregroundStyle(.appPurple)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("More")
     }
 
     private func positionLabel(_ position: String) -> some View {

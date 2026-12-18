@@ -131,6 +131,58 @@ enum TimerBarVariant: String, PrototypeVariant {
     }
 }
 
+/// How a player row offers its actions. Swipe actions only fire outside edit
+/// mode (ADR-0016), which reorder variant D now allows.
+enum RowActionVariant: String, PrototypeVariant {
+    case moreButton = "moreButton"
+    case swipe = "swipe"
+
+    var key: String {
+        switch self {
+        case .moreButton: "X"
+        case .swipe: "Y"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .moreButton: "\"…\" button (current)"
+        case .swipe: "Swipe actions"
+        }
+    }
+}
+
+/// The swipe actions for one player row (variant Y). A short swipe reveals the
+/// buttons; a full swipe fires the first one, Temporarily Out. With no
+/// actions it leaves the row alone.
+struct PrototypeRowSwipe: ViewModifier {
+    var onSubOut: (() -> Void)?
+    var onTemporarilyOut: (() -> Void)?
+    /// Opens the player actions sheet, which the "…" button used to, for
+    /// what the swipe doesn't cover (position, Return to Bench).
+    var onTap: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if onTemporarilyOut == nil, onSubOut == nil {
+            content
+        } else {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture { onTap?() }
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    if let onTemporarilyOut {
+                        Button("Out", systemImage: "bandage", action: onTemporarilyOut)
+                            .tint(.gray)
+                    }
+                    if let onSubOut {
+                        Button("Sub Out", systemImage: "arrow.left.arrow.right", action: onSubOut)
+                            .tint(.appOrange)
+                    }
+                }
+        }
+    }
+}
+
 /// Floating pill to flip between variants. Visually distinct on purpose: it is
 /// not part of the design being judged.
 struct PrototypeSwitcher<Variant: PrototypeVariant>: View {

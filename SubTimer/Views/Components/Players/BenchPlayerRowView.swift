@@ -18,6 +18,8 @@ struct BenchPlayerRowView: View {
     let onTap: () -> Void
     let onActivate: () -> Void
     var isAdHoc = false
+    // PROTOTYPE: the swipe variant hides the "…" button.
+    var showsMoreButton = true
 
     // MARK: - Body
 
@@ -32,7 +34,9 @@ struct BenchPlayerRowView: View {
         HStack {
             playerInfo
             Spacer()
-            moreButton
+            if showsMoreButton {
+                moreButton
+            }
             if canActivate {
                 activateButton
             }
