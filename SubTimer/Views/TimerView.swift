@@ -61,12 +61,13 @@ struct TimerView: View {
         switch reorderVariant {
         case .alwaysHandles: .active
         case .longPress: .inactive
-        case .reorderMode: isReordering ? .active : .inactive
+        case .reorderMode, .longPressAndMode: isReordering ? .active : .inactive
         }
     }
 
-    /// PROTOTYPE: whether rows can be dragged at all. In Reorder mode they
-    /// can't until the coach taps Reorder, so a long press does nothing.
+    /// PROTOTYPE: whether rows can be dragged at all. In Reorder mode (C) they
+    /// can't until the coach taps Reorder, so a long press does nothing; D
+    /// allows a long-press drag either way.
     private var canReorder: Bool {
         reorderVariant != .reorderMode || isReordering
     }
@@ -189,7 +190,7 @@ struct TimerView: View {
                 teamSwitcher
             }
         }
-        if reorderVariant == .reorderMode {
+        if reorderVariant.hasReorderButton {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(isReordering ? "Done" : "Reorder") {
                     withAnimation { isReordering.toggle() }

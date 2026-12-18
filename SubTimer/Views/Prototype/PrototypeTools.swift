@@ -68,13 +68,20 @@ enum ReorderVariant: String, CaseIterable {
     case alwaysHandles = "alwaysHandles"
     case longPress = "longPress"
     case reorderMode = "reorderMode"
+    case longPressAndMode = "longPressAndMode"
 
     var key: String {
         switch self {
         case .alwaysHandles: "A"
         case .longPress: "B"
         case .reorderMode: "C"
+        case .longPressAndMode: "D"
         }
+    }
+
+    /// Whether the toolbar shows the Reorder/Done button.
+    var hasReorderButton: Bool {
+        self == .reorderMode || self == .longPressAndMode
     }
 
     var title: String {
@@ -82,6 +89,7 @@ enum ReorderVariant: String, CaseIterable {
         case .alwaysHandles: "Handles always (current)"
         case .longPress: "Long-press to drag"
         case .reorderMode: "Reorder mode"
+        case .longPressAndMode: "Long-press + Reorder mode"
         }
     }
 }
