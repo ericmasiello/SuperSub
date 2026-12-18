@@ -38,10 +38,10 @@ extension View {
 
     /// The `List` style the Timer screen uses: plain, inset from the screen
     /// edges, 8pt between rows, and drag handles always showing.
-    func timerListStyle() -> some View {
+    func timerListStyle(editMode: EditMode = .active) -> some View {
         listStyle(.plain)
             .listRowSpacing(8)
             .contentMargins(.horizontal, 16, for: .scrollContent)
-            .environment(\.editMode, .constant(.active))
+            .environment(\.editMode, .constant(editMode))
     }
 }

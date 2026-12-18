@@ -83,14 +83,6 @@
 			);
 			target = 4D0DDD832F3F38E400DD633E /* SubTimer */;
 		};
-		4D52A0012F60000000000001 /* Exceptions for "SubTimer" folder in "ActiveBenchExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Utilities/PlayTimeStatus.swift,
-				Utilities/TimeFormatter.swift,
-			);
-			target = 4D4D7A592F54A87600499044 /* ActiveBenchExtension */;
-		};
 		4D4D7A752F54A87700499044 /* Exceptions for "ActiveBench" folder in "ActiveBenchExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -104,6 +96,14 @@
 				ActiveBenchAttributes.swift,
 			);
 			target = 4D0DDD832F3F38E400DD633E /* SubTimer */;
+		};
+		4D52A0012F60000000000001 /* Exceptions for "SubTimer" folder in "ActiveBenchExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Utilities/PlayTimeStatus.swift,
+				Utilities/TimeFormatter.swift,
+			);
+			target = 4D4D7A592F54A87600499044 /* ActiveBenchExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 

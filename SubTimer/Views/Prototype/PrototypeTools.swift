@@ -1,0 +1,116 @@
+//
+//  PrototypeTools.swift
+//  SubTimer
+//
+//  PROTOTYPE — throwaway. Lives on the `agent/issue-41-*` prototype branch
+//  only, to try reorder ideas for the Timer screen before rewriting #41's
+//  requirements. Never merge this to main.
+//
+
+import SwiftData
+import SwiftUI
+
+// The types compile in every build; only Debug builds show them (the call
+// sites are behind `#if DEBUG`).
+
+// MARK: - Sample Team
+
+/// Debug-only Settings section: fill the Current Team's Roster in one tap.
+struct PrototypeSettingsSection: View {
+    @Environment(\.modelContext) private var modelContext
+    let team: Team
+
+    private static let samplePlayers: [(name: String, position: String?)] = [
+        ("Avery Park", "Goalkeeper"), ("Blake Chen", "Defender"), ("Casey Ruiz", "Defender"),
+        ("Devon Ali", "Defender"), ("Emerson Kim", "Midfielder"), ("Finley Ortiz", "Midfielder"),
+        ("Gray Novak", "Midfielder"), ("Harper Diaz", "Forward"), ("Indy Rossi", "Forward"),
+        ("Jordan Lee", nil), ("Kai Mensah", nil), ("Logan Patel", nil),
+        ("Morgan Silva", nil), ("Nico Brandt", nil)
+    ]
+
+    private var teamManager: TeamManager { TeamManager(context: modelContext) }
+
+    var body: some View {
+        Section {
+            Button("Add \(Self.samplePlayers.count) Sample Players", systemImage: "person.3.fill") {
+                addSamplePlayers()
+            }
+            Button("Remove All Players", systemImage: "person.3.slash", role: .destructive) {
+                removeAllPlayers()
+            }
+        } header: {
+            Text("Prototype")
+        } footer: {
+            Text("Debug builds only. New Roster players join the open Game's Bench.")
+        }
+    }
+
+    private func addSamplePlayers() {
+        for sample in Self.samplePlayers {
+            let player = Player(name: sample.name)
+            modelContext.insert(player)
+            if let membership = try? teamManager.addToRoster(player: player, team: team) {
+                teamManager.updatePreferredPosition(membership, position: sample.position)
+            }
+        }
+    }
+
+    private func removeAllPlayers() {
+        for player in teamManager.rosterPlayers(for: team) {
+            try? teamManager.removeFromRoster(player: player, team: team)
+        }
+    }
+}
+
+// MARK: - Reorder Variants
+
+enum ReorderVariant: String, CaseIterable {
+    case alwaysHandles = "alwaysHandles"
+    case longPress = "longPress"
+    case reorderMode = "reorderMode"
+
+    var key: String {
+        switch self {
+        case .alwaysHandles: "A"
+        case .longPress: "B"
+        case .reorderMode: "C"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .alwaysHandles: "Handles always (current)"
+        case .longPress: "Long-press to drag"
+        case .reorderMode: "Reorder mode"
+        }
+    }
+}
+
+/// Floating pill to flip between variants. Visually distinct on purpose: it is
+/// not part of the design being judged.
+struct PrototypeSwitcher: View {
+    @Binding var variant: ReorderVariant
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button("Previous variant", systemImage: "chevron.left") { step(-1) }
+            Text("\(variant.key) · \(variant.title)")
+                .font(.caption.monospaced().bold())
+                .lineLimit(1)
+            Button("Next variant", systemImage: "chevron.right") { step(1) }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .foregroundStyle(.white)
+        .background(Capsule().fill(Color.black.opacity(0.85)))
+        .overlay(Capsule().stroke(Color.yellow, lineWidth: 1.5))
+        .buttonStyle(.plain)
+        .labelStyle(.iconOnly)
+    }
+
+    private func step(_ delta: Int) {
+        let all = ReorderVariant.allCases
+        let index = all.firstIndex(of: variant) ?? 0
+        withAnimation { variant = all[(index + delta + all.count) % all.count] }
+    }
+}

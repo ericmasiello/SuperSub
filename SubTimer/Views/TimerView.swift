@@ -51,6 +51,25 @@ struct TimerView: View {
     @State private var overtimeUpdateWork: DispatchWorkItem?
     @State private var showCompactTimer = false
     @State private var timerHeaderHeight: CGFloat = 0
+    // PROTOTYPE: which reorder idea the Timer screen is showing.
+    @AppStorage("prototype.reorderVariant") private var reorderVariant: ReorderVariant = .alwaysHandles
+    @State private var isReordering = false
+
+    /// PROTOTYPE: edit mode per reorder variant. Edit mode is what shows the
+    /// drag handles.
+    private var listEditMode: EditMode {
+        switch reorderVariant {
+        case .alwaysHandles: .active
+        case .longPress: .inactive
+        case .reorderMode: isReordering ? .active : .inactive
+        }
+    }
+
+    /// PROTOTYPE: whether rows can be dragged at all. In Reorder mode they
+    /// can't until the coach taps Reorder, so a long press does nothing.
+    private var canReorder: Bool {
+        reorderVariant != .reorderMode || isReordering
+    }
 
     var gameManager: GameManager { GameManager(context: modelContext) }
     var teamManager: TeamManager { TeamManager(context: modelContext) }
@@ -170,6 +189,14 @@ struct TimerView: View {
                 teamSwitcher
             }
         }
+        if reorderVariant == .reorderMode {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(isReordering ? "Done" : "Reorder") {
+                    withAnimation { isReordering.toggle() }
+                }
+                .bold(isReordering)
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Button {
                 activeSheet = .gameSettings
@@ -233,7 +260,7 @@ struct TimerView: View {
                 temporarilyOutSection
             }
         }
-        .timerListStyle()
+        .timerListStyle(editMode: listEditMode)
         .onScrollGeometryChange(for: CGFloat.self, of: scrolledDistance) { _, distance in
             handleTimerVisibilityChange(scrolledDistance: distance)
         }
@@ -241,10 +268,16 @@ struct TimerView: View {
             compactTimerBar(scrollProxy: scrollProxy)
         }
         .safeAreaInset(edge: .bottom) {
-            pinnedSubstituteButton
-                .opacity(showPinnedButton ? 1 : 0)
-                .offset(y: showPinnedButton ? 0 : 40)
+            VStack(spacing: 8) {
+                #if DEBUG
+                PrototypeSwitcher(variant: $reorderVariant)
+                #endif
+                pinnedSubstituteButton
+                    .opacity(showPinnedButton ? 1 : 0)
+                    .offset(y: showPinnedButton ? 0 : 40)
+            }
         }
+        .onChange(of: reorderVariant) { isReordering = false }
         .onAppear(perform: animatePinnedButtonIn)
     }
 
@@ -340,7 +373,8 @@ struct TimerView: View {
             maxActiveCount: maxActive,
             currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
             onPlayerTap: { player in activeSheet = .playerActions(player) },
-            onMove: { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) },
+            onMove: canReorder
+                ? { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) } : nil,
             currentPosition: { resolvedCurrentPosition(for: $0) },
             isAdHoc: adHocPredicate()
         )
@@ -361,7 +395,8 @@ struct TimerView: View {
             onPlayerTap: { player in activeSheet = .playerActions(player) },
             // Quick activate stays one tap: the Stint opens with no position.
             onActivatePlayer: { activatePlayer($0) },
-            onMove: { reorderPlayers(benchedPlayers, fromOffsets: $0, toOffset: $1, role: .benched) },
+            onMove: canReorder
+                ? { reorderPlayers(benchedPlayers, fromOffsets: $0, toOffset: $1, role: .benched) } : nil,
             isAdHoc: adHocPredicate(),
             onAddAdHocPlayer: { activeSheet = .addAdHocPlayer }
         )

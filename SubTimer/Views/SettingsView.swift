@@ -41,6 +41,9 @@ struct SettingsView: View {
                 playerManagementSection
                 configurationSection
                 sessionManagementSectionWithNav
+                #if DEBUG
+                PrototypeSettingsSection(team: team)
+                #endif
             }
             // Compact spacing absorbs the height the Team section added, so the
             // rest of the Form stays where it was before Teams (#88).
