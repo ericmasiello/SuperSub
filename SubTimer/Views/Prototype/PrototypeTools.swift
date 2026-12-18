@@ -62,9 +62,15 @@ struct PrototypeSettingsSection: View {
     }
 }
 
-// MARK: - Reorder Variants
+// MARK: - Variants
 
-enum ReorderVariant: String, CaseIterable {
+/// One axis of the prototype, cycled by its own `PrototypeSwitcher`.
+protocol PrototypeVariant: CaseIterable, Equatable where AllCases == [Self] {
+    var key: String { get }
+    var title: String { get }
+}
+
+enum ReorderVariant: String, PrototypeVariant {
     case alwaysHandles = "alwaysHandles"
     case longPress = "longPress"
     case reorderMode = "reorderMode"
@@ -94,10 +100,38 @@ enum ReorderVariant: String, CaseIterable {
     }
 }
 
+/// Where the compact timer goes once the full timer scrolls away. The current
+/// `safeAreaInset` changes the List's top inset when it comes and goes, which
+/// is the suspect in the double bounce after a fast fling to the top.
+enum TimerBarVariant: String, PrototypeVariant {
+    case safeAreaInset = "safeAreaInset"
+    case insetInlineTitle = "insetInlineTitle"
+    case overlay = "overlay"
+    case toolbar = "toolbar"
+
+    var key: String {
+        switch self {
+        case .safeAreaInset: "1"
+        case .insetInlineTitle: "2"
+        case .overlay: "3"
+        case .toolbar: "4"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .safeAreaInset: "Bar as inset (current)"
+        case .insetInlineTitle: "Inset + small title"
+        case .overlay: "Bar floats over list"
+        case .toolbar: "Time in nav bar"
+        }
+    }
+}
+
 /// Floating pill to flip between variants. Visually distinct on purpose: it is
 /// not part of the design being judged.
-struct PrototypeSwitcher: View {
-    @Binding var variant: ReorderVariant
+struct PrototypeSwitcher<Variant: PrototypeVariant>: View {
+    @Binding var variant: Variant
 
     var body: some View {
         HStack(spacing: 12) {
@@ -117,7 +151,7 @@ struct PrototypeSwitcher: View {
     }
 
     private func step(_ delta: Int) {
-        let all = ReorderVariant.allCases
+        let all = Variant.allCases
         let index = all.firstIndex(of: variant) ?? 0
         withAnimation { variant = all[(index + delta + all.count) % all.count] }
     }

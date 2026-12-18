@@ -54,6 +54,7 @@ struct TimerView: View {
     // PROTOTYPE: which reorder idea the Timer screen is showing.
     @AppStorage("prototype.reorderVariant") private var reorderVariant: ReorderVariant = .alwaysHandles
     @State private var isReordering = false
+    @AppStorage("prototype.timerBarVariant") private var timerBarVariant: TimerBarVariant = .safeAreaInset
 
     /// PROTOTYPE: edit mode per reorder variant. Edit mode is what shows the
     /// drag handles.
@@ -149,6 +150,7 @@ struct TimerView: View {
                 }
             }
             .navigationTitle("Super Sub")
+            .navigationBarTitleDisplayMode(timerBarVariant == .insetInlineTitle ? .inline : .automatic)
             .toolbar { toolbarContent }
             .onAppear {
                 initializeViewModel(allPlayers: roster)
@@ -266,11 +268,26 @@ struct TimerView: View {
             handleTimerVisibilityChange(scrolledDistance: distance)
         }
         .safeAreaInset(edge: .top) {
-            compactTimerBar(scrollProxy: scrollProxy)
+            if timerBarVariant == .safeAreaInset || timerBarVariant == .insetInlineTitle {
+                compactTimerBar(scrollProxy: scrollProxy)
+            }
+        }
+        .overlay(alignment: .top) {
+            if timerBarVariant == .overlay {
+                compactTimerBar(scrollProxy: scrollProxy)
+            }
+        }
+        .toolbar {
+            if timerBarVariant == .toolbar, showCompactTimer {
+                ToolbarItem(placement: .principal) {
+                    navBarTimer(scrollProxy: scrollProxy)
+                }
+            }
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 #if DEBUG
+                PrototypeSwitcher(variant: $timerBarVariant)
                 PrototypeSwitcher(variant: $reorderVariant)
                 #endif
                 pinnedSubstituteButton
@@ -330,6 +347,22 @@ struct TimerView: View {
             )
             .transition(.move(edge: .top).combined(with: .opacity))
         }
+    }
+
+    /// PROTOTYPE: the compact time as the nav bar's title (variant 4).
+    private func navBarTimer(scrollProxy: ScrollViewProxy) -> some View {
+        let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
+        let elapsed = timerViewModel?.elapsedTime ?? 0
+        let isOvertime = PlayTimeStatus(elapsed: elapsed, preferredPlayTimeSeconds: limit).isOvertime
+        return Button {
+            withAnimation { scrollProxy.scrollTo("timerControls", anchor: .top) }
+        } label: {
+            Text(TimeFormatter.format(elapsed))
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(isOvertime ? .red : .primary)
+        }
+        .buttonStyle(.plain)
     }
 
     private func animatePinnedButtonIn() {
