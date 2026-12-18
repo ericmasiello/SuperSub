@@ -226,7 +226,10 @@ jobs:
       - name: Build the ticket
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: npx tsx .sandcastle/agent-workflows/implement/implement.ts
+        # A copy of the agent's output, so "Explain the failure" can quote its
+        # last error. `shell: bash` adds pipefail, so `tee` can't hide a failure.
+        shell: bash
+        run: npx tsx .sandcastle/agent-workflows/implement/implement.ts 2>&1 | tee "$RUNNER_TEMP/agent.log"
 
       - name: Check the agent committed
         # The agent owns the commits now, so this step owns the question of
@@ -302,6 +305,24 @@ jobs:
             ${attach[@]+"${attach[@]}"})"
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
+      - name: Explain the failure
+        id: why
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        # Text for the blocked comment: the steps that failed, from the API
+        # (a step can't read its own job's log), and the agent's last error
+        # line, if it printed one. It reads the agent's output as text and
+        # runs nothing the agent wrote.
+        run: |
+          steps="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name] | join(", ")' || true)"
+          error="$(grep -oE '[A-Za-z]+Error: .*' "$RUNNER_TEMP/agent.log" 2>/dev/null \
+            | tail -1 | tr -d '`' | cut -c1-200 || true)"
+          text="Failed at **${steps:-a step the API did not report}**"
+          [ -n "$error" ] && text="$text: \`$error\`"
+          echo "text=$text" >> "$GITHUB_OUTPUT"
+
       - name: Mark blocked on failure
         if: failure()
         env:
@@ -314,14 +335,17 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           JOB_STATUS: ${{ job.status }}
           PR_URL: ${{ steps.pr.outputs.url }}
+          WHY: ${{ steps.why.outputs.text }}
         run: |
           where=""
           [ -n "$PR_URL" ] && where=" Pull request: ${PR_URL}, from \`${BRANCH}\`."
+          why=""
+          [ -n "$WHY" ] && why=" ${WHY}."
           retry=""
           [ "$JOB_STATUS" = "failure" ] && retry=" Re-add \`agent:implement\` to retry."
           # Tagged, so the next run on this ticket leaves it out of the ticket.
           gh issue comment "$ISSUE_NUMBER" --body \
-            "Implementer run **${JOB_STATUS}** — [logs](${RUN_URL}).${where}${retry} <!-- factory:status -->"
+            "Implementer run **${JOB_STATUS}** — [logs](${RUN_URL}).${why}${where}${retry} <!-- factory:status -->"
 
       - name: Always remove in-progress
         if: always()

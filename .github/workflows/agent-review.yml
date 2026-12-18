@@ -224,7 +224,10 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
-        run: npx tsx .sandcastle/agent-workflows/review/review.ts
+        # A copy of the agent's output, so "Explain the failure" can quote its
+        # last error. `shell: bash` adds pipefail, so `tee` can't hide a failure.
+        shell: bash
+        run: npx tsx .sandcastle/agent-workflows/review/review.ts 2>&1 | tee "$RUNNER_TEMP/agent.log"
 
       - name: Push the review's fixes
         id: push
@@ -353,13 +356,38 @@ jobs:
             echo "No verdict, so the PR stays a draft."
           fi
 
+      - name: Explain the failure
+        id: why
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        # Text for the blocked comment: the steps that failed, from the API
+        # (a step can't read its own job's log), and the agent's last error
+        # line, if it printed one. It reads the agent's output as text and
+        # runs nothing the agent wrote.
+        run: |
+          steps="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name] | join(", ")' || true)"
+          error="$(grep -oE '[A-Za-z]+Error: .*' "$RUNNER_TEMP/agent.log" 2>/dev/null \
+            | tail -1 | tr -d '`' | cut -c1-200 || true)"
+          text="Failed at **${steps:-a step the API did not report}**"
+          [ -n "$error" ] && text="$text: \`$error\`"
+          echo "text=$text" >> "$GITHUB_OUTPUT"
+
       - name: Mark blocked on failure or a rejected push
         # A rejected push is blocked too: the fixes are on another branch, and
-        # a person has to choose between the two PRs.
+        # a person has to choose between the two PRs. The verdict already
+        # says so; a failure gets its own comment here.
         if: failure() || steps.push.outputs.fallback == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          WHY: ${{ steps.why.outputs.text }}
+        run: |
+          gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+          if [ -n "$WHY" ]; then
+            gh pr comment "$PR_NUMBER" --body \
+              "Review run **failed** — [logs](${RUN_URL}). ${WHY}. Take \`agent:blocked\` off and re-add \`agent:review\` to retry. <!-- factory:status -->" || true
+          fi
 
       - name: Always remove in-progress
         if: always()
