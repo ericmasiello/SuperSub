@@ -553,6 +553,8 @@ jobs:
           shopt -s nullglob
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          # The runner's /bin/bash is 3.2, where "${attach[@]}" on an empty array
+          # trips `set -u`; ${attach[@]+...} expands to nothing instead.
 
           url="$(gh pr create \
             --draft \
@@ -560,7 +562,7 @@ jobs:
             --head "$BRANCH" \
             --title "$title" \
             --body-file /tmp/pr-body.md \
-            "${attach[@]}")"
+            ${attach[@]+"${attach[@]}"})"
 
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "shipped=true" >> "$GITHUB_OUTPUT"

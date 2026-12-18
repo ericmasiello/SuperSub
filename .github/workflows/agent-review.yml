@@ -314,7 +314,9 @@ jobs:
           shopt -s nullglob
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
-          gh pr comment "$PR_NUMBER" --body-file /tmp/review-verdict.md "${attach[@]}"
+          # The runner's /bin/bash is 3.2, where "${attach[@]}" on an empty array
+          # trips `set -u`; ${attach[@]+...} expands to nothing instead.
+          gh pr comment "$PR_NUMBER" --body-file /tmp/review-verdict.md ${attach[@]+"${attach[@]}"}
 
       - name: Post the inline comments
         # One review, event COMMENT, with a comment on each line the agent
