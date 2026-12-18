@@ -16,8 +16,8 @@ This directory contains all extracted UI components from the main views (TimerVi
 
 ```
 Components/
-├── Timer/          (5 components - timer screen UI)
-├── Players/        (6 components - player display)
+├── Timer/          (timer screen UI)
+├── Players/        (player display, plus shared section styling)
 ├── Settings/       (10 components - settings screen UI)
 └── README.md       (this file)
 ```
@@ -26,7 +26,7 @@ Components/
 
 ## Component Categories
 
-### Timer Components (5)
+### Timer Components
 Located in `Timer/` directory - Components specific to the timer screen
 
 1. **TimerControlsView** (55 lines, 2 previews)
@@ -45,8 +45,6 @@ Located in `Timer/` directory - Components specific to the timer screen
 The player actions sheet and the compact timer bar were removed in #41
 (ADR-0017): rows use swipe actions, and the play time shows in the
 navigation bar's title spot.
-
-**Total**: 551 lines, 20 preview states
 
 ---
 
@@ -68,8 +66,13 @@ Located in `Players/` directory - Shared player display components
 10. **BenchSectionView** (131 lines, 5 previews)
     - Complete bench section
 
-11. **TemporarilyOutSectionView** (80 lines, 4 previews)
+11. **TemporarilyOutSectionView** (94 lines, 4 previews)
     - Complete temporarily out section
+
+`PlayerSectionStyle.swift` holds what the three sections share in the Timer
+screen's one `List` (#41): row and header modifiers, `playerRowBackground`,
+the list style (edit mode only in Reorder mode), and the "Out" swipe action,
+`TemporarilyOutSwipeButton` (ADR-0017).
 
 **Total**: 607 lines, 27 preview states
 
