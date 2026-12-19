@@ -539,8 +539,8 @@ final class SettingsViewUITests: XCTestCase {
             dreamTeamOption.tap()
 
             XCTAssertTrue(app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.standard))
-            XCTAssertEqual(app.playerRows(status: "active").count, 2)
-            XCTAssertEqual(app.playerRows(status: "bench").count, 2)
+            XCTAssertEqual(app.playerRows(status: .active).count, 2)
+            XCTAssertEqual(app.playerRows(status: .bench).count, 2)
             XCTAssertTrue(app.staticTexts["Alice Johnson"].exists)
             XCTAssertTrue(app.staticTexts["Charlie Brown"].exists)
         }

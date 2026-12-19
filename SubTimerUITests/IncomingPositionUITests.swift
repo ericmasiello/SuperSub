@@ -66,7 +66,7 @@ final class IncomingPositionUITests: XCTestCase {
     /// Opens the Manual Substitution sheet for the first Active player, from
     /// its row's "Sub Out" swipe action.
     private func openManualSubstitutionSheet() {
-        let activeRow = app.playerRows(status: "active").firstMatch
+        let activeRow = app.playerRows(status: .active).firstMatch
         XCTAssertTrue(
             activeRow.waitForExistence(timeout: UITestTimeout.launch),
             "Expected Active rows from the seeded fixture"
@@ -133,7 +133,7 @@ final class IncomingPositionUITests: XCTestCase {
         charlieRow.tap()
         XCTAssertTrue(waitForNonExistence(of: manualSubstitutionTitle), "Sheet should dismiss")
 
-        XCTAssertEqual(app.playerRows(status: "active").count, 2, "Charlie should have replaced Alice")
+        XCTAssertEqual(app.playerRows(status: .active).count, 2, "Charlie should have replaced Alice")
         XCTAssertFalse(anyRowPositionLabel.exists, "The Preferred Position must not be applied unless tapped")
     }
 
@@ -141,7 +141,7 @@ final class IncomingPositionUITests: XCTestCase {
 
     @MainActor
     func testActivateOpensStintWithNoPosition() {
-        let charlieRow = app.playerRow(status: "bench", named: Self.charlie)
+        let charlieRow = app.playerRow(status: .bench, named: Self.charlie)
         XCTAssertTrue(charlieRow.waitForExistence(timeout: UITestTimeout.launch), "Fixture Bench should show Charlie")
         for _ in 0 ..< 3 where !charlieRow.buttons["Activate"].isHittable {
             app.swipeUp(velocity: .slow)
@@ -149,7 +149,7 @@ final class IncomingPositionUITests: XCTestCase {
         charlieRow.buttons["Activate"].tap()
 
         XCTAssertTrue(
-            app.playerRow(status: "active", named: Self.charlie).waitForExistence(timeout: UITestTimeout.short),
+            app.playerRow(status: .active, named: Self.charlie).waitForExistence(timeout: UITestTimeout.short),
             "Charlie should now be Active"
         )
         XCTAssertFalse(anyRowPositionLabel.exists, "The Preferred Position must not be applied")

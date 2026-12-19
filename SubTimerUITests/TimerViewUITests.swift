@@ -57,11 +57,11 @@ final class TimerViewUITests: XCTestCase {
     /// The fixture's Active players are Alice Johnson then Bob Smith; its
     /// Bench is Charlie Brown (Next Up) then Diana Prince.
     private func activeRow(_ name: String) -> XCUIElement {
-        app.playerRow(status: "active", named: name)
+        app.playerRow(status: .active, named: name)
     }
 
     private func benchRow(_ name: String) -> XCUIElement {
-        app.playerRow(status: "bench", named: name)
+        app.playerRow(status: .bench, named: name)
     }
 
     /// Scrolls the Timer screen until `element` is hittable and clear of the
@@ -132,8 +132,8 @@ final class TimerViewUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Player rows render, with no 'More' button or drag handles") { _ in
-            XCTAssertEqual(app.playerRows(status: "active").count, 2, "Fixture Active rows should render")
-            XCTAssertEqual(app.playerRows(status: "bench").count, 2, "Fixture Bench rows should render")
+            XCTAssertEqual(app.playerRows(status: .active).count, 2, "Fixture Active rows should render")
+            XCTAssertEqual(app.playerRows(status: .bench).count, 2, "Fixture Bench rows should render")
             XCTAssertFalse(app.buttons["More"].exists, "Rows should have no 'More' button")
             XCTAssertFalse(
                 app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder '")).firstMatch.exists,
@@ -322,7 +322,7 @@ final class TimerViewUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Manual substitution via Sub Out can be cancelled") { _ in
-            let firstActiveRow = app.playerRows(status: "active").firstMatch
+            let firstActiveRow = app.playerRows(status: .active).firstMatch
             tapSwipeAction("Sub Out", on: firstActiveRow, in: app)
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
@@ -338,7 +338,7 @@ final class TimerViewUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Manual substitution via Sub Out can select a bench player") { _ in
-            let firstActiveRow = app.playerRows(status: "active").firstMatch
+            let firstActiveRow = app.playerRows(status: .active).firstMatch
             tapSwipeAction("Sub Out", on: firstActiveRow, in: app)
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
@@ -428,7 +428,7 @@ final class TimerViewUITests: XCTestCase {
             }
 
             // Open a Manual Substitution and cancel it without changing anything
-            let firstActiveRow = app.playerRows(status: "active").firstMatch
+            let firstActiveRow = app.playerRows(status: .active).firstMatch
             if firstActiveRow.exists {
                 tapSwipeAction("Sub Out", on: firstActiveRow, in: app)
                 let cancelButton = app.buttons["Cancel"]

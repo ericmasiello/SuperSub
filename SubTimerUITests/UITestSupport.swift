@@ -54,20 +54,26 @@ extension XCTestCase {
 
 // MARK: - Timer screen player rows
 
+/// A reorderable Timer screen section; its raw value is the `<status>` in
+/// the rows' `player.row.<status>` accessibility identifier.
+enum PlayerRowStatus: String {
+    case active = "active"
+    case bench = "bench"
+}
+
 extension XCUIApplication {
-    /// The Timer screen's `List` cells in one section, top to bottom:
-    /// `status` is "active" or "bench". Each row's
+    /// The Timer screen's `List` cells in one section, top to bottom. Each row's
     /// `player.row.<status>` identifier lands on the row's texts and
     /// buttons rather than the cell, so this matches the cells that contain
     /// one of them.
-    func playerRows(status: String) -> XCUIElementQuery {
-        cells.containing(NSPredicate(format: "identifier == 'player.row.\(status)'"))
+    func playerRows(status: PlayerRowStatus) -> XCUIElementQuery {
+        cells.containing(NSPredicate(format: "identifier == 'player.row.\(status.rawValue)'"))
     }
 
     /// The cell of `name`'s row in the `status` section.
-    func playerRow(status: String, named name: String) -> XCUIElement {
+    func playerRow(status: PlayerRowStatus, named name: String) -> XCUIElement {
         cells.containing(
-            NSPredicate(format: "identifier == 'player.row.\(status)' AND label == %@", name)
+            NSPredicate(format: "identifier == 'player.row.\(status.rawValue)' AND label == %@", name)
         ).firstMatch
     }
 }

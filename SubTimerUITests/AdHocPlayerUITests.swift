@@ -78,7 +78,7 @@ final class AdHocPlayerUITests: XCTestCase {
 
         XCTContext.runActivity(named: "Sub them in for an Active player") { _ in
             app.swipeDown(velocity: .slow)
-            tapSwipeAction("Sub Out", on: app.playerRows(status: "active").firstMatch, in: app)
+            tapSwipeAction("Sub Out", on: app.playerRows(status: .active).firstMatch, in: app)
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
             XCTAssertTrue(sheetTitle.waitForExistence(timeout: UITestTimeout.standard))

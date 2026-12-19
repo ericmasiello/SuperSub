@@ -50,7 +50,7 @@ final class StintPositionUITests: XCTestCase {
     /// `incomingName`, via the Active row's "Sub Out" swipe action, typing
     /// `position` for the incoming player when given.
     private func manuallySubstitute(outgoingName: String, incomingName: String, position: String? = nil) {
-        tapSwipeAction("Sub Out", on: app.playerRow(status: "active", named: outgoingName), in: app)
+        tapSwipeAction("Sub Out", on: app.playerRow(status: .active, named: outgoingName), in: app)
 
         let sheetTitle = app.navigationBars["Select Player to Sub In"]
         XCTAssertTrue(
@@ -83,7 +83,7 @@ final class StintPositionUITests: XCTestCase {
     @MainActor
     func testNewStintAfterSubbingBackInHasNoPosition() {
         XCTAssertTrue(
-            app.playerRows(status: "active").firstMatch.waitForExistence(timeout: UITestTimeout.launch),
+            app.playerRows(status: .active).firstMatch.waitForExistence(timeout: UITestTimeout.launch),
             "Expected Active rows from the seeded fixture"
         )
         XCTAssertFalse(anyRowPositionLabel.exists, "Active rows should show no position until one is set")
@@ -107,7 +107,7 @@ final class StintPositionUITests: XCTestCase {
         XCTContext.runActivity(named: "Subbing Charlie back in starts a Stint with no position") { _ in
             manuallySubstitute(outgoingName: "Bob Smith", incomingName: "Charlie")
             XCTAssertTrue(
-                app.playerRow(status: "active", named: "Charlie Brown").waitForExistence(
+                app.playerRow(status: .active, named: "Charlie Brown").waitForExistence(
                     timeout: UITestTimeout.short
                 ),
                 "Charlie should be Active again"

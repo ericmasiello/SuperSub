@@ -55,7 +55,7 @@ final class PlayerComponentsUITests: XCTestCase {
 
     /// The List cells of one section's player rows (see
     /// `XCUIApplication.playerRows(status:)`).
-    private func playerRow(status: String) -> XCUIElementQuery {
+    private func playerRow(status: PlayerRowStatus) -> XCUIElementQuery {
         app.playerRows(status: status)
     }
 
@@ -89,7 +89,7 @@ final class PlayerComponentsUITests: XCTestCase {
 
     /// Finds the row (of a given status) whose displayed name matches
     /// `name`, without looping over `allElementsBoundByIndex`.
-    private func row(status: String, named name: String) -> XCUIElement {
+    private func row(status: PlayerRowStatus, named name: String) -> XCUIElement {
         playerRow(status: status).containing(
             NSPredicate(format: "elementType == \(XCUIElement.ElementType.staticText.rawValue) AND label == %@", name)
         ).firstMatch
@@ -121,7 +121,7 @@ final class PlayerComponentsUITests: XCTestCase {
         XCTContext.runActivity(named: "Bench section header and seeded players") { _ in
             XCTAssertTrue(app.staticTexts["Bench"].exists, "Bench header should exist")
             XCTAssertGreaterThan(
-                playerRow(status: "bench").count, 0,
+                playerRow(status: .bench).count, 0,
                 "Seeded fixture should have benched players"
             )
         }
@@ -171,7 +171,7 @@ final class PlayerComponentsUITests: XCTestCase {
     /// assertion that would now fail.
     @MainActor
     func testActivePlayerRowRendersContent() {
-        let activeRows = playerRow(status: "active")
+        let activeRows = playerRow(status: .active)
         guard activeRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one active player row from seeded fixture data")
             return
@@ -207,7 +207,7 @@ final class PlayerComponentsUITests: XCTestCase {
     /// active row (bench rows show "Total:", active rows show a bare time).
     @MainActor
     func testBenchPlayerRowRendersContent() {
-        let benchRows = playerRow(status: "bench")
+        let benchRows = playerRow(status: .bench)
         guard benchRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one benched player row from seeded fixture data")
             return
@@ -228,7 +228,7 @@ final class PlayerComponentsUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Renders distinctly from an active row") { _ in
-            let activeRows = playerRow(status: "active")
+            let activeRows = playerRow(status: .active)
             XCTAssertTrue(activeRows.firstMatch.exists, "Active rows should also exist alongside bench rows")
             let activeTotalTimeLabel = activeRows.element(boundBy: 0).staticTexts.matching(
                 NSPredicate(format: "label CONTAINS[c] 'Total:'")
@@ -246,8 +246,8 @@ final class PlayerComponentsUITests: XCTestCase {
     /// active/bench player has a unique displayed name.
     @MainActor
     func testMultiplePlayerRowsRenderWithUniqueIdentity() {
-        let activeRows = playerRow(status: "active")
-        let benchRows = playerRow(status: "bench")
+        let activeRows = playerRow(status: .active)
+        let benchRows = playerRow(status: .bench)
         let tempOutRows = returnToBenchButtons()
 
         XCTContext.runActivity(named: "At least one player row renders across all sections") { _ in
@@ -288,7 +288,7 @@ final class PlayerComponentsUITests: XCTestCase {
     @MainActor
     // swiftlint:disable:next function_body_length
     func testPlayerRowStatusTransitionFlow() {
-        let activeRows = playerRow(status: "active")
+        let activeRows = playerRow(status: .active)
         guard activeRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one active player row from seeded fixture data")
             return
@@ -338,7 +338,7 @@ final class PlayerComponentsUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Activating a benched player moves them to Active Players") { _ in
-            let benchRow = row(status: "bench", named: transitionedPlayerName)
+            let benchRow = row(status: .bench, named: transitionedPlayerName)
             guard benchRow.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Expected to find \(transitionedPlayerName) back on the bench")
                 return
@@ -367,7 +367,7 @@ final class PlayerComponentsUITests: XCTestCase {
         // `.cells.matching(identifier:)` form, which always returns zero
         // matches and would measure querying an empty collection instead.
         measure(metrics: [XCTClockMetric()]) {
-            _ = playerRow(status: "active").count
+            _ = playerRow(status: .active).count
         }
     }
 
