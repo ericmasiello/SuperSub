@@ -493,7 +493,10 @@ jobs:
       - name: Build the ticket
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: npx tsx .sandcastle/agent-workflows/implement-spec/build.ts
+        # A copy of the agent's output, so "Explain the failure" can quote its
+        # last error. `shell: bash` adds pipefail, so `tee` can't hide a failure.
+        shell: bash
+        run: npx tsx .sandcastle/agent-workflows/implement-spec/build.ts 2>&1 | tee "$RUNNER_TEMP/agent.log"
 
       - name: Check the agent committed
         # A run with no commit fails here, so the ticket is parked with
@@ -553,6 +556,8 @@ jobs:
           shopt -s nullglob
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          # The runner's /bin/bash is 3.2, where "${attach[@]}" on an empty array
+          # trips `set -u`; ${attach[@]+...} expands to nothing instead.
 
           url="$(gh pr create \
             --draft \
@@ -560,7 +565,7 @@ jobs:
             --head "$BRANCH" \
             --title "$title" \
             --body-file /tmp/pr-body.md \
-            "${attach[@]}")"
+            ${attach[@]+"${attach[@]}"})"
 
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "shipped=true" >> "$GITHUB_OUTPUT"
@@ -586,11 +591,30 @@ jobs:
           # a chain that ended is worse than a red one.
           gh pr edit "$BRANCH" --add-label "agent:review"
 
+      - name: Explain the failure
+        id: why
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        # Text for the blocked comment: the steps that failed, from the API
+        # (a step can't read its own job's log), and the agent's last error
+        # line, if it printed one. It reads the agent's output as text and
+        # runs nothing the agent wrote.
+        run: |
+          steps="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name] | join(", ")' || true)"
+          error="$(grep -oE '[A-Za-z]+Error: .*' "$RUNNER_TEMP/agent.log" 2>/dev/null \
+            | tail -1 | tr -d '`' | cut -c1-200 || true)"
+          text="Failed at **${steps:-a step the API did not report}**"
+          [ -n "$error" ] && text="$text: \`$error\`"
+          echo "text=$text" >> "$GITHUB_OUTPUT"
+
       - name: Close the ticket and move the queue on
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PR_URL: ${{ steps.ship.outputs.url }}
+          WHY: ${{ steps.why.outputs.text }}
         run: |
           set -euo pipefail
           gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
@@ -609,7 +633,7 @@ jobs:
               --description "An agent run failed here. Its comment says how to retry" || true
             gh issue edit "$TICKET" --add-label "agent:blocked"
             gh issue comment "$TICKET" \
-              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
+              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}).${WHY:+ ${WHY}.} Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
           fi
 
   # ── THE CHAIN ─────────────────────────────────────────────────────────────
