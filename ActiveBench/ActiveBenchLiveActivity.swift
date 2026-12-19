@@ -56,7 +56,7 @@ struct ActiveBenchLiveActivity: Widget {
                     let subIn = context.state.subInPlayerName {
                     Text("\(subOut) → \(subIn)")
                         .font(.system(size: 16, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color("AppOrange"))
+                        .foregroundStyle(AthleticColor.tertiaryContainer)
                         .lineLimit(1)
                 }
             }
@@ -66,7 +66,7 @@ struct ActiveBenchLiveActivity: Widget {
     private func playerCountsRow(context: ActivityViewContext<ActiveBenchAttributes>) -> some View {
         HStack(spacing: 16) {
             Image(systemName: context.state.isRunning ? "play.circle.fill" : "pause.circle.fill")
-                .foregroundStyle(context.state.isRunning ? .green : Color("AppOrange"))
+                .foregroundStyle(context.state.isRunning ? .green : AthleticColor.tertiaryContainer)
 
             HStack(spacing: 4) {
                 Image(systemName: "person.3.fill")
@@ -99,7 +99,7 @@ struct ActiveBenchLiveActivity: Widget {
         } minimal: {
             minimal(context: context)
         }
-        .keylineTint(context.state.isRunning ? .green : Color("AppOrange"))
+        .keylineTint(context.state.isRunning ? .green : AthleticColor.tertiaryContainer)
     }
 
     private func expandedLeading(context: ActivityViewContext<ActiveBenchAttributes>) -> some View {
@@ -136,7 +136,7 @@ struct ActiveBenchLiveActivity: Widget {
                 let subIn = context.state.subInPlayerName {
                 Text("\(subOut) → \(subIn)")
                     .font(.system(size: 20, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color("AppOrange"))
+                    .foregroundStyle(AthleticColor.tertiaryContainer)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -168,14 +168,14 @@ struct ActiveBenchLiveActivity: Widget {
             let subIn = context.state.subInPlayerName {
             Text("\(subOut) → \(subIn)")
                 .font(.system(size: 12))
-                .foregroundStyle(Color("AppOrange"))
+                .foregroundStyle(AthleticColor.tertiaryContainer)
                 .lineLimit(1)
         }
     }
 
     private func minimal(context: ActivityViewContext<ActiveBenchAttributes>) -> some View {
         Image(systemName: context.state.isRunning ? "play.circle.fill" : "pause.circle.fill")
-            .foregroundStyle(context.state.isRunning ? .green : Color("AppOrange"))
+            .foregroundStyle(context.state.isRunning ? .green : AthleticColor.tertiaryContainer)
     }
 
     // MARK: - Helper Functions

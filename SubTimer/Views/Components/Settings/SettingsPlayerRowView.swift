@@ -43,7 +43,7 @@ struct SettingsPlayerRowView: View {
                 onEdit()
             } label: {
                 Image(systemName: "pencil")
-                    .foregroundStyle(.appPurple)
+                    .foregroundStyle(AthleticColor.primary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Edit \(playerName)")
