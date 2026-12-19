@@ -36,6 +36,10 @@ private enum TimerSheet: Identifiable {
 // 250-line ceiling; extracting further is future work, not this ticket.
 // swiftlint:disable:next type_body_length
 struct TimerView: View {
+    /// The screen's title: the large title, the small one that replaces it
+    /// in the bar, and the hidden copy measured to time that swap.
+    private static let title: LocalizedStringKey = "Super Sub"
+
     @Environment(\.modelContext) private var modelContext
     @CurrentTeam private var team: Team
     @Query private var games: [Game]
@@ -53,6 +57,9 @@ struct TimerView: View {
     /// timer row; together they decide the navigation bar's title spot.
     @State private var scrolledDistance: CGFloat = 0
     @State private var timerHeaderHeight: CGFloat = 0
+    /// The large "Super Sub" title's text height, so the small title fades
+    /// in only once the large one is under the bar, at any text size.
+    @State private var largeTitleTextHeight: CGFloat = 0
 
     var gameManager: GameManager { GameManager(context: modelContext) }
     var teamManager: TeamManager { TeamManager(context: modelContext) }
@@ -130,7 +137,7 @@ struct TimerView: View {
                     mainTimerView
                 }
             }
-            .navigationTitle("Super Sub")
+            .navigationTitle(Self.title)
             .toolbar { toolbarContent }
             .onAppear {
                 initializeViewModel(allPlayers: roster)
@@ -284,9 +291,22 @@ struct TimerView: View {
         .buttonStyle(.borderless)
         .padding(.top, 16)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { timerHeaderHeight = $0 }
+        .background(alignment: .topLeading) { largeTitleMeasurement }
         .id("timerControls")
         .playerSectionRow()
         .moveDisabled(true)
+    }
+
+    /// An invisible copy of the title in the navigation bar's large title
+    /// font. The bar's own title can't be measured from SwiftUI, but this
+    /// one grows with Dynamic Type the same way.
+    private var largeTitleMeasurement: some View {
+        Text(Self.title)
+            .font(.largeTitle.bold())
+            .fixedSize()
+            .hidden()
+            .accessibilityHidden(true)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { largeTitleTextHeight = $0 }
     }
 
     /// The navigation bar's title spot: nothing at the top, "Super Sub" once
@@ -294,7 +314,8 @@ struct TimerView: View {
     /// full timer scrolls away, cross-fading in the same place.
     private func navigationTitleContent(scrollProxy: ScrollViewProxy) -> some View {
         let title = TimerNavigationTitle(
-            scrolledDistance: Double(scrolledDistance), timerHeight: Double(timerHeaderHeight)
+            scrolledDistance: Double(scrolledDistance), timerHeight: Double(timerHeaderHeight),
+            largeTitleTextHeight: Double(largeTitleTextHeight)
         )
         let elapsed = timerViewModel?.elapsedTime ?? 0
         let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
@@ -303,7 +324,7 @@ struct TimerView: View {
         // UI tests only find what's on screen.
         return ZStack(alignment: .leading) {
             if title.titleOpacity > 0 {
-                Text("Super Sub")
+                Text(Self.title)
                     .opacity(title.titleOpacity)
             }
             if title.showsPlayTime {

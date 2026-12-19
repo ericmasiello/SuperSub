@@ -23,12 +23,29 @@ struct TimerNavigationTitleTests {
     }
 
     @Test func titleFadesInAsTheLargeTitleScrollsUnderTheBar() {
-        let start = TimerNavigationTitle.titleFadeStart
-        let length = TimerNavigationTitle.titleFadeLength
-        #expect(TimerNavigationTitle(scrolledDistance: start, timerHeight: 400).titleOpacity == 0)
-        #expect(TimerNavigationTitle(scrolledDistance: start + length / 2, timerHeight: 400).titleOpacity == 0.5)
-        #expect(TimerNavigationTitle(scrolledDistance: start + length, timerHeight: 400).titleOpacity == 1)
-        #expect(TimerNavigationTitle(scrolledDistance: 300, timerHeight: 400).titleOpacity == 1)
+        func opacity(at distance: Double) -> Double {
+            TimerNavigationTitle(scrolledDistance: distance, timerHeight: 400, largeTitleTextHeight: 40).titleOpacity
+        }
+        // A 40pt title plus its 10pt margin is under the bar after 50pt.
+        #expect(opacity(at: 30) == 0)
+        #expect(opacity(at: 40) == 0.5)
+        #expect(opacity(at: 50) == 1)
+        #expect(opacity(at: 300) == 1)
+    }
+
+    @Test func aTallerLargeTitleDelaysTheFade() {
+        // At a large Dynamic Type size the large title takes longer to scroll away.
+        let title = TimerNavigationTitle(scrolledDistance: 50, timerHeight: 400, largeTitleTextHeight: 80)
+        #expect(title.titleFadeEnd == 80 + TimerNavigationTitle.largeTitleMargin)
+        #expect(title.titleOpacity == 0)
+    }
+
+    @Test func unmeasuredLargeTitleUsesTheDefaultTextSize() {
+        let title = TimerNavigationTitle(scrolledDistance: 0, timerHeight: 400)
+        #expect(
+            title.titleFadeEnd
+                == TimerNavigationTitle.defaultLargeTitleTextHeight + TimerNavigationTitle.largeTitleMargin
+        )
     }
 
     @Test func playTimeReplacesTheTitleOnceTheTimerScrollsAway() {
