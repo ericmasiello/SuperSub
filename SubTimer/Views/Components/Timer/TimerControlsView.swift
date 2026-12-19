@@ -30,7 +30,7 @@ struct TimerControlsView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(isRunning ? Color.appOrange : Color.green)
+                .background(isRunning ? AthleticColor.tertiaryContainer : Color.green)
                 .foregroundStyle(.white)
                 .cornerRadius(12)
             }

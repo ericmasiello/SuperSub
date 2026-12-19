@@ -86,6 +86,15 @@
 		4D52A0012F60000000000001 /* Exceptions for "SubTimer" folder in "ActiveBenchExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				DesignSystem/AthleticColor.swift,
+				DesignSystem/AthleticFont.swift,
+				DesignSystem/DesignSystem.xcassets,
+				DesignSystem/Fonts/Inter-Regular.ttf,
+				DesignSystem/Fonts/Inter-SemiBold.ttf,
+				DesignSystem/Fonts/JetBrainsMono-Bold.ttf,
+				DesignSystem/Fonts/JetBrainsMono-Medium.ttf,
+				DesignSystem/Fonts/PlusJakartaSans-Bold.ttf,
+				DesignSystem/Fonts/PlusJakartaSans-ExtraBold.ttf,
 				Utilities/PlayTimeStatus.swift,
 				Utilities/TimeFormatter.swift,
 			);

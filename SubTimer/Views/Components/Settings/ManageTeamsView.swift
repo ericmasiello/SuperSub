@@ -74,7 +74,7 @@ struct ManageTeamsView: View {
                 activeSheet = .edit(team)
             } label: {
                 Image(systemName: "pencil")
-                    .foregroundStyle(.appPurple)
+                    .foregroundStyle(AthleticColor.primary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Edit \(team.name)")
@@ -127,7 +127,7 @@ private struct ManageTeamsRowLabel: View {
             Spacer()
             if isCurrent {
                 Image(systemName: "checkmark")
-                    .foregroundStyle(.appPurple)
+                    .foregroundStyle(AthleticColor.primary)
                     .accessibilityHidden(true)
             }
         }

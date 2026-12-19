@@ -40,8 +40,8 @@ struct TemporarilyOutPlayerRowView: View {
                     .font(.subheadline)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(Color.appPurple)
-                    .foregroundStyle(.white)
+                    .background(AthleticColor.primary)
+                    .foregroundStyle(AthleticColor.onPrimary)
                     .cornerRadius(6)
             }
             // Every temporarily-out row's button otherwise shares the same

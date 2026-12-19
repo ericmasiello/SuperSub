@@ -32,7 +32,7 @@ struct ActivePlayerRowView: View {
                     }
                     if isNextToSubOut {
                         Image(systemName: "arrow.down.circle.fill")
-                            .foregroundStyle(.appOrange)
+                            .foregroundStyle(AthleticColor.tertiaryContainer)
                             .font(.caption)
                             .accessibilityLabel("Next to Sub Out")
                     }

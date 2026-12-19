@@ -43,7 +43,7 @@ struct ActivePlayersSectionView: View {
                             // The first button is the full swipe's action.
                             TemporarilyOutSwipeButton { onTemporarilyOut(player) }
                             Button("Sub Out", systemImage: "arrow.left.arrow.right") { onSubOut(player) }
-                                .tint(.appOrange)
+                                .tint(AthleticColor.tertiaryContainer)
                         }
                         .playerSectionRow(background: rowBackground(index: index))
                 }
@@ -79,7 +79,7 @@ struct ActivePlayersSectionView: View {
     }
 
     private func rowBackground(index: Int) -> some View {
-        playerRowBackground(highlight: isNextToSubOut(index) ? .appOrange : nil)
+        playerRowBackground(highlight: isNextToSubOut(index) ? AthleticColor.tertiaryContainer : nil)
     }
 
     private var emptyStateView: some View {
