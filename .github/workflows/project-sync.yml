@@ -1,0 +1,76 @@
+name: Project board sync
+
+# Keeps each issue's Status on the SuperSub Project Board in step with its
+# labels and linked pull requests. scripts/project-sync.sh decides the Status;
+# its header has the rules. The board's own workflows still handle adding
+# items and moving closed issues and merged PRs to Done.
+#
+# Every trigger just re-derives the Status from the issue's current state, so
+# runs are idempotent and order doesn't matter. Run it by hand from the
+# Actions tab, with no issue number, to backfill every open issue.
+#
+# WHAT IT NEEDS
+#   secrets.FACTORY_PAT — besides its repository permissions, it needs the
+#     account permission Projects: read and write, because the board belongs
+#     to the user, not the repository, and GITHUB_TOKEN can't reach it.
+#
+# A CAUTION THAT COMES WITH IT
+#   PR events use `pull_request_target`, so this runs main's copy of the
+#   workflow and script with the PAT, whoever opened the PR. That's safe only
+#   because nothing from the PR is checked out or run: the checkout below is
+#   the default branch. Keep it that way.
+
+on:
+  issues:
+    types: [opened, reopened, labeled, unlabeled]
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, converted_to_draft, edited, closed]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Issue number to sync. Leave blank to sync every open issue."
+        required: false
+
+permissions:
+  contents: read # the checkout
+
+# The factory changes several labels in a row; only the last run matters.
+concurrency:
+  group: project-sync-${{ github.event.issue.number || github.event.pull_request.number || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Sync Status
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" = "pull_request_target" ]; then
+            # The issues the PR closes, from its body's "Closes #n". A closed
+            # PR still lists them, so an unmerged close moves them back.
+            issues="$(gh pr view "$PR" --json closingIssuesReferences \
+              --jq '.closingIssuesReferences[].number')"
+            if [ -z "$issues" ]; then
+              echo "PR #${PR} closes no issues."
+              exit 0
+            fi
+            # shellcheck disable=SC2086 # one issue number per word
+            scripts/project-sync.sh $issues
+          elif [ -n "$ISSUE" ]; then
+            scripts/project-sync.sh "$ISSUE"
+          else
+            scripts/project-sync.sh
+          fi
