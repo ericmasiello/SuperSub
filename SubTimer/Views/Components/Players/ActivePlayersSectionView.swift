@@ -83,7 +83,7 @@ struct ActivePlayersSectionView: View {
     }
 
     private var emptyStateView: some View {
-        Text("No active players. Tap + on a bench player to activate.")
+        Text("No Active players. Tap + on a Bench player to activate.")
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
