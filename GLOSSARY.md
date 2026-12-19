@@ -94,3 +94,11 @@ The suggested next Substitution pairing (who's coming out, who's coming in) surf
 
 **Live Activity**:
 The iOS ActivityKit lock-screen and Dynamic Island surface, hosted by the ActiveBench widget extension, that mirrors the running timer, the Active/Bench counts, and the current Swap Recommendation while a Game's timer is running.
+
+### Developer tools
+
+**Developer Build**:
+An install from Xcode or TestFlight, as reported by StoreKit's `AppTransaction` environment (`.xcode` or `.sandbox`). Only a Developer Build shows the Developer section in Settings; an App Store build never does, and neither does one whose `AppTransaction` can't be read or verified. _Avoid_: debug build (TestFlight builds are Release builds and still count)
+
+**Sample Players**:
+The fixed list of made-up Players that the Developer section's Add Sample Players puts on the Current Team's Roster, so a fresh Developer Build has something to scroll, reorder and substitute. Some have a Preferred Position and some don't.
