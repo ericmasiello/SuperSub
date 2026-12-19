@@ -10,14 +10,14 @@ import SwiftUI
 struct PlayerAvatar: View {
     let name: String
     /// Filled `primary` when the player is Active, muted otherwise.
-    let isOnField: Bool
+    let isActive: Bool
 
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 48
 
     var body: some View {
         let initials = PlayerInitials.from(name)
         Circle()
-            .fill(isOnField ? AthleticColor.primary : AthleticColor.surfaceContainerHigh)
+            .fill(isActive ? AthleticColor.primary : AthleticColor.surfaceContainerHigh)
             .frame(width: diameter, height: diameter)
             .overlay {
                 if initials.isEmpty {
@@ -30,7 +30,7 @@ struct PlayerAvatar: View {
                         .padding(4)
                 }
             }
-            .foregroundStyle(isOnField ? AthleticColor.onPrimary : AthleticColor.onSurfaceVariant)
+            .foregroundStyle(isActive ? AthleticColor.onPrimary : AthleticColor.onSurfaceVariant)
             .accessibilityHidden(true)
     }
 }
@@ -40,10 +40,10 @@ struct PlayerAvatar: View {
 private struct PlayerAvatarGallery: View {
     var body: some View {
         HStack(spacing: 12) {
-            PlayerAvatar(name: "Ava Chen", isOnField: true)
-            PlayerAvatar(name: "Sam", isOnField: false)
-            PlayerAvatar(name: "🦄 Lee", isOnField: true)
-            PlayerAvatar(name: "", isOnField: false)
+            PlayerAvatar(name: "Ava Chen", isActive: true)
+            PlayerAvatar(name: "Sam", isActive: false)
+            PlayerAvatar(name: "🦄 Lee", isActive: true)
+            PlayerAvatar(name: "", isActive: false)
         }
         .padding()
         .background(AthleticColor.surface)

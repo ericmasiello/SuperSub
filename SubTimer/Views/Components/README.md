@@ -120,7 +120,7 @@ Located in `Settings/` directory - Components specific to the settings screen
 Located in `DesignSystem/` directory - the Athletic Utility redesign's shared
 building blocks (#98, #99). Each has light and dark previews.
 
-- **PlayerAvatar**: initials (`PlayerInitials`) in a 48pt circle, `primary` when on the field
+- **PlayerAvatar**: initials (`PlayerInitials`) in a 48pt circle, `primary` when the player is Active
 - **StatusChip**: a `.warning` or `.positive` pill in `labelCaps`
 - **TimerReadout**: a JetBrains Mono time with a caps caption; takes the Overtime color
 - **SectionHeader**: title, muted count, trailing SF Symbol

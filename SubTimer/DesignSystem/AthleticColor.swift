@@ -25,12 +25,12 @@ enum AthleticColor {
     /// Brand green for filled actions and the app's tint.
     static let primary = Color("primary")
     static let onPrimary = Color("onPrimary")
-    /// Pitch Green: "On field" and "Next up".
+    /// Pitch Green: Active players and "Next Up".
     static let primaryContainer = Color("primaryContainer")
     static let onPrimaryContainer = Color("onPrimaryContainer")
     /// Action Blue: secondary actions such as ghost buttons.
     static let secondary = Color("secondary")
-    /// Warning Orange: "Next out" and Overtime chips.
+    /// Warning Orange: "Next Out" and Overtime chips.
     static let tertiaryContainer = Color("tertiaryContainer")
     static let onTertiaryContainer = Color("onTertiaryContainer")
     /// Overtime red. Clears WCAG AA contrast on every surface in both modes.

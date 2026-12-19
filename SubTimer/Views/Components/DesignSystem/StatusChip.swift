@@ -2,17 +2,17 @@
 //  StatusChip.swift
 //  SubTimer
 //
-//  Athletic Utility (#99): a fully rounded status pill such as "Next out" or
-//  "On field". It labels; it isn't a control.
+//  Athletic Utility (#99): a fully rounded status pill such as "Next Out" or
+//  "Active". It labels; it isn't a control.
 //
 
 import SwiftUI
 
 struct StatusChip: View {
     enum Tone {
-        /// Warning Orange: "Next out", Overtime.
+        /// Warning Orange: "Next Out", Overtime.
         case warning
-        /// Pitch Green: "On field", "Next up".
+        /// Pitch Green: "Active", "Next Up".
         case positive
 
         var background: Color {
@@ -64,10 +64,10 @@ struct StatusChip: View {
 private struct StatusChipGallery: View {
     var body: some View {
         VStack(spacing: 12) {
-            StatusChip("Next out", systemImage: "arrow.down.circle.fill", tone: .warning)
+            StatusChip("Next Out", systemImage: "arrow.down.circle.fill", tone: .warning)
             StatusChip("Overtime", tone: .warning)
-            StatusChip("On field", systemImage: "figure.run", tone: .positive)
-            StatusChip("Next up", tone: .positive)
+            StatusChip("Active", systemImage: "figure.run", tone: .positive)
+            StatusChip("Next Up", tone: .positive)
         }
         .padding()
         .background(AthleticColor.surface)

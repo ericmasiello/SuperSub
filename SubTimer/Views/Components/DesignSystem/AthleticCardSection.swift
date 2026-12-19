@@ -130,7 +130,7 @@ private struct AthleticCardSectionGallery: View {
             Section {
                 ForEach(Array(names.enumerated()), id: \.element) { index, name in
                     HStack(spacing: 12) {
-                        PlayerAvatar(name: name, isOnField: index < 2)
+                        PlayerAvatar(name: name, isActive: index < 2)
                         Text(name)
                             .font(.bodyLarge)
                             .foregroundStyle(AthleticColor.onSurface)
