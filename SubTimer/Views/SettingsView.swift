@@ -10,6 +10,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.showsDeveloperTools) private var showsDeveloperTools
     @CurrentTeam private var team: Team
     @Query private var games: [Game]
 
@@ -41,6 +42,9 @@ struct SettingsView: View {
                 playerManagementSection
                 configurationSection
                 sessionManagementSectionWithNav
+                if showsDeveloperTools {
+                    developerSection
+                }
             }
             // Compact spacing absorbs the height the Team section added, so the
             // rest of the Form stays where it was before Teams (#88).
@@ -152,6 +156,27 @@ struct SettingsView: View {
         } header: {
             Text("Session Management")
         }
+    }
+
+    // MARK: - Developer Section
+
+    private var developerSection: some View {
+        DeveloperSectionView(
+            onAddSamplePlayers: {
+                do {
+                    try teamManager.addSamplePlayers(to: team)
+                } catch {
+                    assertionFailure("Failed to add sample players: \(error)")
+                }
+            },
+            onRemoveAllPlayers: {
+                do {
+                    try teamManager.removeAllPlayers(from: team)
+                } catch {
+                    assertionFailure("Failed to remove all players: \(error)")
+                }
+            }
+        )
     }
 
     // MARK: - Session History View

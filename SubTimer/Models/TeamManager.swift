@@ -137,6 +137,59 @@ final class TeamManager {
         team.activePlayersCount = activePlayersCount
     }
 
+    // MARK: - Developer tools (#128)
+
+    /// A sample Player for the Developer section's Add Sample Players.
+    struct SamplePlayer: Equatable {
+        let name: String
+        let position: String?
+    }
+
+    /// The Players Add Sample Players puts on the Current Team's Roster: some
+    /// with a Preferred Position, some without.
+    static let samplePlayers: [SamplePlayer] = [
+        SamplePlayer(name: "Ava Thompson", position: "Goalkeeper"),
+        SamplePlayer(name: "Ben Carter", position: "Defender"),
+        SamplePlayer(name: "Chloe Nguyen", position: "Defender"),
+        SamplePlayer(name: "Daniel Okafor", position: "Defender"),
+        SamplePlayer(name: "Emma Rossi", position: "Midfielder"),
+        SamplePlayer(name: "Finn O'Brien", position: "Midfielder"),
+        SamplePlayer(name: "Grace Kim", position: "Midfielder"),
+        SamplePlayer(name: "Henry Silva", position: "Forward"),
+        SamplePlayer(name: "Isla Patel", position: "Forward"),
+        SamplePlayer(name: "Jack Moreno", position: nil),
+        SamplePlayer(name: "Katie Walsh", position: nil),
+        SamplePlayer(name: "Liam Fischer", position: nil),
+        SamplePlayer(name: "Mia Johansson", position: nil),
+        SamplePlayer(name: "Noah Adeyemi", position: nil)
+    ]
+
+    /// Puts every `samplePlayers` entry on `team`'s Roster, skipping any whose
+    /// name is already on it, so a second call adds nothing. New Roster players
+    /// join the open Game's Bench like any other. Returns the Players added.
+    @discardableResult
+    func addSamplePlayers(to team: Team) throws -> [Player] {
+        let existingNames = Set(rosterPlayers(for: team).map(\.name))
+        var added: [Player] = []
+        for sample in Self.samplePlayers where !existingNames.contains(sample.name) {
+            let player = Player(name: sample.name)
+            context.insert(player)
+            let membership = try addToRoster(player: player, team: team)
+            updatePreferredPosition(membership, position: sample.position)
+            added.append(player)
+        }
+        return added
+    }
+
+    /// Takes every Player off `team`'s Roster through `removeFromRoster`: a
+    /// Player still on another Team's Roster stays there; one with no other
+    /// Roster is deleted.
+    func removeAllPlayers(from team: Team) throws {
+        for player in rosterPlayers(for: team) {
+            try removeFromRoster(player: player, team: team)
+        }
+    }
+
     private func existingMembership(player: Player, team: Team) throws -> RosterMembership? {
         let playerId = player.id
         let teamId = team.id
