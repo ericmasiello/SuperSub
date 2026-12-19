@@ -313,19 +313,26 @@ final class GameManager {
     /// Drag-to-reorder within one section of the Timer screen: moves the rows
     /// at `source` in `displayedOrder` (the section's players, top first) to
     /// `destination`, with `Array.move(fromOffsets:toOffset:)` semantics, and
-    /// saves the result as `bucket`'s order. Moving the top Active row
-    /// changes Next Out; moving the top Bench row changes Next Up.
+    /// saves the new order into `bucket`'s stored order. Stored IDs that
+    /// aren't displayed keep their place, since `activeOrder` is also who's
+    /// Active. Moving the top Active row changes Next Out; moving the top
+    /// Bench row changes Next Up.
     func move(
         _ displayedOrder: [UUID], fromOffsets source: IndexSet, toOffset destination: Int,
         for bucket: RotationBucket, in game: Game
     ) {
-        let moving = source.filter { displayedOrder.indices.contains($0) }.map { displayedOrder[$0] }
-        var reordered = displayedOrder.enumerated()
-            .filter { !source.contains($0.offset) }
-            .map(\.element)
-        let insertionIndex = destination - source.count(in: 0 ..< destination)
-        reordered.insert(contentsOf: moving, at: min(max(insertionIndex, 0), reordered.count))
-        setOrder(reordered, for: bucket, in: game)
+        var reordered = displayedOrder
+        reordered.moveElements(fromOffsets: source, toOffset: destination)
+        let stored: [UUID]
+        switch bucket {
+        case .active:
+            stored = game.activeOrder
+        case .benched:
+            stored = game.benchOrder
+        case .temporarilyOut:
+            return
+        }
+        setOrder(stored.reorderingSubset(reordered), for: bucket, in: game)
     }
 
     /// One-time migration bridge (see issue #60): seeds a freshly-created,

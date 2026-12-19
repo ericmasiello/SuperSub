@@ -159,6 +159,40 @@ struct GameManagerStatusAndOrderTests {
         #expect(game.activeOrder == ids)
     }
 
+    @Test func moveKeepsStoredIdsThatArentDisplayed() throws {
+        let context = try makeGameManagerTestContext()
+        let alice = Player(name: "Alice")
+        let bob = Player(name: "Bob")
+        // An ID in the Active order with no displayed row, such as a player
+        // who has since left the Team: it must stay Active.
+        let hidden = UUID()
+        let game = Game(activeOrder: [alice.id, hidden, bob.id])
+        [alice, bob].forEach(context.insert)
+        context.insert(game)
+        let manager = GameManager(context: context)
+
+        manager.move([alice.id, bob.id], fromOffsets: IndexSet(integer: 1), toOffset: 0, for: .active, in: game)
+
+        #expect(game.activeOrder == [bob.id, hidden, alice.id])
+        #expect(manager.status(playerId: hidden, in: game) == .active)
+    }
+
+    @Test func moveAddsDisplayedBenchPlayersMissingFromTheStoredOrder() throws {
+        let context = try makeGameManagerTestContext()
+        let charlie = Player(name: "Charlie")
+        let diana = Player(name: "Diana")
+        // Benched is the default bucket, so Diana can be on the Bench without
+        // being in `benchOrder`.
+        let game = Game(benchOrder: [charlie.id])
+        [charlie, diana].forEach(context.insert)
+        context.insert(game)
+        let manager = GameManager(context: context)
+
+        manager.move([charlie.id, diana.id], fromOffsets: IndexSet(integer: 1), toOffset: 0, for: .benched, in: game)
+
+        #expect(game.benchOrder == [diana.id, charlie.id])
+    }
+
     @Test func seedFromLegacyStatusSeedsBucketMembership() throws {
         let context = try makeGameManagerTestContext()
         let active = Player(name: "Active")
