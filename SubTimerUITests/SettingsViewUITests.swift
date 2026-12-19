@@ -610,6 +610,77 @@ final class SettingsViewUITests: XCTestCase {
         }
     }
 
+    // MARK: - Developer Section (#128)
+
+    /// Relaunched with `--developer-tools`: Add Sample Players fills the Roster
+    /// (a second tap adds no duplicates), a sample player shows on the Timer
+    /// screen's Bench, and Remove All Players empties the Roster only after
+    /// confirming.
+    @MainActor
+    func testDeveloperSectionAddsAndRemovesSamplePlayers() {
+        app.terminate()
+        app.launchArguments = ["--uitesting", "--developer-tools"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+
+        let addSamples = app.buttons["Add Sample Players"]
+        XCTContext.runActivity(named: "The Developer section is the last section of Settings") { _ in
+            XCTAssertTrue(scrollTo(addSamples), "Add Sample Players should be reachable")
+            XCTAssertTrue(app.buttons["Remove All Players"].exists)
+        }
+
+        XCTContext.runActivity(named: "Add Sample Players twice adds each sample once") { _ in
+            addSamples.tap()
+            // The Roster grew above the section, so find the button again.
+            XCTAssertTrue(scrollTo(addSamples))
+            addSamples.tap()
+            app.swipeDown()
+            app.swipeDown()
+            XCTAssertTrue(
+                app.buttons["Edit Ava Thompson"].waitForExistence(timeout: UITestTimeout.standard),
+                "A sample player should be on the Roster"
+            )
+            XCTAssertEqual(
+                app.buttons.matching(NSPredicate(format: "label == 'Edit Ava Thompson'")).count, 1,
+                "No duplicate sample players"
+            )
+        }
+
+        XCTContext.runActivity(named: "A sample player is on the Timer screen's Bench") { _ in
+            app.tabBars.buttons["Timer"].tap()
+            XCTAssertTrue(scrollTo(app.staticTexts["Ava Thompson"]), "Ava should be on the Bench")
+            app.tabBars.buttons["Settings"].tap()
+        }
+
+        XCTContext.runActivity(named: "Remove All Players asks first, then empties the Roster") { _ in
+            let removeAll = app.buttons["Remove All Players"]
+            XCTAssertTrue(scrollTo(removeAll))
+            removeAll.tap()
+            let alert = app.alerts["Remove All Players"]
+            XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeout.short), "Confirmation alert should appear")
+            alert.buttons["Cancel"].tap()
+            XCTAssertTrue(waitForNonExistence(of: alert))
+
+            removeAll.tap()
+            XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeout.short))
+            alert.buttons["Remove"].tap()
+            XCTAssertTrue(waitForNonExistence(of: alert))
+            XCTAssertTrue(waitForRowCountBelow(1), "The Current Team's Roster should be empty")
+        }
+    }
+
+    /// Swipes up through the Settings `Form` (lazy, so off-screen rows don't
+    /// exist yet) until `element` is hittable.
+    private func scrollTo(_ element: XCUIElement, maxSwipes: Int = 8) -> Bool {
+        for _ in 0..<maxSwipes {
+            if element.waitForExistence(timeout: UITestTimeout.short), element.isHittable {
+                return true
+            }
+            app.swipeUp()
+        }
+        return element.exists && element.isHittable
+    }
+
     // MARK: - Teams Helpers
 
     private func currentTeamLabel(contains name: String) -> Bool {

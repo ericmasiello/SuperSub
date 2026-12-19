@@ -11,6 +11,8 @@ import SwiftUI
 @main
 struct SubTimerApp: App {
     var sharedModelContainer: ModelContainer = Self.makeModelContainer()
+    /// Read once at launch, so Settings doesn't wait on StoreKit (#128).
+    @State private var showsDeveloperTools = DeveloperBuild.isForcedOn(by: CommandLine.arguments)
 
     init() {
         // Sheet/transition animations make UI tests timing-dependent on slow
@@ -26,6 +28,10 @@ struct SubTimerApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView()
+                .environment(\.showsDeveloperTools, showsDeveloperTools)
+                .task {
+                    showsDeveloperTools = await DeveloperBuild.resolve()
+                }
         }
         .modelContainer(sharedModelContainer)
     }
