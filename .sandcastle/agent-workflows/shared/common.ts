@@ -21,6 +21,12 @@ export const writeJson = (filename: string, value: unknown): void => {
   );
 };
 
+// How long an agent may go without printing before Sandcastle stops it
+// (default 600 seconds). `scripts/check.sh` runs `xcodebuild -quiet`, which
+// prints nothing while the UI tests run, and a PR's UI classes can take over
+// 20 minutes (#132). Pass it to every `run` and `runWithExtraction`.
+export const agentIdleTimeoutSeconds = 45 * 60;
+
 // The one agent every factory workflow runs. It authenticates with a Claude
 // subscription. To bill the API instead, pass ANTHROPIC_API_KEY here and in
 // the workflow's env in place of CLAUDE_CODE_OAUTH_TOKEN.

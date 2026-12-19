@@ -341,13 +341,18 @@ jobs:
       - name: Mark blocked on failure
         if: contains(needs.*.result, 'failure')
         run: |
+          # The steps that failed, from the API. The agent ran in the explore
+          # job, so its output isn't here to quote; the logs link has it.
+          steps="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name] | join(", ")' || true)"
+          why="Failed at **${steps:-a step the API did not report}**."
           # Only the issues apply did not get to. One it did is already moved on.
           for n in $(jq -r '.[]' <<< "$BATCH"); do
             gh issue view "$n" --json labels --jq '.labels[].name' \
               | grep -qx "agent:in-progress" || continue
             gh issue edit "$n" --add-label "agent:blocked" || true
             gh issue comment "$n" --body \
-              "Explore run **failed** — [logs](${RUN_URL}). Re-add \`agent:explore\` to retry. <!-- factory:status -->"
+              "Explore run **failed** — [logs](${RUN_URL}). ${why} Re-add \`agent:explore\` to retry. <!-- factory:status -->"
           done
 
       - name: Always remove in-progress
