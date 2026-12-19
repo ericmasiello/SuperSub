@@ -4,10 +4,12 @@
 //
 //  Created by SubTimer on 12/15/26.
 //
-//  UI tests for the optional position offered when activating a benched
-//  player or picking the incoming player of a Manual Substitution (#92):
-//  a typed position or a tapped Preferred Position suggestion lands on the
-//  new Stint, and skipping the field opens the Stint with no position.
+//  UI tests for the optional position offered when picking the incoming
+//  player of a Manual Substitution (#92): a typed position or a tapped
+//  Preferred Position suggestion lands on the new Stint, and skipping the
+//  field opens the Stint with no position. Activating with the Bench row's
+//  "+" opens the Stint with no position: choosing one there went with the
+//  player actions sheet (ADR-0017).
 //
 
 import XCTest
@@ -43,10 +45,6 @@ final class IncomingPositionUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func rowActionButtons(status: String) -> XCUIElementQuery {
-        app.buttons.matching(NSPredicate(format: "identifier == 'player.row.\(status)' AND label == 'More'"))
-    }
-
     private var anyRowPositionLabel: XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Position: '")).firstMatch
     }
@@ -65,43 +63,19 @@ final class IncomingPositionUITests: XCTestCase {
         ).firstMatch
     }
 
-    /// Opens the Manual Substitution sheet for the first Active player.
+    /// Opens the Manual Substitution sheet for the first Active player, from
+    /// its row's "Sub Out" swipe action.
     private func openManualSubstitutionSheet() {
-        let activeButton = rowActionButtons(status: "active").firstMatch
+        let activeRow = app.playerRows(status: .active).firstMatch
         XCTAssertTrue(
-            activeButton.waitForExistence(timeout: UITestTimeout.launch),
+            activeRow.waitForExistence(timeout: UITestTimeout.launch),
             "Expected Active rows from the seeded fixture"
         )
-        activeButton.tap()
-        let substituteOut = app.buttons["Substitute Out"]
-        XCTAssertTrue(substituteOut.waitForExistence(timeout: UITestTimeout.standard))
-        substituteOut.tap()
+        tapSwipeAction("Sub Out", on: activeRow, in: app)
         XCTAssertTrue(
             manualSubstitutionTitle.waitForExistence(timeout: UITestTimeout.standard),
             "Manual substitution sheet should appear"
         )
-    }
-
-    /// Opens the actions sheet of the bench player at `index`, titled `name`.
-    private func openBenchActionsSheet(at index: Int, named name: String) {
-        let button = rowActionButtons(status: "bench").element(boundBy: index)
-        XCTAssertTrue(
-            button.waitForExistence(timeout: UITestTimeout.launch),
-            "Expected a bench row at index \(index) from the seeded fixture"
-        )
-        button.tap()
-        XCTAssertTrue(
-            app.navigationBars[name].waitForExistence(timeout: UITestTimeout.standard),
-            "Bench row \(index) should be \(name)"
-        )
-    }
-
-    /// Taps Activate Player and waits for the sheet to dismiss.
-    private func activateFromActionsSheet() {
-        let activateButton = app.buttons["Activate Player"]
-        XCTAssertTrue(activateButton.waitForExistence(timeout: UITestTimeout.short))
-        activateButton.tap()
-        XCTAssertTrue(waitForNonExistence(of: activateButton), "Actions sheet should dismiss")
     }
 
     // MARK: - Manual Substitution
@@ -159,63 +133,25 @@ final class IncomingPositionUITests: XCTestCase {
         charlieRow.tap()
         XCTAssertTrue(waitForNonExistence(of: manualSubstitutionTitle), "Sheet should dismiss")
 
-        XCTAssertEqual(rowActionButtons(status: "active").count, 2, "Charlie should have replaced Alice")
+        XCTAssertEqual(app.playerRows(status: .active).count, 2, "Charlie should have replaced Alice")
         XCTAssertFalse(anyRowPositionLabel.exists, "The Preferred Position must not be applied unless tapped")
     }
 
-    // MARK: - Activate from the player actions sheet
+    // MARK: - Activate with "+"
 
     @MainActor
-    func testActivateWithPreferredPositionSuggestion() {
-        openBenchActionsSheet(at: 0, named: Self.charlie)
-
-        let field = app.textFields["player.actions.incomingPosition"]
-        XCTAssertTrue(field.waitForExistence(timeout: UITestTimeout.short), "Sheet should offer a Position field")
-        XCTAssertNotEqual(
-            field.value as? String, Self.charliePreferredPosition,
-            "The Preferred Position must not be filled in automatically"
-        )
-        let suggestion = app.buttons["Use Preferred Position \(Self.charliePreferredPosition)"]
-        XCTAssertTrue(suggestion.exists, "Charlie's Preferred Position should be offered as a suggestion")
-        suggestion.tap()
-        XCTAssertEqual(field.value as? String, Self.charliePreferredPosition, "Tapping the suggestion fills the field")
-
-        activateFromActionsSheet()
-        XCTAssertTrue(
-            rowPositionLabel(Self.charliePreferredPosition).waitForExistence(timeout: UITestTimeout.short),
-            "Charlie's new Active row should show the suggested position"
-        )
-    }
-
-    @MainActor
-    func testActivateWithTypedPosition() {
-        openBenchActionsSheet(at: 1, named: Self.diana)
-
-        let field = app.textFields["player.actions.incomingPosition"]
-        XCTAssertTrue(field.waitForExistence(timeout: UITestTimeout.short), "Sheet should offer a Position field")
-        XCTAssertFalse(
-            app.buttons["incomingPosition.suggestion"].exists,
-            "A player without a Preferred Position gets no suggestion"
-        )
-        field.tap()
-        field.typeText("Goalie\n")
-
-        activateFromActionsSheet()
-        XCTAssertTrue(
-            rowPositionLabel("Goalie").waitForExistence(timeout: UITestTimeout.short),
-            "Diana's new Active row should show the typed position"
-        )
-    }
-
-    @MainActor
-    func testActivateSkippingPositionOpensStintWithNoPosition() {
-        openBenchActionsSheet(at: 0, named: Self.charlie)
-        activateFromActionsSheet()
+    func testActivateOpensStintWithNoPosition() {
+        let charlieRow = app.playerRow(status: .bench, named: Self.charlie)
+        XCTAssertTrue(charlieRow.waitForExistence(timeout: UITestTimeout.launch), "Fixture Bench should show Charlie")
+        for _ in 0 ..< 3 where !charlieRow.buttons["Activate"].isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        charlieRow.buttons["Activate"].tap()
 
         XCTAssertTrue(
-            rowActionButtons(status: "active").element(boundBy: 2).waitForExistence(timeout: UITestTimeout.short),
+            app.playerRow(status: .active, named: Self.charlie).waitForExistence(timeout: UITestTimeout.short),
             "Charlie should now be Active"
         )
-        XCTAssertFalse(anyRowPositionLabel.exists, "The Preferred Position must not be applied unless tapped")
+        XCTAssertFalse(anyRowPositionLabel.exists, "The Preferred Position must not be applied")
     }
 }

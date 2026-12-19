@@ -539,8 +539,8 @@ final class SettingsViewUITests: XCTestCase {
             dreamTeamOption.tap()
 
             XCTAssertTrue(app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.standard))
-            XCTAssertEqual(timerRowActionButtons(status: "active").count, 2)
-            XCTAssertEqual(timerRowActionButtons(status: "bench").count, 2)
+            XCTAssertEqual(app.playerRows(status: .active).count, 2)
+            XCTAssertEqual(app.playerRows(status: .bench).count, 2)
             XCTAssertTrue(app.staticTexts["Alice Johnson"].exists)
             XCTAssertTrue(app.staticTexts["Charlie Brown"].exists)
         }
@@ -724,11 +724,5 @@ final class SettingsViewUITests: XCTestCase {
         let saveButton = app.buttons["Save"]
         saveButton.tap()
         XCTAssertTrue(waitForNonExistence(of: saveButton), "Team editor should dismiss after Save")
-    }
-
-    /// Timer player rows' "More" buttons, scoped by `player.row.<status>`
-    /// (see `TimerViewUITests.playerRowActionButtons`).
-    private func timerRowActionButtons(status: String) -> XCUIElementQuery {
-        app.buttons.matching(NSPredicate(format: "identifier == 'player.row.\(status)' AND label == 'More'"))
     }
 }

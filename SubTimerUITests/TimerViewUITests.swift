@@ -10,7 +10,9 @@
 //  • Timer controls (play/pause) and accessibility of the initial screen state
 //  • Player status sections (active/bench/temporarily out)
 //  • Substitution functionality (automatic + manual)
-//  • Player action sheet interactions and status changes
+//  • Player row swipe actions and status changes
+//  • Reordering Active and Bench (long press and Reorder mode)
+//  • The play time in the navigation bar's title spot
 //  • Preferred time display and overtime warnings
 //  • Navigation and UI state changes
 //
@@ -50,24 +52,32 @@ final class TimerViewUITests: XCTestCase {
         app = nil
     }
 
-    // MARK: - Synchronization Helpers
+    // MARK: - Helpers
 
-    /// Each player row applies its `player.row.<status>` accessibility
-    /// identifier to the row's *children* rather than a single merged
-    /// element (SwiftUI decomposes the row into separate accessibility
-    /// elements here), so the row's `ellipsis.circle` action button - the
-    /// one actually wired to open the action sheet - is what carries that
-    /// identifier alongside its own explicit "More" label (set via
-    /// `.accessibilityLabel("More")` in `ActivePlayerRowView`/
-    /// `BenchPlayerRowView`, not left to the SF Symbol's implicit VoiceOver
-    /// label). Pass `status` ("active" or "bench") to scope to one section;
-    /// omit it to match either. Temporarily-out rows have no such button
-    /// (they only expose "Return to Bench"), so they're correctly excluded
-    /// from this query.
-    private func playerRowActionButtons(status: String? = nil) -> XCUIElementQuery {
-        let identifierClause = status.map { "identifier == 'player.row.\($0)'" }
-            ?? "identifier BEGINSWITH 'player.row'"
-        return app.buttons.matching(NSPredicate(format: "\(identifierClause) AND label == 'More'"))
+    /// The fixture's Active players are Alice Johnson then Bob Smith; its
+    /// Bench is Charlie Brown (Next Up) then Diana Prince.
+    private func activeRow(_ name: String) -> XCUIElement {
+        app.playerRow(status: .active, named: name)
+    }
+
+    private func benchRow(_ name: String) -> XCUIElement {
+        app.playerRow(status: .bench, named: name)
+    }
+
+    /// Scrolls the Timer screen until `element` is hittable and clear of the
+    /// pinned Substitute button, which floats over the bottom of the `List`;
+    /// gives up after a few swipes.
+    private func scrollUntilHittable(_ element: XCUIElement) {
+        let substitute = app.buttons["Substitute"]
+        func isClear() -> Bool {
+            element.exists && element.isHittable
+                && (!substitute.exists || element.frame.maxY <= substitute.frame.minY)
+        }
+        var remainingSwipes = 6
+        while !isClear(), remainingSwipes > 0 {
+            app.swipeUp(velocity: .slow)
+            remainingSwipes -= 1
+        }
     }
 
     // MARK: - Initial Timer Screen State
@@ -121,12 +131,13 @@ final class TimerViewUITests: XCTestCase {
             _ = tempOutSection.exists
         }
 
-        XCTContext.runActivity(named: "Player rows render with a tappable action button") { _ in
-            // XCUIElementQuery has no `isEmpty`, only `count` (an XCTest API constraint).
-            XCTAssertTrue(
-                // swiftlint:disable:next empty_count
-                playerRowActionButtons().count > 0,
-                "At least one player row should render its action ('More') button"
+        XCTContext.runActivity(named: "Player rows render, with no 'More' button or drag handles") { _ in
+            XCTAssertEqual(app.playerRows(status: .active).count, 2, "Fixture Active rows should render")
+            XCTAssertEqual(app.playerRows(status: .bench).count, 2, "Fixture Bench rows should render")
+            XCTAssertFalse(app.buttons["More"].exists, "Rows should have no 'More' button")
+            XCTAssertFalse(
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder '")).firstMatch.exists,
+                "Drag handles should only show in Reorder mode"
             )
         }
 
@@ -202,97 +213,99 @@ final class TimerViewUITests: XCTestCase {
         }
     }
 
-    // MARK: - Player Action Sheet Flow
+    // MARK: - Row Swipe Actions (ADR-0017)
 
-    /// Exercises `PlayerActionsSheetView` across every status transition it
-    /// actually supports - "Substitute Out"/"Mark Temporarily Out" for an
-    /// active player, and "Activate Player" for a benched player - all
-    /// against the same app launch. (There is no direct "bench an active
-    /// player" action in this sheet: benching only happens via substitution.)
+    /// A short swipe on an Active row reveals "Out" and "Sub Out"; on a
+    /// Bench row, "Out". Tapping a row opens nothing.
     @MainActor
-    // swiftlint:disable:next function_body_length
-    func testPlayerActionSheetFlow() {
-        XCTContext.runActivity(named: "Tapping an active player's row shows its status-appropriate actions") { _ in
-            let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
-                XCTFail("Expected at least one active player row from seeded fixture data")
-                return
-            }
+    func testSwipeRevealsRowActions() {
+        let alice = activeRow("Alice Johnson")
+        XCTAssertTrue(alice.waitForExistence(timeout: UITestTimeout.launch), "Fixture should show Alice as Active")
 
-            activeRowButtons.element(boundBy: 0).tap()
-
-            XCTAssertTrue(
-                app.buttons["Substitute Out"].waitForExistence(timeout: UITestTimeout.short),
-                "Substitute Out action should be available for an active player"
-            )
-            XCTAssertTrue(
-                app.buttons["Mark Temporarily Out"].exists,
-                "Mark Temporarily Out action should be available for an active player"
-            )
-
-            let closeButton = app.buttons["Close"]
-            closeButton.tap()
-            XCTAssertTrue(waitForNonExistence(of: closeButton), "Action sheet should dismiss")
-        }
-
-        XCTContext.runActivity(named: "Marking an active player temporarily out shows that section") { _ in
-            let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
-                XCTFail("Expected at least one active player row from seeded fixture data")
-                return
-            }
-
-            activeRowButtons.element(boundBy: 0).tap()
-
-            let tempOutButton = app.buttons["Mark Temporarily Out"]
-            guard tempOutButton.waitForExistence(timeout: UITestTimeout.short) else {
-                XCTFail("Mark Temporarily Out action should be available")
-                return
-            }
-            tempOutButton.tap()
-
-            let tempOutSection = app.staticTexts["Temporarily Out"]
-            XCTAssertTrue(
-                tempOutSection.waitForExistence(timeout: UITestTimeout.short), "Temporarily Out section should appear"
+        XCTContext.runActivity(named: "Tapping a row opens no sheet") { _ in
+            alice.tap()
+            XCTAssertFalse(
+                app.navigationBars["Alice Johnson"].waitForExistence(timeout: UITestTimeout.short),
+                "Tapping a row should not open a player actions sheet"
             )
         }
 
-        XCTContext.runActivity(named: "Activating a benched player moves them to Active Players") { _ in
-            let benchRowButtons = playerRowActionButtons(status: "bench")
-            guard benchRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
-                XCTFail("Expected at least one benched player row from seeded fixture data")
-                return
-            }
-
-            benchRowButtons.element(boundBy: 0).tap()
-
-            let activateButton = app.buttons["Activate Player"]
-            guard activateButton.waitForExistence(timeout: UITestTimeout.short) else {
-                // Only offered when the active roster has room; the previous
-                // activity already freed a slot, so this should normally be
-                // available, but close gracefully rather than fail if not.
-                app.buttons["Close"].tap()
-                return
-            }
-            activateButton.tap()
-
-            let activeSection = app.staticTexts["Active Players"]
+        XCTContext.runActivity(named: "An Active row offers Out and Sub Out") { _ in
+            alice.swipeLeft()
             XCTAssertTrue(
-                activeSection.waitForExistence(timeout: UITestTimeout.short),
-                "Active Players section should still exist after activating a player"
+                swipeActionButton("Out", in: app).waitForExistence(timeout: UITestTimeout.short),
+                "Active rows should offer Out"
+            )
+            XCTAssertTrue(swipeActionButton("Sub Out", in: app).exists, "Active rows should offer Sub Out")
+            alice.swipeRight()
+            XCTAssertTrue(
+                waitForNonExistence(of: swipeActionButton("Out", in: app)), "Swiping back should hide the actions"
             )
         }
+
+        XCTContext.runActivity(named: "A Bench row offers only Out") { _ in
+            let charlie = benchRow("Charlie Brown")
+            scrollUntilHittable(charlie)
+            charlie.swipeLeft()
+            XCTAssertTrue(
+                swipeActionButton("Out", in: app).waitForExistence(timeout: UITestTimeout.short),
+                "Bench rows should offer Out"
+            )
+            XCTAssertFalse(swipeActionButton("Sub Out", in: app).exists, "Bench rows have no Sub Out")
+        }
+    }
+
+    /// A full swipe on an Active row fires its first action, "Out": the
+    /// player moves to Temporarily Out.
+    @MainActor
+    func testFullSwipeOnActiveRowMarksTemporarilyOut() {
+        let bob = activeRow("Bob Smith")
+        XCTAssertTrue(bob.waitForExistence(timeout: UITestTimeout.launch), "Fixture should show Bob as Active")
+
+        fullSwipe(bob)
+
+        XCTAssertTrue(waitForNonExistence(of: bob), "Bob should leave the Active section")
+        let returnBob = app.buttons["Return Bob Smith to Bench"]
+        scrollUntilHittable(returnBob)
+        XCTAssertTrue(returnBob.exists, "Bob should be listed as Temporarily Out")
+    }
+
+    /// A full swipe on a Bench row marks that player Temporarily Out.
+    @MainActor
+    func testFullSwipeOnBenchRowMarksTemporarilyOut() {
+        let diana = benchRow("Diana Prince")
+        XCTAssertTrue(diana.waitForExistence(timeout: UITestTimeout.launch), "Fixture should show Diana on the Bench")
+        scrollUntilHittable(diana)
+
+        fullSwipe(diana)
+
+        XCTAssertTrue(waitForNonExistence(of: diana), "Diana should leave the Bench")
+        let returnDiana = app.buttons["Return Diana Prince to Bench"]
+        scrollUntilHittable(returnDiana)
+        XCTAssertTrue(returnDiana.exists, "Diana should be listed as Temporarily Out")
+    }
+
+    /// The Bench row's "+" still activates a player in one tap.
+    @MainActor
+    func testActivateButtonMovesBenchPlayerToActive() {
+        let charlie = benchRow("Charlie Brown")
+        XCTAssertTrue(charlie.waitForExistence(timeout: UITestTimeout.launch))
+        scrollUntilHittable(charlie)
+        charlie.buttons["Activate"].tap()
+        XCTAssertTrue(
+            activeRow("Charlie Brown").waitForExistence(timeout: UITestTimeout.short),
+            "Charlie should be Active after tapping +"
+        )
     }
 
     // MARK: - Substitution Flows
 
     /// Combines the automatic substitute-button flow with the manual
-    /// substitution flow, which is reached via an active player's action
-    /// sheet ("Substitute Out") rather than a standalone button on the main
-    /// screen - `ManualSubstitutionSheetView` presents a plain list of bench
-    /// players to sub in, titled "Select Player to Sub In".
+    /// substitution flow, which is reached via an Active row's "Sub Out"
+    /// swipe action rather than a standalone button on the main screen -
+    /// `ManualSubstitutionSheetView` presents a plain list of bench players
+    /// to sub in, titled "Select Player to Sub In".
     @MainActor
-    // swiftlint:disable:next function_body_length
     func testSubstitutionFlows() {
         XCTContext.runActivity(named: "Automatic substitution keeps the user on the Timer view") { _ in
             let subButton = app.buttons["Substitute"]
@@ -308,20 +321,9 @@ final class TimerViewUITests: XCTestCase {
             )
         }
 
-        XCTContext.runActivity(named: "Manual substitution via the action sheet can be cancelled") { _ in
-            let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
-                XCTFail("Expected at least one active player row from seeded fixture data")
-                return
-            }
-            activeRowButtons.element(boundBy: 0).tap()
-
-            let substituteOutButton = app.buttons["Substitute Out"]
-            guard substituteOutButton.waitForExistence(timeout: UITestTimeout.short) else {
-                XCTFail("Substitute Out action should be available")
-                return
-            }
-            substituteOutButton.tap()
+        XCTContext.runActivity(named: "Manual substitution via Sub Out can be cancelled") { _ in
+            let firstActiveRow = app.playerRows(status: .active).firstMatch
+            tapSwipeAction("Sub Out", on: firstActiveRow, in: app)
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
             guard sheetTitle.waitForExistence(timeout: UITestTimeout.standard) else {
@@ -335,20 +337,9 @@ final class TimerViewUITests: XCTestCase {
             XCTAssertTrue(waitForNonExistence(of: sheetTitle), "Sheet should dismiss on cancel")
         }
 
-        XCTContext.runActivity(named: "Manual substitution via the action sheet can select a bench player") { _ in
-            let activeRowButtons = playerRowActionButtons(status: "active")
-            guard activeRowButtons.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
-                XCTFail("Expected at least one active player row from seeded fixture data")
-                return
-            }
-            activeRowButtons.element(boundBy: 0).tap()
-
-            let substituteOutButton = app.buttons["Substitute Out"]
-            guard substituteOutButton.waitForExistence(timeout: UITestTimeout.short) else {
-                XCTFail("Substitute Out action should be available")
-                return
-            }
-            substituteOutButton.tap()
+        XCTContext.runActivity(named: "Manual substitution via Sub Out can select a bench player") { _ in
+            let firstActiveRow = app.playerRows(status: .active).firstMatch
+            tapSwipeAction("Sub Out", on: firstActiveRow, in: app)
 
             let sheetTitle = app.navigationBars["Select Player to Sub In"]
             guard sheetTitle.waitForExistence(timeout: UITestTimeout.short) else {
@@ -436,19 +427,14 @@ final class TimerViewUITests: XCTestCase {
                 _ = activeSection.waitForExistence(timeout: UITestTimeout.short)
             }
 
-            // Change player status
-            let rowActionButtons = playerRowActionButtons()
-            // XCUIElementQuery has no `isEmpty`, only `count` (an XCTest API constraint).
-            // swiftlint:disable:next empty_count
-            if rowActionButtons.count > 0 {
-                let closeButton = app.buttons["Close"]
-                rowActionButtons.element(boundBy: 0).tap()
-                _ = closeButton.waitForExistence(timeout: UITestTimeout.short)
-
-                // Close the action sheet without changing anything
-                if closeButton.exists {
-                    closeButton.tap()
-                    _ = waitForNonExistence(of: closeButton)
+            // Open a Manual Substitution and cancel it without changing anything
+            let firstActiveRow = app.playerRows(status: .active).firstMatch
+            if firstActiveRow.exists {
+                tapSwipeAction("Sub Out", on: firstActiveRow, in: app)
+                let cancelButton = app.buttons["Cancel"]
+                if cancelButton.waitForExistence(timeout: UITestTimeout.short) {
+                    cancelButton.tap()
+                    _ = waitForNonExistence(of: cancelButton)
                 }
             }
 
@@ -461,5 +447,94 @@ final class TimerViewUITests: XCTestCase {
                 "Timer view should still be functional"
             )
         }
+    }
+
+    // MARK: - Reordering (#41, ADR-0017)
+
+    /// Without Reorder mode, long-pressing Diana (second on the Bench) and
+    /// dragging her above Charlie (Next Up) makes Diana Next Up: her row
+    /// moves to the top of the Bench, and the Substitute button brings her in.
+    @MainActor
+    func testLongPressDraggingBenchRowAboveNextUpChangesNextUp() {
+        let charlie = benchRow("Charlie Brown")
+        let diana = benchRow("Diana Prince")
+        XCTAssertTrue(diana.waitForExistence(timeout: UITestTimeout.launch), "Fixture Bench should show Diana")
+        scrollUntilHittable(diana)
+        XCTAssertLessThan(charlie.frame.minY, diana.frame.minY, "Charlie should start as Next Up")
+
+        let dragStart = diana.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        let dropAbove = charlie.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.1))
+        dragStart.press(forDuration: 1.0, thenDragTo: dropAbove, withVelocity: .slow, thenHoldForDuration: 0.5)
+
+        let dianaFirst = NSPredicate { _, _ in diana.frame.minY < charlie.frame.minY }
+        let reordered = XCTNSPredicateExpectation(predicate: dianaFirst, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [reordered], timeout: UITestTimeout.standard), .completed,
+            "Diana should be Next Up after dragging her above Charlie"
+        )
+
+        app.buttons["Substitute"].tap()
+        XCTAssertTrue(
+            activeRow("Diana Prince").waitForExistence(timeout: UITestTimeout.standard),
+            "The Substitute button should bring in the new Next Up, Diana"
+        )
+    }
+
+    /// The Reorder toolbar button shows the drag handles and reads "Done";
+    /// tapping Done hides them again.
+    @MainActor
+    func testReorderModeShowsAndHidesDragHandles() {
+        let reorderButton = app.buttons["timer.reorder"]
+        XCTAssertTrue(reorderButton.waitForExistence(timeout: UITestTimeout.launch), "Reorder button should show")
+        XCTAssertEqual(reorderButton.label, "Reorder")
+        let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder '"))
+        XCTAssertFalse(handles.firstMatch.exists, "No drag handles outside Reorder mode")
+
+        reorderButton.tap()
+        XCTAssertTrue(handles.firstMatch.waitForExistence(timeout: UITestTimeout.short), "Drag handles should show")
+        XCTAssertEqual(reorderButton.label, "Done", "The button should read Done in Reorder mode")
+
+        reorderButton.tap()
+        XCTAssertTrue(waitForNonExistence(of: handles.firstMatch), "Done should hide the drag handles")
+        XCTAssertEqual(reorderButton.label, "Reorder")
+    }
+
+    // MARK: - Play Time in the Navigation Bar (#41)
+
+    /// Once the full timer scrolls out of view, the play time takes the
+    /// title's spot in the navigation bar; tapping it scrolls back.
+    @MainActor
+    func testNavigationBarPlayTimeAppearsOnScrollAndReturnsToTimer() {
+        let playTime = app.buttons["timer.navigationPlayTime"]
+        let startButton = app.buttons.matching(identifier: "timer.play.pause").firstMatch
+        XCTAssertTrue(startButton.waitForExistence(timeout: UITestTimeout.launch), "Timer controls should show")
+        XCTAssertFalse(playTime.exists, "The play time should be hidden at the top")
+
+        // The fixture alone is too short to scroll the full timer away, so
+        // add Ad-hoc Players to the Bench first.
+        for name in ["Guest One", "Guest Two", "Guest Three"] {
+            app.buttons["timer.addAdHocPlayer"].tap()
+            let nameField = app.textFields["adHocPlayer.name"]
+            XCTAssertTrue(nameField.waitForExistence(timeout: UITestTimeout.standard), "Name sheet should appear")
+            nameField.tap()
+            nameField.typeText(name)
+            app.buttons["Add"].tap()
+            XCTAssertTrue(waitForNonExistence(of: nameField), "Name sheet should dismiss after adding")
+        }
+
+        var remainingSwipes = 4
+        while !playTime.exists, remainingSwipes > 0 {
+            app.swipeUp()
+            remainingSwipes -= 1
+        }
+        XCTAssertTrue(
+            playTime.waitForExistence(timeout: UITestTimeout.short),
+            "The play time should show once the full timer scrolls away"
+        )
+        XCTAssertTrue(playTime.label.hasPrefix("Current play time"))
+
+        playTime.tap()
+        XCTAssertTrue(waitForNonExistence(of: playTime), "Tapping the play time should scroll back to the timer")
+        XCTAssertTrue(startButton.isHittable, "Timer controls should be back on screen")
     }
 }

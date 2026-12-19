@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Component for displaying a single benched player row
+/// One Bench player's row, with the "+" Activate button when there's room.
+/// Its other action comes from the section's swipe actions (ADR-0017).
 struct BenchPlayerRowView: View {
     // MARK: - Properties
 
@@ -15,7 +16,6 @@ struct BenchPlayerRowView: View {
     let totalPlayTime: TimeInterval
     let isNextUp: Bool
     let canActivate: Bool
-    let onTap: () -> Void
     let onActivate: () -> Void
     var isAdHoc = false
 
@@ -32,7 +32,6 @@ struct BenchPlayerRowView: View {
         HStack {
             playerInfo
             Spacer()
-            moreButton
             if canActivate {
                 activateButton
             }
@@ -63,23 +62,15 @@ struct BenchPlayerRowView: View {
         }
     }
 
-    private var moreButton: some View {
-        Button(action: onTap) {
-            Image(systemName: "ellipsis.circle")
-                .font(.title2)
-                .foregroundStyle(.appPurple)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("More")
-    }
-
     private var activateButton: some View {
         Button(action: onActivate) {
             Image(systemName: "plus.circle.fill")
                 .font(.title2)
                 .foregroundStyle(.green)
         }
-        .buttonStyle(.plain)
+        // Borderless, so only the button (not the whole List row) takes the
+        // tap: tapping the row itself does nothing (ADR-0017).
+        .buttonStyle(.borderless)
         .accessibilityLabel("Activate")
     }
 }
@@ -92,7 +83,6 @@ struct BenchPlayerRowView: View {
         totalPlayTime: 180,
         isNextUp: false,
         canActivate: false,
-        onTap: { print("Player tapped") },
         onActivate: { print("Activate tapped") }
     )
     .padding()
@@ -104,7 +94,6 @@ struct BenchPlayerRowView: View {
         totalPlayTime: 240,
         isNextUp: true,
         canActivate: false,
-        onTap: { print("Player tapped") },
         onActivate: { print("Activate tapped") }
     )
     .padding()
@@ -116,7 +105,6 @@ struct BenchPlayerRowView: View {
         totalPlayTime: 120,
         isNextUp: false,
         canActivate: true,
-        onTap: { print("Player tapped") },
         onActivate: { print("Activate tapped") }
     )
     .padding()
@@ -128,7 +116,6 @@ struct BenchPlayerRowView: View {
         totalPlayTime: 60,
         isNextUp: true,
         canActivate: true,
-        onTap: { print("Player tapped") },
         onActivate: { print("Activate tapped") }
     )
     .padding()
@@ -140,7 +127,6 @@ struct BenchPlayerRowView: View {
         totalPlayTime: 0,
         isNextUp: false,
         canActivate: true,
-        onTap: { print("Player tapped") },
         onActivate: { print("Activate tapped") }
     )
     .padding()

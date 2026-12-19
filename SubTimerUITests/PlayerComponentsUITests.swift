@@ -20,8 +20,6 @@
 
 import XCTest
 
-// swiftlint:disable file_length
-
 final class PlayerComponentsUITests: XCTestCase {
     // Standard XCTest UI-test scaffolding: `app` is always assigned in
     // `setUpWithError` before any test method runs, so the implicit unwrap
@@ -55,28 +53,13 @@ final class PlayerComponentsUITests: XCTestCase {
 
     // MARK: - Row Query Helpers
 
-    /// `ActivePlayerRowView`/`BenchPlayerRowView` apply their
-    /// `.accessibilityIdentifier("player.row.<status>")` to an HStack that
-    /// also contains an interactive "More" button; SwiftUI pushes that
-    /// identifier onto the button's leaves rather than the List row itself,
-    /// so matching cells that *contain* that button finds the actual row -
-    /// including its name/time text - regardless of where the identifier
-    /// physically surfaces.
-    private func playerRow(status: String) -> XCUIElementQuery {
-        app.cells.containing(.button, identifier: "player.row.\(status)")
+    /// The List cells of one section's player rows (see
+    /// `XCUIApplication.playerRows(status:)`).
+    private func playerRow(status: PlayerRowStatus) -> XCUIElementQuery {
+        app.playerRows(status: status)
     }
 
-    /// Scopes to the row's action button within an already-located row,
-    /// mirroring `TimerViewUITests.playerRowActionButtons`'s defensive
-    /// `identifier AND label` match.
-    private func moreButton(in row: XCUIElement, status: String) -> XCUIElement {
-        row.buttons.matching(
-            NSPredicate(format: "identifier == 'player.row.\(status)' AND label == 'More'")
-        ).firstMatch
-    }
-
-    /// Temporarily-out rows render in a `LazyVStack`, not a `List`, so
-    /// there's no row-level cell to query. Matches any such button without
+    /// Matches any Temporarily Out row's own button without
     /// caring which player - each one's real label is "Return <name> to
     /// Bench" (see `TemporarilyOutPlayerRowView`); use
     /// `returnToBenchButton(for:)` when that distinction matters.
@@ -90,8 +73,7 @@ final class PlayerComponentsUITests: XCTestCase {
         app.buttons["Return \(name) to Bench"]
     }
 
-    /// `TemporarilyOutSectionView` lays out its rows in a `LazyVStack`
-    /// inside the screen's outer `ScrollView`, so a row below the fold
+    /// The Timer screen is one lazily-loaded `List`, so a row below the fold
     /// (e.g. the seeded temp-out player, which sits below Active Players
     /// and Bench) isn't materialized into the accessibility tree until it
     /// scrolls into view. Swipes up until `element` exists or gives up.
@@ -107,7 +89,7 @@ final class PlayerComponentsUITests: XCTestCase {
 
     /// Finds the row (of a given status) whose displayed name matches
     /// `name`, without looping over `allElementsBoundByIndex`.
-    private func row(status: String, named name: String) -> XCUIElement {
+    private func row(status: PlayerRowStatus, named name: String) -> XCUIElement {
         playerRow(status: status).containing(
             NSPredicate(format: "elementType == \(XCUIElement.ElementType.staticText.rawValue) AND label == %@", name)
         ).firstMatch
@@ -139,7 +121,7 @@ final class PlayerComponentsUITests: XCTestCase {
         XCTContext.runActivity(named: "Bench section header and seeded players") { _ in
             XCTAssertTrue(app.staticTexts["Bench"].exists, "Bench header should exist")
             XCTAssertGreaterThan(
-                playerRow(status: "bench").count, 0,
+                playerRow(status: .bench).count, 0,
                 "Seeded fixture should have benched players"
             )
         }
@@ -158,13 +140,13 @@ final class PlayerComponentsUITests: XCTestCase {
             )
         }
 
-        // Runs last: the seeded temp-out player's row lives in a `LazyVStack`
-        // below Active Players and Bench, so this must scroll past the
+        // Runs last: the Temporarily Out section sits below Active Players
+        // and Bench in the screen's lazily-loaded `List`, so this must scroll past the
         // stability check above rather than before it (see
         // `scrollUntilVisible`'s doc comment).
         XCTContext.runActivity(named: "Temporarily Out section appears for the seeded temp-out player") { _ in
             XCTAssertTrue(
-                app.staticTexts["Temporarily Out"].waitForExistence(timeout: UITestTimeout.short),
+                scrollUntilVisible(app.staticTexts["Temporarily Out"]),
                 "Temporarily Out section should appear when a player has that status"
             )
             XCTAssertTrue(
@@ -177,19 +159,19 @@ final class PlayerComponentsUITests: XCTestCase {
     // MARK: - Active Player Row Content
 
     /// Consolidates every read-only check against a single active player
-    /// row: name, current play time, and its accessible action button.
+    /// row: name, current play time, and its swipe actions.
     ///
     /// The dropped `testActivePlayerRowAccessibility` originally asserted
     /// `firstRow.value` was non-nil, but that never actually ran under the
     /// old `app.cells.matching(identifier:)` query (always zero matches).
     /// With the query fixed, a `Cell`/row container turns out to have no
     /// accessibility "value" trait (confirmed via `app.debugDescription`),
-    /// so that check is replaced below with a real one - that the row's
-    /// action button is present and enabled - rather than restoring an
+    /// so that check is replaced below with a real one - that swiping the
+    /// row reveals its enabled actions - rather than restoring an
     /// assertion that would now fail.
     @MainActor
     func testActivePlayerRowRendersContent() {
-        let activeRows = playerRow(status: "active")
+        let activeRows = playerRow(status: .active)
         guard activeRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one active player row from seeded fixture data")
             return
@@ -207,10 +189,14 @@ final class PlayerComponentsUITests: XCTestCase {
             XCTAssertTrue(timeDisplay.exists, "Active player should display current play time")
         }
 
-        XCTContext.runActivity(named: "Row exposes an accessible 'More' action button") { _ in
-            let button = moreButton(in: firstRow, status: "active")
-            XCTAssertTrue(button.exists, "Active player row should have an accessible action button")
-            XCTAssertTrue(button.isEnabled, "Action button should be enabled")
+        XCTContext.runActivity(named: "Row offers its actions by swipe, with no 'More' button") { _ in
+            XCTAssertFalse(firstRow.buttons["More"].exists, "Active rows should have no 'More' button")
+            firstRow.swipeLeft()
+            XCTAssertTrue(
+                swipeActionButton("Sub Out", in: app).waitForExistence(timeout: UITestTimeout.short),
+                "Swiping an Active row should reveal Sub Out"
+            )
+            XCTAssertTrue(swipeActionButton("Out", in: app).isEnabled, "The Out action should be enabled")
         }
     }
 
@@ -221,7 +207,7 @@ final class PlayerComponentsUITests: XCTestCase {
     /// active row (bench rows show "Total:", active rows show a bare time).
     @MainActor
     func testBenchPlayerRowRendersContent() {
-        let benchRows = playerRow(status: "bench")
+        let benchRows = playerRow(status: .bench)
         guard benchRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one benched player row from seeded fixture data")
             return
@@ -242,7 +228,7 @@ final class PlayerComponentsUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Renders distinctly from an active row") { _ in
-            let activeRows = playerRow(status: "active")
+            let activeRows = playerRow(status: .active)
             XCTAssertTrue(activeRows.firstMatch.exists, "Active rows should also exist alongside bench rows")
             let activeTotalTimeLabel = activeRows.element(boundBy: 0).staticTexts.matching(
                 NSPredicate(format: "label CONTAINS[c] 'Total:'")
@@ -260,8 +246,8 @@ final class PlayerComponentsUITests: XCTestCase {
     /// active/bench player has a unique displayed name.
     @MainActor
     func testMultiplePlayerRowsRenderWithUniqueIdentity() {
-        let activeRows = playerRow(status: "active")
-        let benchRows = playerRow(status: "bench")
+        let activeRows = playerRow(status: .active)
+        let benchRows = playerRow(status: .bench)
         let tempOutRows = returnToBenchButtons()
 
         XCTContext.runActivity(named: "At least one player row renders across all sections") { _ in
@@ -302,7 +288,7 @@ final class PlayerComponentsUITests: XCTestCase {
     @MainActor
     // swiftlint:disable:next function_body_length
     func testPlayerRowStatusTransitionFlow() {
-        let activeRows = playerRow(status: "active")
+        let activeRows = playerRow(status: .active)
         guard activeRows.firstMatch.waitForExistence(timeout: UITestTimeout.standard) else {
             XCTFail("Expected at least one active player row from seeded fixture data")
             return
@@ -311,25 +297,18 @@ final class PlayerComponentsUITests: XCTestCase {
         var transitionedPlayerName = ""
 
         XCTContext.runActivity(
-            named: "Tapping an active row's action button marks the player temporarily out"
+            named: "An active row's Out swipe action marks the player temporarily out"
         ) { _ in
             let firstRow = activeRows.element(boundBy: 0)
             transitionedPlayerName = firstRow.staticTexts.element(boundBy: 0).label
 
-            moreButton(in: firstRow, status: "active").tap()
-
-            let tempOutButton = app.buttons["Mark Temporarily Out"]
-            guard tempOutButton.waitForExistence(timeout: UITestTimeout.short) else {
-                XCTFail("Mark Temporarily Out action should be available for an active player")
-                return
-            }
-            tempOutButton.tap()
+            tapSwipeAction("Out", on: firstRow, in: app)
 
             XCTAssertTrue(
                 app.staticTexts["Temporarily Out"].waitForExistence(timeout: UITestTimeout.short),
                 "Temporarily Out section should appear"
             )
-            // The temp-out row lives in a `LazyVStack` below the fold (see
+            // The temp-out row sits below the fold in the lazy `List` (see
             // `scrollUntilVisible`), so it must be scrolled into view before
             // it exists in the accessibility tree.
             XCTAssertTrue(
@@ -359,18 +338,16 @@ final class PlayerComponentsUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Activating a benched player moves them to Active Players") { _ in
-            let benchRow = row(status: "bench", named: transitionedPlayerName)
+            let benchRow = row(status: .bench, named: transitionedPlayerName)
             guard benchRow.waitForExistence(timeout: UITestTimeout.short) else {
                 XCTFail("Expected to find \(transitionedPlayerName) back on the bench")
                 return
             }
-            moreButton(in: benchRow, status: "bench").tap()
-
-            let activateButton = app.buttons["Activate Player"]
-            guard activateButton.waitForExistence(timeout: UITestTimeout.short) else {
-                // Only offered when the active roster has room; close
-                // gracefully rather than fail if capacity was reached.
-                app.buttons["Close"].tap()
+            // "+" only shows when the active roster has room; the fixture
+            // has room, and marking a player out above freed another slot.
+            let activateButton = benchRow.buttons["Activate"]
+            guard activateButton.exists else {
+                XCTFail("Expected an Activate button on \(transitionedPlayerName)'s Bench row")
                 return
             }
             activateButton.tap()
@@ -390,7 +367,7 @@ final class PlayerComponentsUITests: XCTestCase {
         // `.cells.matching(identifier:)` form, which always returns zero
         // matches and would measure querying an empty collection instead.
         measure(metrics: [XCTClockMetric()]) {
-            _ = playerRow(status: "active").count
+            _ = playerRow(status: .active).count
         }
     }
 

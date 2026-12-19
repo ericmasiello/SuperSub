@@ -15,15 +15,7 @@ import ActivityKit
 import SwiftData
 import SwiftUI
 
-private struct TimerVisibilityPreferenceKey: PreferenceKey {
-    static let defaultValue: CGRect = .zero
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
-        value = nextValue()
-    }
-}
-
 private enum TimerSheet: Identifiable {
-    case playerActions(Player)
     case manualSubstitution(playerToSubOut: Player)
     case gameSettings
     case addAdHocPlayer
@@ -34,8 +26,6 @@ private enum TimerSheet: Identifiable {
             "gameSettings"
         case .addAdHocPlayer:
             "addAdHocPlayer"
-        case .playerActions(let player):
-            "playerActions-\(player.id)"
         case .manualSubstitution(let player):
             "manualSubstitution-\(player.id)"
         }
@@ -46,6 +36,10 @@ private enum TimerSheet: Identifiable {
 // 250-line ceiling; extracting further is future work, not this ticket.
 // swiftlint:disable:next type_body_length
 struct TimerView: View {
+    /// The screen's title: the large title, the small one that replaces it
+    /// in the bar, and the hidden copy measured to time that swap.
+    private static let title: LocalizedStringKey = "Super Sub"
+
     @Environment(\.modelContext) private var modelContext
     @CurrentTeam private var team: Team
     @Query private var games: [Game]
@@ -56,7 +50,16 @@ struct TimerView: View {
     @State private var currentGame: Game?
     @State private var showPinnedButton = false
     @State private var overtimeUpdateWork: DispatchWorkItem?
-    @State private var showCompactTimer = false
+    /// Reorder mode: the `List` is in edit mode, showing drag handles, only
+    /// while this is on. Outside it a long press drags a row (ADR-0017).
+    @State private var isReordering = false
+    /// How far the `List` has scrolled past its top, and the height of its
+    /// timer row; together they decide the navigation bar's title spot.
+    @State private var scrolledDistance: CGFloat = 0
+    @State private var timerHeaderHeight: CGFloat = 0
+    /// The large "Super Sub" title's text height, so the small title fades
+    /// in only once the large one is under the bar, at any text size.
+    @State private var largeTitleTextHeight: CGFloat = 0
 
     var gameManager: GameManager { GameManager(context: modelContext) }
     var teamManager: TeamManager { TeamManager(context: modelContext) }
@@ -134,14 +137,20 @@ struct TimerView: View {
                     mainTimerView
                 }
             }
-            .navigationTitle("Super Sub")
+            .navigationTitle(Self.title)
             .toolbar { toolbarContent }
             .onAppear {
                 initializeViewModel(allPlayers: roster)
                 syncGameToCurrentTeam()
             }
             .onChange(of: team.id) {
+                isReordering = false
                 syncGameToCurrentTeam()
+            }
+            // The Reorder/Done button hides with an empty roster, so leave
+            // Reorder mode rather than strand the List in edit mode.
+            .onChange(of: roster.isEmpty) { _, isEmpty in
+                if isEmpty { isReordering = false }
             }
             .sheet(item: $activeSheet, content: sheetContent)
         }
@@ -150,8 +159,6 @@ struct TimerView: View {
     @ViewBuilder
     private func sheetContent(_ sheet: TimerSheet) -> some View {
         switch sheet {
-        case .playerActions(let player):
-            playerActionsSheet(player: player)
         case .manualSubstitution(let playerToSubOut):
             manualSubstitutionSheet(playerToSubOut: playerToSubOut)
         case .gameSettings:
@@ -174,6 +181,15 @@ struct TimerView: View {
         if $team.allTeams.count > 1 {
             ToolbarItem(placement: .topBarLeading) {
                 teamSwitcher
+            }
+        }
+        if !roster.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(isReordering ? "Done" : "Reorder") {
+                    withAnimation { isReordering.toggle() }
+                }
+                .bold(isReordering)
+                .accessibilityIdentifier("timer.reorder")
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -227,25 +243,32 @@ struct TimerView: View {
         }
     }
 
+    /// One `List` holds the whole screen, so the timer, Active, Bench and
+    /// Temporarily Out scroll together (#41). It is in edit mode only in
+    /// Reorder mode. Nothing here changes the `List`'s insets while it
+    /// scrolls: the compact play time lives in the navigation bar's title
+    /// spot, so a fast fling back to the top settles in one motion.
     private func scrollableContent(scrollProxy: ScrollViewProxy) -> some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                timerControlsSection
-                    .id("timerControls")
-                preferredTimeDisplay
-                    .background(timerVisibilityTracker)
-                activePlayersSection
-                benchSection
-                if !temporarilyOutPlayers.isEmpty {
-                    temporarilyOutSection
-                }
+        List {
+            timerHeaderRow
+            activePlayersSection
+            benchSection
+            if !temporarilyOutPlayers.isEmpty {
+                temporarilyOutSection
             }
-            .padding()
         }
-        .coordinateSpace(name: "timerScroll")
-        .onPreferenceChange(TimerVisibilityPreferenceKey.self, perform: handleTimerVisibilityChange)
-        .safeAreaInset(edge: .top) {
-            compactTimerBar(scrollProxy: scrollProxy)
+        .timerListStyle(editMode: isReordering ? .active : .inactive)
+        .onScrollGeometryChange(
+            for: CGFloat.self,
+            of: { $0.contentOffset.y + $0.contentInsets.top },
+            action: { _, distance in scrolledDistance = distance }
+        )
+        .toolbar {
+            // `.title` is the small title's own spot, leading-aligned, so the
+            // play time takes the title's place without moving sideways.
+            ToolbarItem(placement: .title) {
+                navigationTitleContent(scrollProxy: scrollProxy)
+            }
         }
         .safeAreaInset(edge: .bottom) {
             pinnedSubstituteButton
@@ -255,39 +278,72 @@ struct TimerView: View {
         .onAppear(perform: animatePinnedButtonIn)
     }
 
-    private var timerVisibilityTracker: some View {
-        GeometryReader { geo in
-            Color.clear.preference(
-                key: TimerVisibilityPreferenceKey.self,
-                value: geo.frame(in: .named("timerScroll"))
-            )
+    /// The timer controls and the Preferred Play Time display, as the
+    /// `List`'s first row. Once it has scrolled out of view, the navigation
+    /// bar shows the play time, and tapping that scrolls back here.
+    private var timerHeaderRow: some View {
+        VStack(spacing: 24) {
+            timerControlsSection
+            preferredTimeDisplay
         }
+        // Borderless, so Start and Reset each take their own taps instead
+        // of the List row firing both.
+        .buttonStyle(.borderless)
+        .padding(.top, 16)
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { timerHeaderHeight = $0 }
+        .background(alignment: .topLeading) { largeTitleMeasurement }
+        .id("timerControls")
+        .playerSectionRow()
+        .moveDisabled(true)
     }
 
-    private func handleTimerVisibilityChange(_ frame: CGRect) {
-        let isVisible = frame.maxY > 0
-        if showCompactTimer != !isVisible {
-            withAnimation(.easeInOut(duration: 0.25)) {
-                showCompactTimer = !isVisible
+    /// An invisible copy of the title in the navigation bar's large title
+    /// font. The bar's own title can't be measured from SwiftUI, but this
+    /// one grows with Dynamic Type the same way.
+    private var largeTitleMeasurement: some View {
+        Text(Self.title)
+            .font(.largeTitle.bold())
+            .fixedSize()
+            .hidden()
+            .accessibilityHidden(true)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { largeTitleTextHeight = $0 }
+    }
+
+    /// The navigation bar's title spot: nothing at the top, "Super Sub" once
+    /// the large title scrolls under the bar, then the play time once the
+    /// full timer scrolls away, cross-fading in the same place.
+    private func navigationTitleContent(scrollProxy: ScrollViewProxy) -> some View {
+        let title = TimerNavigationTitle(
+            scrolledDistance: Double(scrolledDistance), timerHeight: Double(timerHeaderHeight),
+            largeTitleTextHeight: Double(largeTitleTextHeight)
+        )
+        let elapsed = timerViewModel?.elapsedTime ?? 0
+        let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
+        let isOvertime = PlayTimeStatus(elapsed: elapsed, preferredPlayTimeSeconds: limit).isOvertime
+        // Each item leaves the view while it's invisible, so VoiceOver and
+        // UI tests only find what's on screen.
+        return ZStack(alignment: .leading) {
+            if title.titleOpacity > 0 {
+                Text(Self.title)
+                    .opacity(title.titleOpacity)
+            }
+            if title.showsPlayTime {
+                Button {
+                    withAnimation { scrollProxy.scrollTo("timerControls", anchor: .top) }
+                } label: {
+                    Text(TimeFormatter.format(elapsed))
+                        .monospacedDigit()
+                        .foregroundStyle(isOvertime ? .red : .primary)
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity)
+                .accessibilityLabel("Current play time: \(TimeFormatter.format(elapsed))")
+                .accessibilityHint("Scrolls back to the full timer")
+                .accessibilityIdentifier("timer.navigationPlayTime")
             }
         }
-    }
-
-    @ViewBuilder
-    private func compactTimerBar(scrollProxy: ScrollViewProxy) -> some View {
-        if showCompactTimer {
-            let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
-            CompactTimerBarView(
-                currentPlayDuration: timerViewModel?.elapsedTime ?? 0,
-                preferredPlayTimeSeconds: limit,
-                onTap: {
-                    withAnimation {
-                        scrollProxy.scrollTo("timerControls", anchor: .top)
-                    }
-                }
-            )
-            .transition(.move(edge: .top).combined(with: .opacity))
-        }
+        .font(.headline)
+        .animation(.easeInOut(duration: 0.25), value: title.showsPlayTime)
     }
 
     private func animatePinnedButtonIn() {
@@ -331,10 +387,11 @@ struct TimerView: View {
             players: activePlayers,
             maxActiveCount: maxActive,
             currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
-            onPlayerTap: { player in activeSheet = .playerActions(player) },
-            onReorder: { self.reorderPlayers($0, role: .active) },
+            onMove: { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) },
             currentPosition: { resolvedCurrentPosition(for: $0) },
-            isAdHoc: adHocPredicate()
+            isAdHoc: adHocPredicate(),
+            onTemporarilyOut: { markPlayerTemporarilyOut($0) },
+            onSubOut: { activeSheet = .manualSubstitution(playerToSubOut: $0) }
         )
     }
 
@@ -350,12 +407,12 @@ struct TimerView: View {
             activePlayersCount: activePlayers.count,
             maxActiveCount: maxActive,
             totalPlayTime: { resolvedTotalPlayTime(for: $0) },
-            onPlayerTap: { player in activeSheet = .playerActions(player) },
-            // Quick activate stays one tap: the Stint opens with no position.
+            // Activate stays one tap: the Stint opens with no position.
             onActivatePlayer: { activatePlayer($0) },
-            onReorder: { self.reorderPlayers($0, role: .benched) },
+            onMove: { reorderPlayers(benchedPlayers, fromOffsets: $0, toOffset: $1, role: .benched) },
             isAdHoc: adHocPredicate(),
-            onAddAdHocPlayer: { activeSheet = .addAdHocPlayer }
+            onAddAdHocPlayer: { activeSheet = .addAdHocPlayer },
+            onTemporarilyOut: { markPlayerTemporarilyOut($0) }
         )
     }
 
@@ -424,44 +481,6 @@ struct TimerView: View {
         }
     }
 
-    private func playerActionsSheet(player: Player) -> some View {
-        let status = currentGame.map { gameManager.status(playerId: player.id, in: $0) } ?? .benched
-        let maxActive = currentGame?.activePlayersCount ?? team.activePlayersCount
-        return PlayerActionsSheetView(
-            player: player,
-            status: status,
-            currentPlayDuration: resolvedCurrentPlayDuration(for: player),
-            totalPlayTime: resolvedTotalPlayTime(for: player),
-            canActivate: activePlayers.count < maxActive,
-            onSubstituteOut: {
-                activeSheet = .manualSubstitution(playerToSubOut: player)
-            },
-            onActivatePlayer: { position in
-                activatePlayer(player, position: position)
-                activeSheet = nil
-            },
-            onMarkTemporarilyOut: {
-                markPlayerTemporarilyOut(player)
-                activeSheet = nil
-            },
-            onReturnToBench: {
-                returnPlayerToBench(player)
-                activeSheet = nil
-            },
-            onClose: {
-                activeSheet = nil
-            },
-            currentPosition: resolvedCurrentPosition(for: player),
-            onSetPosition: { position in
-                guard let game = currentGame else { return }
-                // The field only shows for an Active player, who always has an
-                // open Stint, so `noOpenStint` can't happen here.
-                try? gameManager.setPosition(position, forOpenStintOf: player.id, in: game)
-            },
-            preferredPosition: preferredPosition(for: player)
-        )
-    }
-
     /// `player`'s Preferred Position on the Current Team, offered (never
     /// applied) as a suggestion when putting them in.
     private func preferredPosition(for player: Player) -> String? {
@@ -523,10 +542,15 @@ extension TimerView {
         }
     }
 
-    func reorderPlayers(_ reorderedPlayers: [Player], role: RotationBucket) {
+    /// Drag-to-reorder within Active or Bench. The top rows are Next Out and
+    /// Next Up, so the Live Activity's Swap Recommendation follows the drag.
+    func reorderPlayers(
+        _ displayedPlayers: [Player], fromOffsets source: IndexSet, toOffset destination: Int,
+        role: RotationBucket
+    ) {
         guard let game = currentGame else { return }
-        let newOrder = reorderedPlayers.map { $0.id }
-        gameManager.setOrder(newOrder, for: role, in: game)
+        gameManager.move(displayedPlayers.map(\.id), fromOffsets: source, toOffset: destination, for: role, in: game)
+        updateLiveActivity()
     }
 
     func toggleTimer() {
@@ -633,10 +657,10 @@ extension TimerView {
         }
     }
 
-    func activatePlayer(_ player: Player, position: String? = nil) {
+    func activatePlayer(_ player: Player) {
         guard let game = currentGame else { return }
         do {
-            try gameManager.transition(playerId: player.id, to: .active, in: game, position: position)
+            try gameManager.transition(playerId: player.id, to: .active, in: game)
         } catch {
             assertionFailure("GameManager.transition failed: \(error)")
         }

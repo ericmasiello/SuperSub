@@ -44,9 +44,12 @@ Current Team belongs to the device and lives in `UserDefaults`. See
 
 ## Player row actions open with a swipe
 
-Active, Bench and Temporarily Out rows open the player actions sheet with
-`.swipeActions`. Long-press and nested buttons both broke row behaviour
-before. See [ADR-0002](./docs/adr/0002-swipe-actions-for-player-row-actions.md).
+Active and Bench rows take their actions from a trailing `.swipeActions`:
+"Out" and "Sub Out" on Active rows, "Out" on Bench rows. Tapping a row does
+nothing, and there is no "More" button or player actions sheet. Swipe actions
+only fire outside edit mode, so the Timer screen's `List` is in edit mode only
+while Reorder mode is on. See
+[ADR-0017](./docs/adr/0017-swipe-actions-for-player-rows-outside-edit-mode.md).
 
 ## Test logic with unit tests, flows with UI tests
 

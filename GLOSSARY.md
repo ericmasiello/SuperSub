@@ -56,6 +56,9 @@ The Benched player at the front of the Bench order — the one an Automatic Subs
 **Next Out**:
 The Active player at the top of the Active order — the one an Automatic Substitution takes out next. The coach changes who it is by reordering the Active players.
 
+**Reorder mode**:
+The Timer screen's mode, turned on and off by its "Reorder"/"Done" toolbar button, in which drag handles show on the Active and Bench rows and swipe actions are off. Outside it, a long press still picks up a row to reorder it within its section.
+
 ### Game & configuration
 
 **Game**:
@@ -85,7 +88,7 @@ A Substitution triggered by the primary Substitute button. Always swaps the Acti
 _Avoid_: auto-sub, quick sub
 
 **Manual Substitution**:
-A Substitution where the coach explicitly picks both the outgoing Active player and the incoming Benched player, via the player actions sheet and manual substitution sheet.
+A Substitution where the coach explicitly picks both the outgoing Active player and the incoming Benched player, by swiping an Active row's "Sub Out" action and choosing the incoming player in the manual Substitution sheet.
 
 **Swap Recommendation**:
 The suggested next Substitution pairing (who's coming out, who's coming in) surfaced in the Live Activity / Dynamic Island as "SubOut → SubIn".

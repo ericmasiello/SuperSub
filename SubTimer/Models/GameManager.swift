@@ -310,6 +310,31 @@ final class GameManager {
         }
     }
 
+    /// Drag-to-reorder within one section of the Timer screen: moves the rows
+    /// at `source` in `displayedOrder` (the section's players, top first) to
+    /// `destination`, with `Array.move(fromOffsets:toOffset:)` semantics, and
+    /// saves the new order into `bucket`'s stored order. Stored IDs that
+    /// aren't displayed keep their place, since `activeOrder` is also who's
+    /// Active. Moving the top Active row changes Next Out; moving the top
+    /// Bench row changes Next Up.
+    func move(
+        _ displayedOrder: [UUID], fromOffsets source: IndexSet, toOffset destination: Int,
+        for bucket: RotationBucket, in game: Game
+    ) {
+        var reordered = displayedOrder
+        reordered.moveElements(fromOffsets: source, toOffset: destination)
+        let stored: [UUID]
+        switch bucket {
+        case .active:
+            stored = game.activeOrder
+        case .benched:
+            stored = game.benchOrder
+        case .temporarilyOut:
+            return
+        }
+        setOrder(stored.reorderingSubset(reordered), for: bucket, in: game)
+    }
+
     /// One-time migration bridge (see issue #60): seeds a freshly-created,
     /// history-less `game`'s bucket membership and `Stint`s from the old
     /// `Player.status`-driven model, so an in-progress rotation (or a

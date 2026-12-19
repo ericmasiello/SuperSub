@@ -51,3 +51,61 @@ extension XCTestCase {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 }
+
+// MARK: - Timer screen player rows
+
+/// A reorderable Timer screen section; its raw value is the `<status>` in
+/// the rows' `player.row.<status>` accessibility identifier.
+enum PlayerRowStatus: String {
+    case active = "active"
+    case bench = "bench"
+}
+
+extension XCUIApplication {
+    /// The Timer screen's `List` cells in one section, top to bottom. Each row's
+    /// `player.row.<status>` identifier lands on the row's texts and
+    /// buttons rather than the cell, so this matches the cells that contain
+    /// one of them.
+    func playerRows(status: PlayerRowStatus) -> XCUIElementQuery {
+        cells.containing(NSPredicate(format: "identifier == 'player.row.\(status.rawValue)'"))
+    }
+
+    /// The cell of `name`'s row in the `status` section.
+    func playerRow(status: PlayerRowStatus, named name: String) -> XCUIElement {
+        cells.containing(
+            NSPredicate(format: "identifier == 'player.row.\(status.rawValue)' AND label == %@", name)
+        ).firstMatch
+    }
+}
+
+extension XCTestCase {
+    /// A swipe action's button, once a swipe has revealed it. SwiftUI puts
+    /// these beside the row's cell in the accessibility tree, not inside
+    /// it, and only one row's actions show at a time.
+    func swipeActionButton(_ action: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", action)).firstMatch
+    }
+
+    /// Swipes `row` part-way left to reveal its swipe actions, then taps the
+    /// one labelled `action` ("Out" or "Sub Out").
+    func tapSwipeAction(
+        _ action: String, on row: XCUIElement, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeout.standard), "Row should exist", file: file, line: line)
+        row.swipeLeft()
+        let button = swipeActionButton(action, in: app)
+        XCTAssertTrue(
+            button.waitForExistence(timeout: UITestTimeout.short),
+            "Swiping the row should reveal \"\(action)\"", file: file, line: line
+        )
+        button.tap()
+    }
+
+    /// Swipes `row` all the way left, which fires its first swipe action.
+    func fullSwipe(_ row: XCUIElement) {
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        let end = row.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+    }
+}
