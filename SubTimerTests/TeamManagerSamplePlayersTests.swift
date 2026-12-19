@@ -70,6 +70,10 @@ struct TeamManagerSamplePlayersTests {
 
         let added = try manager.addSamplePlayers(to: team)
 
+        // `status` defaults to `.benched` for any id, so on its own it can't
+        // fail: also check the Game counts them as its players (via its Team's
+        // Roster), which is where the Timer screen's Bench comes from.
+        #expect(gameManager.participantCount(in: game) == TeamManager.samplePlayers.count)
         #expect(added.allSatisfy { gameManager.status(playerId: $0.id, in: game) == .benched })
     }
 
