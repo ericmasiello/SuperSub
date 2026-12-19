@@ -137,7 +137,13 @@ struct TimerView: View {
                 syncGameToCurrentTeam()
             }
             .onChange(of: team.id) {
+                isReordering = false
                 syncGameToCurrentTeam()
+            }
+            // The Reorder/Done button hides with an empty roster, so leave
+            // Reorder mode rather than strand the List in edit mode.
+            .onChange(of: roster.isEmpty) { _, isEmpty in
+                if isEmpty { isReordering = false }
             }
             .sheet(item: $activeSheet, content: sheetContent)
         }
@@ -630,10 +636,10 @@ extension TimerView {
         }
     }
 
-    func activatePlayer(_ player: Player, position: String? = nil) {
+    func activatePlayer(_ player: Player) {
         guard let game = currentGame else { return }
         do {
-            try gameManager.transition(playerId: player.id, to: .active, in: game, position: position)
+            try gameManager.transition(playerId: player.id, to: .active, in: game)
         } catch {
             assertionFailure("GameManager.transition failed: \(error)")
         }
