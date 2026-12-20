@@ -56,16 +56,21 @@ struct AdHocPlayerSheetView: View {
     }
 }
 
-/// Small secondary label marking an Ad-hoc Player's row on the Timer screen,
-/// so the coach can tell them apart from Roster players.
+/// The neutral chip marking an Ad-hoc Player's row on the Timer screen, so
+/// the coach can tell them apart from Roster players. Styled like a
+/// `.neutral` `StatusChip`, but a single `Text`, so VoiceOver and UI tests
+/// see a static text reading "Guest for this Game".
 struct AdHocPlayerBadge: View {
     var body: some View {
-        Text("Guest")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().strokeBorder(.secondary.opacity(0.5)))
+        // Uppercased by hand: `.textCase` would uppercase the spoken label too.
+        Text("GUEST")
+            .font(.labelCaps)
+            .tracking(AthleticFont.labelCapsTracking)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .foregroundStyle(StatusChip.Tone.neutral.foreground)
+            .background(StatusChip.Tone.neutral.background, in: Capsule())
             .accessibilityLabel("Guest for this Game")
     }
 }
@@ -82,8 +87,9 @@ struct AdHocPlayerBadge: View {
 #Preview("Badge") {
     HStack {
         Text("Sam")
-            .font(.headline)
+            .font(.bodyLargeEmphasized)
         AdHocPlayerBadge()
     }
     .padding()
+    .background(AthleticColor.surface)
 }

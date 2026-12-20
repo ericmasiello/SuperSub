@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Component for displaying a single temporarily out player row
+/// One Temporarily Out player's row: the Bench row's style with a "Return"
+/// button that puts the player back on the Bench.
 struct TemporarilyOutPlayerRowView: View {
     // MARK: - Properties
 
@@ -19,40 +20,22 @@ struct TemporarilyOutPlayerRowView: View {
     // MARK: - Body
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(player.name)
-                        .font(.headline)
-                    if isAdHoc {
-                        AdHocPlayerBadge()
-                    }
-                }
-                Text("Total: \(TimeFormatter.format(totalPlayTime))")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button(action: onReturnToBench) {
-                Text("Return to Bench")
-                    .font(.subheadline)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(AthleticColor.primary)
-                    .foregroundStyle(AthleticColor.onPrimary)
-                    .cornerRadius(6)
-            }
-            // Every temporarily-out row's button otherwise shares the same
-            // visual "Return to Bench" text, so with 2+ players out at
-            // once, VoiceOver (and anything else driven by accessibility
-            // label alone) can't tell whose button it's landed on.
-            // Borderless, so only the button (not the whole List row) takes the tap.
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Return \(player.name) to Bench")
+        AthleticPlayerRow(
+            name: player.name,
+            isActive: false,
+            isAdHoc: isAdHoc,
+            readout: TimerReadout(
+                value: TimeFormatter.format(totalPlayTime), caption: "Total",
+                spokenValue: SpokenDuration.text(totalPlayTime))
+        ) {
+            Button("Return", systemImage: "arrow.uturn.left", action: onReturnToBench)
+                .labelStyle(.titleOnly)
+                .buttonStyle(.athleticGhost)
+                // Every row's button would otherwise read the same, so with
+                // 2+ players out VoiceOver (and anything driven by the
+                // accessibility label) couldn't tell whose button it is.
+                .accessibilityLabel("Return \(player.name) to Bench")
         }
-        .padding()
         .accessibilityIdentifier("player.row.tempout")
     }
 }
@@ -60,37 +43,13 @@ struct TemporarilyOutPlayerRowView: View {
 // MARK: - Preview
 
 #Preview("Temporarily Out Player") {
-    TemporarilyOutPlayerRowView(
-        player: Player(name: "John Doe"),
-        totalPlayTime: 300,
-        onReturnToBench: { print("Return to bench tapped") }
-    )
-    .padding()
-}
-
-#Preview("High Play Time") {
-    TemporarilyOutPlayerRowView(
-        player: Player(name: "Jane Smith"),
-        totalPlayTime: 600,
-        onReturnToBench: { print("Return to bench tapped") }
-    )
-    .padding()
-}
-
-#Preview("Low Play Time") {
-    TemporarilyOutPlayerRowView(
-        player: Player(name: "Mike Johnson"),
-        totalPlayTime: 30,
-        onReturnToBench: { print("Return to bench tapped") }
-    )
-    .padding()
-}
-
-#Preview("Zero Play Time") {
-    TemporarilyOutPlayerRowView(
-        player: Player(name: "New Player"),
-        totalPlayTime: 0,
-        onReturnToBench: { print("Return to bench tapped") }
-    )
-    .padding()
+    List {
+        TemporarilyOutPlayerRowView(
+            player: Player(name: "John Doe"), totalPlayTime: 300, onReturnToBench: {})
+        .athleticCardRow(.first)
+        TemporarilyOutPlayerRowView(
+            player: Player(name: "Sam Guest"), totalPlayTime: 0, onReturnToBench: {}, isAdHoc: true)
+        .athleticCardRow(.last)
+    }
+    .timerListStyle()
 }

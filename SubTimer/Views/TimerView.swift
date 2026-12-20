@@ -57,8 +57,8 @@ struct TimerView: View {
     /// timer row; together they decide the navigation bar's title spot.
     @State private var scrolledDistance: CGFloat = 0
     @State private var timerHeaderHeight: CGFloat = 0
-    /// The large "Super Sub" title's text height, so the small title fades
-    /// in only once the large one is under the bar, at any text size.
+    /// The "Super Sub" header's height, so the small title fades in only
+    /// once the header is under the bar, at any text size.
     @State private var largeTitleTextHeight: CGFloat = 0
 
     var gameManager: GameManager { GameManager(context: modelContext) }
@@ -138,7 +138,11 @@ struct TimerView: View {
                 }
             }
             .navigationTitle(Self.title)
+            // The "Super Sub" header scrolls in the List instead of a large
+            // title, so it can take the design system's mark and font (#100).
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
+            .tint(AthleticColor.primary)
             .onAppear {
                 initializeViewModel(allPlayers: roster)
                 syncGameToCurrentTeam()
@@ -188,7 +192,8 @@ struct TimerView: View {
                 Button(isReordering ? "Done" : "Reorder") {
                     withAnimation { isReordering.toggle() }
                 }
-                .bold(isReordering)
+                .font(isReordering ? .bodyLargeEmphasized : .bodyLarge)
+                .foregroundStyle(AthleticColor.primary)
                 .accessibilityIdentifier("timer.reorder")
             }
         }
@@ -197,6 +202,7 @@ struct TimerView: View {
                 activeSheet = .gameSettings
             } label: {
                 Label("This Game", systemImage: "slider.horizontal.3")
+                    .foregroundStyle(AthleticColor.primary)
             }
             .accessibilityIdentifier("timer.gameSettings")
         }
@@ -219,10 +225,13 @@ struct TimerView: View {
         } label: {
             HStack(spacing: 4) {
                 Text(team.name)
+                    .font(.bodyLargeEmphasized)
+                    .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
                     .imageScale(.small)
                     .accessibilityHidden(true)
             }
+            .foregroundStyle(AthleticColor.primary)
         }
         .accessibilityLabel("Current Team")
         .accessibilityValue(team.name)
@@ -235,6 +244,8 @@ struct TimerView: View {
             systemImage: "person.3.slash",
             description: Text("Add players in Settings to start tracking substitutions.")
         )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AthleticColor.surface)
     }
 
     private var mainTimerView: some View {
@@ -278,35 +289,25 @@ struct TimerView: View {
         .onAppear(perform: animatePinnedButtonIn)
     }
 
-    /// The timer controls and the Preferred Play Time display, as the
-    /// `List`'s first row. Once it has scrolled out of view, the navigation
-    /// bar shows the play time, and tapping that scrolls back here.
+    /// The "Super Sub" header and the timer card, as the `List`'s first
+    /// row. Once it has scrolled out of view, the navigation bar shows the
+    /// play time, and tapping that scrolls back here.
     private var timerHeaderRow: some View {
-        VStack(spacing: 24) {
-            timerControlsSection
-            preferredTimeDisplay
+        VStack(alignment: .leading, spacing: 16) {
+            TimerScreenHeader(title: Self.title)
+                // The header stands in for the large title, so its height
+                // times the small title's fade at any text size.
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { largeTitleTextHeight = $0 }
+            timerCard
         }
-        // Borderless, so Start and Reset each take their own taps instead
-        // of the List row firing both.
-        .buttonStyle(.borderless)
-        .padding(.top, 16)
+        // Each button has its own style, so Start and Reset take their own
+        // taps instead of the List row firing both.
+        .padding(.top, 8)
+        .padding(.bottom, 8)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { timerHeaderHeight = $0 }
-        .background(alignment: .topLeading) { largeTitleMeasurement }
         .id("timerControls")
-        .playerSectionRow()
+        .plainTimerRow()
         .moveDisabled(true)
-    }
-
-    /// An invisible copy of the title in the navigation bar's large title
-    /// font. The bar's own title can't be measured from SwiftUI, but this
-    /// one grows with Dynamic Type the same way.
-    private var largeTitleMeasurement: some View {
-        Text(Self.title)
-            .font(.largeTitle.bold())
-            .fixedSize()
-            .hidden()
-            .accessibilityHidden(true)
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { largeTitleTextHeight = $0 }
     }
 
     /// The navigation bar's title spot: nothing at the top, "Super Sub" once
@@ -325,6 +326,8 @@ struct TimerView: View {
         return ZStack(alignment: .leading) {
             if title.titleOpacity > 0 {
                 Text(Self.title)
+                    .font(.bodyLargeEmphasized)
+                    .foregroundStyle(AthleticColor.primary)
                     .opacity(title.titleOpacity)
             }
             if title.showsPlayTime {
@@ -332,8 +335,8 @@ struct TimerView: View {
                     withAnimation { scrollProxy.scrollTo("timerControls", anchor: .top) }
                 } label: {
                     Text(TimeFormatter.format(elapsed))
-                        .monospacedDigit()
-                        .foregroundStyle(isOvertime ? .red : .primary)
+                        .font(.timerMedium)
+                        .foregroundStyle(isOvertime ? AthleticColor.error : AthleticColor.onSurface)
                 }
                 .buttonStyle(.plain)
                 .transition(.opacity)
@@ -342,7 +345,6 @@ struct TimerView: View {
                 .accessibilityIdentifier("timer.navigationPlayTime")
             }
         }
-        .font(.headline)
         .animation(.easeInOut(duration: 0.25), value: title.showsPlayTime)
     }
 
@@ -354,30 +356,20 @@ struct TimerView: View {
     }
 
     private var pinnedSubstituteButton: some View {
-        VStack(spacing: 0) {
-            Divider()
-            substituteButtonSection
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-        }
-        .glassEffect(.regular.interactive(), in: .rect)
+        substituteButtonSection
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background(.ultraThinMaterial)
     }
 
-    private var timerControlsSection: some View {
-        TimerControlsView(
+    private var timerCard: some View {
+        TimerCardView(
+            currentPlayDuration: timerViewModel?.elapsedTime ?? 0,
+            preferredPlayTimeSeconds: currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds,
             isRunning: timerViewModel?.isRunning ?? false,
             onToggle: toggleTimer,
             onReset: resetTimer
-        )
-    }
-
-    private var preferredTimeDisplay: some View {
-        let currentDuration = timerViewModel?.elapsedTime ?? 0
-        let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
-
-        return PreferredTimeDisplayView(
-            currentPlayDuration: currentDuration,
-            preferredPlayTimeSeconds: limit
         )
     }
 
@@ -387,6 +379,7 @@ struct TimerView: View {
             players: activePlayers,
             maxActiveCount: maxActive,
             currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
+            preferredPlayTimeSeconds: currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds,
             onMove: { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) },
             currentPosition: { resolvedCurrentPosition(for: $0) },
             isAdHoc: adHocPredicate(),
@@ -810,4 +803,10 @@ private func makeMainTimerPreviewContainer() -> ModelContainer {
 #Preview("Main Timer View") {
     TimerView()
         .modelContainer(makeMainTimerPreviewContainer())
+}
+
+#Preview("Main Timer View, Dark") {
+    TimerView()
+        .modelContainer(makeMainTimerPreviewContainer())
+        .preferredColorScheme(.dark)
 }

@@ -165,4 +165,20 @@ struct PlayTimeStatusTests {
         #expect(status(at: overtime).isOvertime == false)
         #expect(status(at: overtime.addingTimeInterval(0.001)).isOvertime)
     }
+
+    // MARK: - Progress toward the Preferred Play Time
+
+    @Test func progressIsTheFractionOfThePreferredPlayTime() {
+        #expect(PlayTimeStatus(elapsed: 0, preferredPlayTimeSeconds: 180).progress == 0)
+        #expect(PlayTimeStatus(elapsed: 90, preferredPlayTimeSeconds: 180).progress == 0.5)
+        #expect(PlayTimeStatus(elapsed: 180, preferredPlayTimeSeconds: 180).progress == 1)
+    }
+
+    @Test func progressStaysFullInOvertime() {
+        #expect(PlayTimeStatus(elapsed: 400, preferredPlayTimeSeconds: 180).progress == 1)
+    }
+
+    @Test func progressIsEmptyWithoutAPreferredPlayTime() {
+        #expect(PlayTimeStatus(elapsed: 90, preferredPlayTimeSeconds: 0).progress == 0)
+    }
 }

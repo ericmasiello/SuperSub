@@ -30,14 +30,17 @@ Components/
 ### Timer Components
 Located in `Timer/` directory - Components specific to the timer screen
 
-1. **TimerControlsView** (55 lines, 2 previews)
-   - Play/pause timer button
+1. **TimerCardView** (3 previews)
+   - The clock card (#100): progress bar toward the Preferred Play Time,
+     "Elapsed Time"/"Overtime" caption, clock, Preferred Play Time line,
+     and the Reset and Start/Pause buttons
 
-2. **PreferredTimeDisplayView** (112 lines, 5 previews)
-   - Current play time display with overtime indicator
+2. **TimerScreenHeader** (2 previews)
+   - The "Super Sub" header with the soccer-ball mark, scrolling in the
+     screen's `List` in place of a large navigation title
 
-3. **SubstitutionButtonView** (80 lines, 4 previews)
-   - Main substitute button
+3. **SubstitutionButtonView** (4 previews)
+   - The full-width Substitute button, pinned on a material blur
 
 4. **ManualSubstitutionSheetView** (97 lines, 4 previews)
    - Player selection sheet for manual substitutions, opened by an Active
@@ -70,9 +73,14 @@ Located in `Players/` directory - Shared player display components
 11. **TemporarilyOutSectionView** (94 lines, 4 previews)
     - Complete temporarily out section
 
+`AthleticPlayerRow.swift` is the layout every row shares (#100): avatar,
+name, status chip, position and Guest marker, a `TimerReadout`, and an
+optional row button. Each section is one Athletic grouped card, painted row
+by row with `.athleticCardRow`.
+
 `PlayerSectionStyle.swift` holds what the three sections share in the Timer
-screen's one `List` (#41): row and header modifiers, `playerRowBackground`,
-the list style (edit mode only in Reorder mode), and the "Out" swipe action,
+screen's one `List` (#41): `PlayerSectionHeader`, the list style (edit mode
+only in Reorder mode), and the "Out" swipe action,
 `TemporarilyOutSwipeButton` (ADR-0017).
 
 **Total**: 607 lines, 27 preview states
@@ -194,9 +202,9 @@ struct ComponentNameView: View {
 
 ### Basic Component
 ```swift
-TimerControlsView(
-  isRunning: timerViewModel?.isRunning ?? false,
-  onToggle: toggleTimer
+SubstitutionButtonView(
+  canPerformSubstitution: canPerformSubstitution,
+  onSubstitute: performAutomaticSubstitution
 )
 ```
 

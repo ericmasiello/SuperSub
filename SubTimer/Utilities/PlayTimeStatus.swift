@@ -61,6 +61,14 @@ nonisolated struct PlayTimeStatus: Equatable {
         isOvertime ? -remaining : 0
     }
 
+    /// How far the clock has filled toward the Preferred Play Time, from 0
+    /// to 1: full from the moment it reaches it, and 0 when there is no
+    /// Preferred Play Time to fill toward. Drives the Timer card's bar.
+    var progress: Double {
+        guard hasPreferredTime else { return 0 }
+        return min(max(elapsed / TimeInterval(preferredPlayTimeSeconds), 0), 1)
+    }
+
     /// "Over by M:SS" in Overtime, otherwise "Preferred: M:SS"; nil when
     /// there is no Preferred Play Time to compare against.
     var displayText: String? {
