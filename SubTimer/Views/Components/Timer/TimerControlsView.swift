@@ -31,7 +31,7 @@ struct TimerControlsView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
                 .background(isRunning ? AthleticColor.tertiaryContainer : Color.green)
-                .foregroundStyle(.white)
+                .foregroundStyle(isRunning ? AthleticColor.onTertiaryContainer : .white)
                 .cornerRadius(12)
             }
             .accessibilityIdentifier("timer.play.pause")
