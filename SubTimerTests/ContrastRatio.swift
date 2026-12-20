@@ -1,9 +1,10 @@
 //
 //  ContrastRatio.swift
-//  SubTimer
+//  SubTimerTests
 //
 //  WCAG 2 contrast between two sRGB colors (#99): Overtime red has to reach
-//  AA (4.5:1) on the surfaces it sits on, in light and dark mode.
+//  AA (4.5:1) on the surfaces it sits on, in light and dark mode. Only
+//  DesignSystemTests uses it, so it lives in the test target.
 //
 
 import Foundation
