@@ -63,7 +63,7 @@ struct DesignSystemTests {
     @Test func accentColorIsPrimary() throws {
         for traits in [Self.light, Self.dark] {
             let accent = try rgb("AccentColor", traits)
-            let primary = try rgb("primary", traits)
+            let primary = try rgb(AthleticColor.Token.primary.rawValue, traits)
             #expect(accent == primary)
         }
     }

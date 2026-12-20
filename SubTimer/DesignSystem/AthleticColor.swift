@@ -15,12 +15,15 @@ enum AthleticColor {
     /// Every token, named by its color set in the asset catalog. The
     /// properties below build their colors from these cases, so a new token
     /// joins the list the tests check.
+    /// `primary` and `secondary` are stored as `brandPrimary` and
+    /// `brandSecondary`: SwiftUI's own `Color.primary` and `.secondary` would
+    /// clash with the asset symbols Xcode generates for those names.
     enum Token: String, CaseIterable {
-        case primary = "primary"
+        case primary = "brandPrimary"
         case onPrimary = "onPrimary"
         case primaryContainer = "primaryContainer"
         case onPrimaryContainer = "onPrimaryContainer"
-        case secondary = "secondary"
+        case secondary = "brandSecondary"
         case tertiaryContainer = "tertiaryContainer"
         case onTertiaryContainer = "onTertiaryContainer"
         case error = "error"
