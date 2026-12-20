@@ -24,7 +24,7 @@ struct PlayerAvatar: View {
                     Image(systemName: "person.fill")
                 } else {
                     Text(initials)
-                        .font(.custom(AthleticFont.interSemiBold, size: 17, relativeTo: .body))
+                        .font(.bodyLargeEmphasized)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .padding(4)

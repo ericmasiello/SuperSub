@@ -26,7 +26,7 @@ private struct AthleticButtonLabel: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: AthleticButtonMetrics.cornerRadius)
         configuration.label
-            .font(.custom(AthleticFont.interSemiBold, size: 17, relativeTo: .body))
+            .font(.bodyLargeEmphasized)
             .foregroundStyle(foreground)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

@@ -37,6 +37,8 @@ extension Font {
     static let headlineMedium = Font.custom(AthleticFont.plusJakartaSansBold, size: 22, relativeTo: .title2)
     /// Inter 17/400: body text and player names.
     static let bodyLarge = Font.custom(AthleticFont.interRegular, size: 17, relativeTo: .body)
+    /// Inter 17/600: button labels and avatar initials.
+    static let bodyLargeEmphasized = Font.custom(AthleticFont.interSemiBold, size: 17, relativeTo: .body)
     /// Inter 15/400: secondary body text.
     static let bodySmall = Font.custom(AthleticFont.interRegular, size: 15, relativeTo: .subheadline)
     /// Inter 12/600. Use `.labelCapsStyle()` for its uppercase and tracking.
