@@ -43,7 +43,7 @@ struct ConfigurationSectionView: View {
                 Text(
                     "⚠️ Active players automatically adjusted to match available players (\(maxPlayers))"
                 )
-                .foregroundStyle(.appOrange)
+                .foregroundStyle(AthleticColor.tertiaryContainer)
             }
         }
     }

@@ -19,6 +19,7 @@ Components/
 ├── Timer/          (timer screen UI)
 ├── Players/        (player display, plus shared section styling)
 ├── Settings/       (10 components - settings screen UI)
+├── DesignSystem/   (Athletic Utility building blocks, #99)
 └── README.md       (this file)
 ```
 
@@ -112,6 +113,25 @@ Located in `Settings/` directory - Components specific to the settings screen
     - Session management section
 
 **Total**: 1063 lines, 43 preview states
+
+---
+
+### Design System Components
+Located in `DesignSystem/` directory - the Athletic Utility redesign's shared
+building blocks (#98, #99). Each has light and dark previews.
+
+- **PlayerAvatar**: initials (`PlayerInitials`) in a 48pt circle, `primary` when the player is Active
+- **StatusChip**: a `.warning` or `.positive` pill in `labelCaps`
+- **TimerReadout**: a JetBrains Mono time with a caps caption; takes the Overtime color
+- **SectionHeader**: title, muted count, trailing SF Symbol
+- **AthleticButtonStyles**: `.athleticPrimary`, `.athleticGhost`, `.athleticDestructive`
+- **AthleticCardSection**: `.athleticCardRow(_:)` paints a `List` section as one
+  grouped card, row by row, so `.swipeActions` and `onMove` keep working (ADR-0017)
+
+The tokens they use live in `SubTimer/DesignSystem/`: `AthleticColor` (the
+`DesignSystem.xcassets` color sets, light and dark), the type scale on `Font`
+(`AthleticFont.swift`) and the bundled fonts with their OFL licenses. That
+folder's Swift, catalog and fonts are also members of the ActiveBench target.
 
 ---
 

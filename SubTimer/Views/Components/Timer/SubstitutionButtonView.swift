@@ -28,8 +28,8 @@ struct SubstitutionButtonView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(canPerformSubstitution ? Color.appPurple : Color.gray.opacity(0.3))
-            .foregroundStyle(.white)
+            .background(canPerformSubstitution ? AthleticColor.primary : Color.gray.opacity(0.3))
+            .foregroundStyle(canPerformSubstitution ? AthleticColor.onPrimary : .white)
             .cornerRadius(12)
         }
         .disabled(!canPerformSubstitution)

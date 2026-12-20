@@ -71,7 +71,7 @@ struct BenchSectionView: View {
                 Button(action: onAddAdHocPlayer) {
                     Image(systemName: "person.badge.plus")
                         .font(.title3)
-                        .foregroundStyle(.appPurple)
+                        .foregroundStyle(AthleticColor.primary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add player for this Game")
