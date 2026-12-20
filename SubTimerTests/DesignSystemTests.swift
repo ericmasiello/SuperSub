@@ -39,10 +39,10 @@ struct DesignSystemTests {
 
     // MARK: - Colors
 
-    @Test(arguments: AthleticColor.tokenNames)
-    func tokenHasLightAndDarkAppearances(name: String) throws {
-        _ = try rgb(name, Self.light)
-        _ = try rgb(name, Self.dark)
+    @Test(arguments: AthleticColor.Token.allCases)
+    func tokenHasLightAndDarkAppearances(token: AthleticColor.Token) throws {
+        _ = try rgb(token.rawValue, Self.light)
+        _ = try rgb(token.rawValue, Self.dark)
     }
 
     @Test func surfacesAreDarkInDarkMode() throws {
