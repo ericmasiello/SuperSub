@@ -45,7 +45,9 @@ struct ManualSubstitutionSheetView: View {
             }
             .athleticSheetChrome(title: "Select Player to Sub In")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                // Trailing, as the spec's reference shows: the headline holds
+                // the leading edge.
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Cancel", action: onCancel)
                         .font(.bodyLargeEmphasized)
                         .foregroundStyle(AthleticColor.secondary)
