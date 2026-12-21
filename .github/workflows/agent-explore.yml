@@ -102,6 +102,7 @@ jobs:
     # reads both.
     outputs:
       batch: ${{ steps.batch.outputs.numbers }}
+      fingerprints: ${{ steps.batch.outputs.fingerprints }}
       plan: ${{ steps.plan.outputs.json }}
 
     env:
@@ -111,6 +112,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          # Full history, so the agent can find the commit that introduced
+          # what an issue reports. Cheap on Linux.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: List the batch
@@ -140,6 +144,19 @@ jobs:
           numbers="$(jq -c '[.[].number] | sort' /tmp/explore/issues.json)"
           echo "Batch: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+
+          # A fingerprint of what the agent reads on each issue: its body and
+          # the comments that passed the filter above. Apply recomputes it,
+          # so an issue edited while the agent ran is re-explored rather than
+          # answered from the old text (#137 was).
+          fingerprints='{}'
+          for n in $(jq -r '.[]' <<< "$numbers"); do
+            fp="$(jq -c --argjson n "$n" \
+                '.[] | select(.number == $n) | [.body, (.comments | map(.body))]' \
+                /tmp/explore/issues.json | sha256sum | cut -c1-64)"
+            fingerprints="$(jq -c --arg n "$n" --arg fp "$fp" '. + {($n): $fp}' <<< "$fingerprints")"
+          done
+          echo "fingerprints=$fingerprints" >> "$GITHUB_OUTPUT"
 
           # The trigger comes off, so putting it back on is how you retry.
           # `agent:in-progress` stays on until apply moves the issue on.
@@ -255,7 +272,60 @@ jobs:
             exit 1
           fi
 
+      - name: Check no issue changed while exploring
+        id: fresh
+        # The agent answered the text it was given. If an issue's body or a
+        # trusted comment changed since, its findings may answer a question
+        # nobody is asking any more. Post nothing and put the whole batch
+        # back: grouping and duplicates may change with the new text.
+        env:
+          BATCH: ${{ needs.explore.outputs.batch }}
+          FINGERPRINTS: ${{ needs.explore.outputs.fingerprints }}
+        run: |
+          set -euo pipefail
+          changed=()
+          for n in $(jq -r '.[]' <<< "$BATCH"); do
+            # The same filter and shape as "List the batch" in the explore job.
+            now="$(gh issue view "$n" --json body,comments \
+              | jq -c '.comments |= map(select(
+                  (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                  and (.body | contains("<!-- factory:status -->") | not)))
+                | [.body, (.comments | map(.body))]' \
+              | sha256sum | cut -c1-64)"
+            [ "$now" = "$(jq -r --arg n "$n" '.[$n]' <<< "$FINGERPRINTS")" ] || changed+=("$n")
+          done
+          if [ "${#changed[@]}" -eq 0 ]; then
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # At most twice in two hours, so a fingerprint that never matches
+          # (an edit every run, or a bug here) can't loop forever. The third
+          # time, the findings go up as they are.
+          marker="<!-- factory:stale -->"
+          for n in "${changed[@]}"; do
+            recent="$(gh issue view "$n" --json comments --jq \
+              "[.comments[] | select((.body | contains(\"$marker\")) and .createdAt > (now - 7200 | todate))] | length")"
+            if [ "$recent" -ge 2 ]; then
+              echo "::warning::#$n changed during three runs in two hours. Posting the findings anyway."
+              echo "stale=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "Changed while exploring: ${changed[*]}. Re-queuing the batch."
+          for n in "${changed[@]}"; do
+            gh issue comment "$n" --body \
+              "This issue changed while [explore ran](${RUN_URL}), so its findings were not posted. Re-exploring the batch. <!-- factory:status --> $marker"
+          done
+          # Off and on again: a label that's already there fires no event.
+          # The new run waits in the concurrency group until this one ends.
+          for n in $(jq -r '.[]' <<< "$BATCH"); do
+            gh issue edit "$n" --remove-label "agent:explore" || true
+            gh issue edit "$n" --add-label "agent:explore"
+          done
+          echo "stale=true" >> "$GITHUB_OUTPUT"
+
       - name: Apply the plan
+        if: steps.fresh.outputs.stale == 'false'
         # The findings comments are NOT tagged `<!-- factory:status -->`.
         # They are the one thing the implementer most needs to read.
         run: |

@@ -221,6 +221,14 @@ jobs:
                  + ([.comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
                else "" end)
           ' /tmp/ticket.json > /tmp/ticket.md
+          # A slice of a bigger ticket leaves details in its parent (#99's
+          # color values were in #98), and the agent has no token to fetch it.
+          parent="$(gh api "repos/$GH_REPO/issues/$ISSUE_NUMBER/parent" --jq .number 2>/dev/null || true)"
+          if [ -n "$parent" ]; then
+            gh issue view "$parent" --json number,title,body \
+              --jq '"\n\n## Parent #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+              >> /tmp/ticket.md
+          fi
           cat /tmp/ticket.md
 
       - name: Build the ticket

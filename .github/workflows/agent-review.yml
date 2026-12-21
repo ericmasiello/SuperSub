@@ -154,6 +154,14 @@ jobs:
             gh issue view "$issue" --json number,title,body \
               --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
               > /tmp/review-spec.md
+            # A slice leaves details in its parent, and the agent has no token
+            # to fetch it (#99's review couldn't check colors against #98).
+            parent="$(gh api "repos/$GH_REPO/issues/$issue/parent" --jq .number 2>/dev/null || true)"
+            if [ -n "$parent" ]; then
+              gh issue view "$parent" --json number,title,body \
+                --jq '"\n\n## Parent #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+                >> /tmp/review-spec.md
+            fi
           else
             echo "No spec available: this PR does not say which ticket it closes." \
               > /tmp/review-spec.md
