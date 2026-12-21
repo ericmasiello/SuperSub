@@ -7,7 +7,12 @@
 
 import SwiftUI
 
-/// Component for the preferred play time picker
+/// The Preferred Play Time menu picker, shared by Settings and the Timer's
+/// "This Game" sheet. Athletic Utility (#101): the value in Pitch Green. It
+/// stays the automatic (menu) `Picker` in the system font, read as
+/// "Preferred Play Time, 2:00": with the bundled fonts and an explicit menu
+/// style, Settings' UI tests could no longer open the menu or reach Session
+/// History below it.
 struct PreferredTimePickerView: View {
     // MARK: - Properties
 
@@ -40,6 +45,7 @@ struct PreferredTimePickerView: View {
             Text("20:00").tag(1200)
             Text("30:00").tag(1800)
         }
+        .tint(AthleticColor.primary)
     }
 }
 
@@ -79,6 +85,16 @@ struct PreferredTimePickerView: View {
             onChange: { newValue in print("Changed to: \(newValue)") }
         )
     }
+}
+
+#Preview("Dark") {
+    Form {
+        PreferredTimePickerView(
+            preferredTimeSeconds: 120,
+            onChange: { newValue in print("Changed to: \(newValue)") }
+        )
+    }
+    .preferredColorScheme(.dark)
 }
 
 #Preview("30 Minutes") {

@@ -457,7 +457,8 @@ struct TimerView: View {
             onCancel: {
                 activeSheet = nil
             },
-            preferredPosition: { preferredPosition(for: $0) }
+            preferredPosition: { preferredPosition(for: $0) },
+            isAdHoc: adHocPredicate()
         )
     }
 

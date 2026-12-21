@@ -137,6 +137,38 @@ final class IncomingPositionUITests: XCTestCase {
         XCTAssertFalse(anyRowPositionLabel.exists, "The Preferred Position must not be applied unless tapped")
     }
 
+    /// The restyled sheet (#101) names the player going out, shows a Preferred
+    /// Position as the row's secondary text, and ends with a note on what a
+    /// tap does. The row stays one element read with "Total:".
+    @MainActor
+    func testManualSubstitutionSheetNamesOutgoingPlayerAndShowsPreferredPosition() {
+        // The fixture's first Active row, whose Sub Out opens the sheet.
+        let outgoing = "Alice Johnson"
+        openManualSubstitutionSheet()
+
+        XCTAssertTrue(
+            app.staticTexts["Subbing out \(outgoing)"].waitForExistence(timeout: UITestTimeout.short),
+            "The sheet should name the player going out"
+        )
+        XCTAssertTrue(
+            app.staticTexts["Tap a player to sub them in for \(outgoing). Their new Stint starts at 0:00."].exists,
+            "The sheet should explain what tapping a player does"
+        )
+        let charlieRow = benchPlayerRow(named: Self.charlie)
+        XCTAssertTrue(charlieRow.waitForExistence(timeout: UITestTimeout.short))
+        XCTAssertTrue(
+            charlieRow.label.contains(Self.charliePreferredPosition),
+            "Charlie's row should show his Preferred Position, not only the chip"
+        )
+        XCTAssertFalse(
+            benchPlayerRow(named: Self.diana).label.contains(Self.charliePreferredPosition),
+            "A player without a Preferred Position shows none"
+        )
+
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(waitForNonExistence(of: manualSubstitutionTitle), "Cancel should dismiss the sheet")
+    }
+
     // MARK: - Activate with "+"
 
     @MainActor
