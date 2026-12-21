@@ -52,38 +52,39 @@ navigation bar's title spot.
 
 ---
 
-### Player Components (6)
+### Player Components (7)
 Located in `Players/` directory - Shared player display components
 
-6. **ActivePlayerRowView** (91 lines, 4 previews)
-   - Individual active player row
+6. **AthleticPlayerRow** (3 previews)
+   - The layout every row shares (#100): avatar, name, status chip,
+     position and Guest marker, a `TimerReadout`, and an optional row
+     button
 
-7. **BenchPlayerRowView** (104 lines, 5 previews)
-   - Individual benched player row
+7. **ActivePlayerRowView** (2 previews)
+   - Active row: filled avatar, "Next Out" chip, position, Stint clock
 
-8. **TemporarilyOutPlayerRowView** (69 lines, 4 previews)
-   - Individual temporarily out player row
+8. **BenchPlayerRowView** (2 previews)
+   - Bench row: muted avatar, "Next Up" chip, total play time, "+" Activate
 
-9. **ActivePlayersSectionView** (132 lines, 5 previews)
-   - Complete active players section
+9. **TemporarilyOutPlayerRowView** (1 preview)
+   - Temporarily Out row with its "Return to Bench" button
 
-10. **BenchSectionView** (131 lines, 5 previews)
+10. **ActivePlayersSectionView** (7 previews)
+    - Complete active players section
+
+11. **BenchSectionView** (6 previews)
     - Complete bench section
 
-11. **TemporarilyOutSectionView** (94 lines, 4 previews)
+12. **TemporarilyOutSectionView** (4 previews)
     - Complete temporarily out section
 
-`AthleticPlayerRow.swift` is the layout every row shares (#100): avatar,
-name, status chip, position and Guest marker, a `TimerReadout`, and an
-optional row button. Each section is one Athletic grouped card, painted row
-by row with `.athleticCardRow`.
+Each section is one Athletic grouped card, painted row by row with
+`.athleticCardRow`.
 
 `PlayerSectionStyle.swift` holds what the three sections share in the Timer
 screen's one `List` (#41): `PlayerSectionHeader`, the list style (edit mode
 only in Reorder mode), and the "Out" swipe action,
 `TemporarilyOutSwipeButton` (ADR-0017).
-
-**Total**: 607 lines, 27 preview states
 
 ---
 
