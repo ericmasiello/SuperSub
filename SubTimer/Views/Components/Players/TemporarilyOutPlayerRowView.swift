@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// One Temporarily Out player's row: the Bench row's style with a "Return"
-/// button that puts the player back on the Bench.
+/// One Temporarily Out player's row: the Bench row's style with a "Return to
+/// Bench" button that puts the player back on the Bench.
 struct TemporarilyOutPlayerRowView: View {
     // MARK: - Properties
 
@@ -28,8 +28,7 @@ struct TemporarilyOutPlayerRowView: View {
                 value: TimeFormatter.format(totalPlayTime), caption: "Total",
                 spokenValue: SpokenDuration.text(totalPlayTime))
         ) {
-            Button("Return", systemImage: "arrow.uturn.left", action: onReturnToBench)
-                .labelStyle(.titleOnly)
+            Button("Return to Bench", action: onReturnToBench)
                 .buttonStyle(.athleticGhost)
                 // Every row's button would otherwise read the same, so with
                 // 2+ players out VoiceOver (and anything driven by the
