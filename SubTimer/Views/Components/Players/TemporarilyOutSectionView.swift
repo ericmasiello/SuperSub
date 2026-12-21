@@ -21,21 +21,21 @@ struct TemporarilyOutSectionView: View {
 
     var body: some View {
         Section {
-            ForEach(players) { player in
+            ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
                 TemporarilyOutPlayerRowView(
                     player: player,
                     totalPlayTime: totalPlayTime(player),
                     onReturnToBench: { onReturnToBench(player) },
                     isAdHoc: isAdHoc(player)
                 )
-                .playerSectionRow(background: playerRowBackground(highlight: .yellow))
+                .athleticCardRow(CardRowPosition(index: index, count: players.count))
             }
         } header: {
-            Label("Temporarily Out", systemImage: "exclamationmark.triangle")
-                .font(.title3)
-                .bold()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .playerSectionHeader()
+            PlayerSectionHeader(
+                title: "Temporarily Out", count: "\(players.count)"
+            ) {
+                PlayerSectionSymbol(systemImage: "cross.case", color: AthleticColor.onTertiaryContainer)
+            }
         }
     }
 }

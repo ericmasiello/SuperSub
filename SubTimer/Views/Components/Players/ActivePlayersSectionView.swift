@@ -18,6 +18,8 @@ struct ActivePlayersSectionView: View {
     let players: [Player]
     let maxActiveCount: Int
     let currentPlayDuration: (Player) -> TimeInterval
+    /// The Game's Preferred Play Time, which puts a Stint clock into Overtime.
+    var preferredPlayTimeSeconds = 0
     /// Called with the drag's source offsets and destination; `nil` turns
     /// reordering off.
     let onMove: ((IndexSet, Int) -> Void)?
@@ -35,7 +37,7 @@ struct ActivePlayersSectionView: View {
         Section {
             if players.isEmpty {
                 emptyStateView
-                    .playerSectionRow()
+                    .athleticCardRow(.only)
             } else {
                 ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
                     playerRow(player: player, index: index)
@@ -43,9 +45,9 @@ struct ActivePlayersSectionView: View {
                             // The first button is the full swipe's action.
                             TemporarilyOutSwipeButton { onTemporarilyOut(player) }
                             Button("Sub Out", systemImage: "arrow.left.arrow.right") { onSubOut(player) }
-                                .tint(AthleticColor.tertiaryContainer)
+                                .tint(AthleticColor.primary)
                         }
-                        .playerSectionRow(background: rowBackground(index: index))
+                        .athleticCardRow(CardRowPosition(index: index, count: players.count))
                 }
                 .onMove(perform: onMove)
             }
@@ -57,15 +59,11 @@ struct ActivePlayersSectionView: View {
     // MARK: - Helper Views
 
     private var headerView: some View {
-        HStack {
-            Label("Active Players", systemImage: "figure.run")
-                .font(.title3)
-                .bold()
-            Spacer()
-            Text("\(players.count)/\(maxActiveCount)")
-                .foregroundStyle(.secondary)
+        PlayerSectionHeader(
+            title: "Active Players", count: "\(players.count)/\(maxActiveCount)"
+        ) {
+            PlayerSectionSymbol(systemImage: "figure.run", color: AthleticColor.primary)
         }
-        .playerSectionHeader()
     }
 
     private func playerRow(player: Player, index: Int) -> some View {
@@ -73,22 +71,17 @@ struct ActivePlayersSectionView: View {
             player: player,
             currentPlayDuration: currentPlayDuration(player),
             isNextToSubOut: isNextToSubOut(index),
+            preferredPlayTimeSeconds: preferredPlayTimeSeconds,
             position: currentPosition(player),
             isAdHoc: isAdHoc(player)
         )
     }
 
-    private func rowBackground(index: Int) -> some View {
-        playerRowBackground(highlight: isNextToSubOut(index) ? AthleticColor.tertiaryContainer : nil)
-    }
-
     private var emptyStateView: some View {
         Text("No Active players. Tap + on a Bench player to activate.")
-            .foregroundStyle(.secondary)
+            .font(.bodySmall)
+            .foregroundStyle(AthleticColor.onSurfaceVariant)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color(uiColor: .tertiarySystemBackground))
-            .cornerRadius(8)
     }
 
     // MARK: - Helper Methods
@@ -114,9 +107,34 @@ struct ActivePlayersSectionView: View {
         ],
         maxActiveCount: 4,
         currentPlayDuration: { durations[$0.name] ?? 0 },
+        preferredPlayTimeSeconds: 160,
         onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
     .timerPreviewList()
+}
+
+#Preview("Dark") {
+    ActivePlayersSectionView(
+        players: [Player(name: "John Doe"), Player(name: "Jane Smith")],
+        maxActiveCount: 4,
+        currentPlayDuration: { $0.name == "John Doe" ? 200 : 60 },
+        preferredPlayTimeSeconds: 180,
+        onMove: nil
+    )
+    .timerPreviewList()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Reorder Mode") {
+    List {
+        ActivePlayersSectionView(
+            players: [Player(name: "John Doe"), Player(name: "Jane Smith"), Player(name: "Mike Johnson")],
+            maxActiveCount: 4,
+            currentPlayDuration: { _ in 75 },
+            onMove: { _, _ in }
+        )
+    }
+    .timerListStyle(editMode: .active)
 }
 
 #Preview("Empty State") {
