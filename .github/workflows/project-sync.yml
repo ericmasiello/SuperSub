@@ -10,9 +10,12 @@ name: Project board sync
 # Actions tab, with no issue number, to backfill every open issue.
 #
 # WHAT IT NEEDS
-#   secrets.FACTORY_PAT — besides its repository permissions, it needs the
-#     account permission Projects: read and write, because the board belongs
-#     to the user, not the repository, and GITHUB_TOKEN can't reach it.
+#   secrets.PROJECT_SYNC_PAT — a classic PAT with the `project` scope and
+#     nothing else. The board belongs to the user, not the repository:
+#     GITHUB_TOKEN can't reach it, and fine-grained tokens can't write a
+#     user-owned board, only an organization's. The repo is public, so
+#     `project` alone also reads its issues and PRs. Kept apart from
+#     FACTORY_PAT so the factory's token stays fine-grained.
 #
 # A CAUTION THAT COMES WITH IT
 #   PR events use `pull_request_target`, so this runs main's copy of the
@@ -52,7 +55,7 @@ jobs:
 
       - name: Sync Status
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.PROJECT_SYNC_PAT }}
           GH_REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           ISSUE: ${{ github.event.issue.number || inputs.issue }}
