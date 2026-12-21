@@ -16,6 +16,10 @@ struct TimerReadout: View {
     var color: Color = AthleticColor.onSurface
     /// `.timerMedium` for a row, `.displayTimer` for the main clock.
     var font: Font = .timerMedium
+    /// What VoiceOver says for `value`, e.g. "2 minutes 15 seconds" from
+    /// `SpokenDuration`, read as "Stint: 2 minutes 15 seconds". Without it
+    /// VoiceOver reads `value` as written.
+    var spokenValue: String?
 
     var body: some View {
         VStack(spacing: 2) {
@@ -31,6 +35,7 @@ struct TimerReadout: View {
                 .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(spokenValue.map { "\(caption): \($0)" } ?? "\(value), \(caption)")
     }
 }
 

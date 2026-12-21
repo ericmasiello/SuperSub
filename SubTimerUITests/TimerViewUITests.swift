@@ -482,6 +482,37 @@ final class TimerViewUITests: XCTestCase {
         )
     }
 
+    /// The Next Out chip marks the top Active row and the Next Up chip the
+    /// top Bench row; each row's time is spoken with its caption (#100).
+    @MainActor
+    func testStatusChipsMarkNextOutAndNextUp() {
+        func element(_ predicate: NSPredicate, in row: XCUIElement) -> XCUIElement {
+            row.descendants(matching: .any).matching(predicate).firstMatch
+        }
+        func chip(_ label: String, in row: XCUIElement) -> XCUIElement {
+            element(NSPredicate(format: "label == %@", label), in: row)
+        }
+
+        let alice = activeRow("Alice Johnson")
+        XCTAssertTrue(alice.waitForExistence(timeout: UITestTimeout.launch), "Fixture should show Alice as Active")
+        XCTAssertTrue(chip("Next Out", in: alice).exists, "The top Active row should be marked Next Out")
+        XCTAssertFalse(chip("Next Out", in: activeRow("Bob Smith")).exists, "Only the top Active row is Next Out")
+        let stint = element(
+            NSPredicate(format: "label MATCHES %@", "(Stint|Overtime): \\d+ (minute|second).*"), in: alice)
+        XCTAssertTrue(stint.exists, "Alice's Stint clock should be spoken in minutes and seconds")
+
+        let diana = benchRow("Diana Prince")
+        XCTAssertTrue(diana.waitForExistence(timeout: UITestTimeout.standard), "Fixture Bench should show Diana")
+        scrollUntilHittable(diana)
+        let charlie = benchRow("Charlie Brown")
+        XCTAssertTrue(chip("Next Up", in: charlie).exists, "The top Bench row should be marked Next Up")
+        XCTAssertFalse(chip("Next Up", in: diana).exists, "Only the top Bench row is Next Up")
+        XCTAssertTrue(
+            element(NSPredicate(format: "label BEGINSWITH 'Total: '"), in: diana).exists,
+            "A Bench row's total should be spoken with its caption"
+        )
+    }
+
     /// The Reorder toolbar button shows the drag handles and reads "Done";
     /// tapping Done hides them again.
     @MainActor

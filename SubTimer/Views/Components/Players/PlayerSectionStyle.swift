@@ -2,32 +2,68 @@
 //  PlayerSectionStyle.swift
 //  SubTimer
 //
-//  Row and header styling shared by the Active, Bench and Temporarily Out
-//  sections, which all sit in the Timer screen's one `List` (#41).
+//  What the Active, Bench and Temporarily Out sections share in the Timer
+//  screen's one `List` (#41): the list's style, the section headers and the
+//  "Out" swipe action. Each section is one Athletic grouped card (#100),
+//  painted row by row with `.athleticCardRow`.
 //
 
 import SwiftUI
 
-extension View {
-    /// A player section row: content sized to itself, no separator, and a
-    /// rounded `background` that also sits behind the drag handle.
-    func playerSectionRow(background: some View = Color.clear) -> some View {
-        listRowInsets(EdgeInsets())
-            .listRowSeparator(.hidden)
-            .listRowBackground(background)
-    }
+/// A player section's header: the title in `headlineMedium`, a muted count
+/// and a trailing symbol or control. Unlike `SectionHeader`, its parts stay
+/// separate accessibility elements, so the title can be found on its own and
+/// a trailing button stays a button.
+struct PlayerSectionHeader<Trailing: View>: View {
+    // MARK: - Properties
 
-    /// A section header that reads like the old stacked headers rather than a
-    /// grouped-list caption.
-    func playerSectionHeader() -> some View {
-        textCase(nil)
-            .foregroundStyle(.primary)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
-            // `contentMargins` insets rows but not section headers, so the
-            // header lines up with the rows through its own padding.
-            .padding(.horizontal, 16)
-            .listRowInsets(EdgeInsets())
+    let title: String
+    /// The count, e.g. "2/5"; shown in parentheses, spoken without them.
+    let count: String
+    @ViewBuilder var trailing: () -> Trailing
+
+    // MARK: - Body
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title)
+                .font(.headlineMedium)
+                .foregroundStyle(AthleticColor.onSurface)
+                .accessibilityAddTraits(.isHeader)
+            Text("(\(count))")
+                .font(.bodySmall)
+                .foregroundStyle(AthleticColor.onSurfaceVariant)
+                .accessibilityLabel(count)
+            Spacer(minLength: 0)
+            trailing()
+        }
+        .textCase(nil)
+        .padding(.top, 16)
+        .padding(.bottom, 4)
+        .padding(.horizontal, 16)
+        .listRowInsets(EdgeInsets())
+    }
+}
+
+/// A section header's trailing SF Symbol.
+struct PlayerSectionSymbol: View {
+    let systemImage: String
+    var color: Color = AthleticColor.onSurfaceVariant
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .foregroundStyle(color)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A full-width row with no card behind it, such as the timer card or
+    /// the screen header.
+    func plainTimerRow() -> some View {
+        listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 
     /// The Timer screen's `List` setup, for previewing one section on its own.
@@ -36,23 +72,15 @@ extension View {
             .timerListStyle()
     }
 
-    /// The `List` style the Timer screen uses: plain, inset from the screen
-    /// edges, 8pt between rows. `editMode` is `.active` only in Reorder mode,
+    /// The `List` style the Timer screen uses: plain, on `surface`, with each
+    /// section drawn as a card. `editMode` is `.active` only in Reorder mode,
     /// which shows the drag handles and turns swipe actions off (ADR-0017).
     func timerListStyle(editMode: EditMode = .inactive) -> some View {
         listStyle(.plain)
-            .listRowSpacing(8)
-            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollContentBackground(.hidden)
+            .background(AthleticColor.surface)
             .environment(\.editMode, .constant(editMode))
     }
-}
-
-/// A player row's rounded background: `highlight` tinted for the row that
-/// stands out (Next Out, Next Up, Temporarily Out), otherwise the plain row
-/// colour.
-func playerRowBackground(highlight: Color? = nil) -> some View {
-    RoundedRectangle(cornerRadius: 12)
-        .fill(highlight?.opacity(0.1) ?? Color(uiColor: .secondarySystemBackground))
 }
 
 /// The "Out" swipe action on Active and Bench rows: marks the player
@@ -66,7 +94,7 @@ struct TemporarilyOutSwipeButton: View {
 
     var body: some View {
         Button("Out", systemImage: "bandage", action: action)
-            .tint(.gray)
+            .tint(AthleticColor.tertiaryContainer)
     }
 }
 
@@ -74,11 +102,11 @@ struct TemporarilyOutSwipeButton: View {
 
 #Preview("Out Swipe Action") {
     Text("Swipe left")
-        .padding()
+        .font(.bodyLarge)
         .frame(maxWidth: .infinity, alignment: .leading)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             TemporarilyOutSwipeButton {}
         }
-        .playerSectionRow(background: playerRowBackground())
+        .athleticCardRow(.only)
         .timerPreviewList()
 }

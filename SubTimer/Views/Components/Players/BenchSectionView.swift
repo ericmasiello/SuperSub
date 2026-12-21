@@ -41,14 +41,14 @@ struct BenchSectionView: View {
         Section {
             if players.isEmpty {
                 emptyStateView
-                    .playerSectionRow()
+                    .athleticCardRow(.only)
             } else {
                 ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
                     playerRow(player: player, index: index)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             TemporarilyOutSwipeButton { onTemporarilyOut(player) }
                         }
-                        .playerSectionRow(background: rowBackground(index: index))
+                        .athleticCardRow(CardRowPosition(index: index, count: players.count))
                 }
                 .onMove(perform: onMove)
             }
@@ -60,25 +60,22 @@ struct BenchSectionView: View {
     // MARK: - Helper Views
 
     private var headerView: some View {
-        HStack {
-            Label("Bench", systemImage: "person.2")
-                .font(.title3)
-                .bold()
-            Spacer()
-            Text("\(players.count)")
-                .foregroundStyle(.secondary)
+        PlayerSectionHeader(title: "Bench", count: "\(players.count)") {
             if let onAddAdHocPlayer {
                 Button(action: onAddAdHocPlayer) {
                     Image(systemName: "person.badge.plus")
-                        .font(.title3)
+                        .font(.bodyLargeEmphasized)
                         .foregroundStyle(AthleticColor.primary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .accessibilityLabel("Add player for this Game")
                 .accessibilityIdentifier("timer.addAdHocPlayer")
+            } else {
+                PlayerSectionSymbol(systemImage: "sofa")
             }
         }
-        .playerSectionHeader()
     }
 
     private func playerRow(player: Player, index: Int) -> some View {
@@ -92,17 +89,11 @@ struct BenchSectionView: View {
         )
     }
 
-    private func rowBackground(index: Int) -> some View {
-        playerRowBackground(highlight: index == 0 ? .green : nil)
-    }
-
     private var emptyStateView: some View {
         Text("No players on bench")
-            .foregroundStyle(.secondary)
+            .font(.bodySmall)
+            .foregroundStyle(AthleticColor.onSurfaceVariant)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color(uiColor: .tertiarySystemBackground))
-            .cornerRadius(8)
     }
 }
 
@@ -123,6 +114,20 @@ struct BenchSectionView: View {
         onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
     .timerPreviewList()
+}
+
+#Preview("Dark") {
+    BenchSectionView(
+        players: [Player(name: "John Doe"), Player(name: "Jane Smith")],
+        activePlayersCount: 2,
+        maxActiveCount: 4,
+        totalPlayTime: { _ in 95 },
+        onActivatePlayer: { _ in },
+        onMove: nil,
+        onAddAdHocPlayer: {}
+    )
+    .timerPreviewList()
+    .preferredColorScheme(.dark)
 }
 
 #Preview("Empty Bench") {

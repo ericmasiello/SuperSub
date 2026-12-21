@@ -7,108 +7,80 @@
 
 import SwiftUI
 
-/// One Active player's row. Its actions come from the section's swipe
-/// actions (ADR-0017); tapping the row does nothing.
+/// One Active player's row: filled avatar, name, the "Next Out" chip on the
+/// Next Out player, the current Stint's position, and the Stint clock. Its
+/// actions come from the section's swipe actions (ADR-0017); tapping the
+/// row does nothing.
 struct ActivePlayerRowView: View {
     // MARK: - Properties
 
     let player: Player
     let currentPlayDuration: TimeInterval
     let isNextToSubOut: Bool
+    /// The Game's Preferred Play Time, which puts the clock into Overtime.
+    var preferredPlayTimeSeconds = 0
     /// The position this player is covering on their current Stint, if any.
     var position: String?
     var isAdHoc = false
 
+    private var clockStyle: ActiveClockStyle {
+        ActiveClockStyle(
+            stint: currentPlayDuration, preferredPlayTimeSeconds: preferredPlayTimeSeconds,
+            isNextOut: isNextToSubOut)
+    }
+
+    private var clockColor: Color {
+        switch clockStyle.tone {
+        case .overtime: AthleticColor.error
+        case .nextOut: AthleticColor.primary
+        case .standard: AthleticColor.onSurface
+        }
+    }
+
     // MARK: - Body
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(player.name)
-                        .font(.headline)
-                    if isAdHoc {
-                        AdHocPlayerBadge()
-                    }
-                    if isNextToSubOut {
-                        Image(systemName: "arrow.down.circle.fill")
-                            .foregroundStyle(AthleticColor.tertiaryContainer)
-                            .font(.caption)
-                            .accessibilityLabel("Next to Sub Out")
-                    }
-                    // Inline beside the name; the row sizes to its content (#41).
-                    if let position {
-                        positionLabel(position)
-                    }
-                }
-                Text(TimeFormatter.format(currentPlayDuration))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-
-            Spacer()
-        }
-        .padding()
+        AthleticPlayerRow(
+            name: player.name,
+            isActive: true,
+            chip: isNextToSubOut ? StatusChip("Next Out", systemImage: "chevron.right.2", tone: .warning) : nil,
+            position: position,
+            isAdHoc: isAdHoc,
+            readout: TimerReadout(
+                value: TimeFormatter.format(currentPlayDuration), caption: clockStyle.caption, color: clockColor,
+                spokenValue: SpokenDuration.text(currentPlayDuration))
+        )
         .accessibilityIdentifier("player.row.active")
-    }
-
-    private func positionLabel(_ position: String) -> some View {
-        Text(position)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(Color(uiColor: .tertiarySystemFill)))
-            .accessibilityLabel("Position: \(position)")
     }
 }
 
 // MARK: - Preview
 
-#Preview("Normal Active Player") {
-    ActivePlayerRowView(
-        player: Player(name: "John Doe"),
-        currentPlayDuration: 120,
-        isNextToSubOut: false
-    )
-    .padding()
+private struct ActivePlayerRowGallery: View {
+    var body: some View {
+        List {
+            ActivePlayerRowView(
+                player: Player(name: "Alice Johnson"), currentPlayDuration: 135, isNextToSubOut: true,
+                preferredPlayTimeSeconds: 180, position: "Midfielder")
+            .athleticCardRow(.first)
+            ActivePlayerRowView(
+                player: Player(name: "Bob Smith"), currentPlayDuration: 90, isNextToSubOut: false,
+                preferredPlayTimeSeconds: 180, position: "Defender")
+            .athleticCardRow(.middle)
+            ActivePlayerRowView(
+                player: Player(name: "Sam Guest"), currentPlayDuration: 215, isNextToSubOut: false,
+                preferredPlayTimeSeconds: 180, isAdHoc: true)
+            .athleticCardRow(.last)
+        }
+        .timerListStyle()
+    }
 }
 
-#Preview("With Position") {
-    ActivePlayerRowView(
-        player: Player(name: "John Doe"),
-        currentPlayDuration: 120,
-        isNextToSubOut: false,
-        position: "Goalie"
-    )
-    .padding()
+#Preview("Next Out, Position, Overtime") {
+    ActivePlayerRowGallery()
 }
 
-#Preview("Next to Sub Out") {
-    ActivePlayerRowView(
-        player: Player(name: "Jane Smith"),
-        currentPlayDuration: 180,
-        isNextToSubOut: true
-    )
-    .padding()
-}
-
-#Preview("Long Play Time") {
-    ActivePlayerRowView(
-        player: Player(name: "Mike Johnson"),
-        currentPlayDuration: 450,
-        isNextToSubOut: true
-    )
-    .padding()
-}
-
-#Preview("Zero Time") {
-    ActivePlayerRowView(
-        player: Player(name: "Sarah Williams"),
-        currentPlayDuration: 0,
-        isNextToSubOut: false
-    )
-    .padding()
+#Preview("Dark") {
+    ActivePlayerRowGallery()
+        .preferredColorScheme(.dark)
 }

@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Component for the main substitution button
+/// The Automatic Substitution button: full-width `primary`, dimmed when no
+/// Substitution is possible. The Timer screen pins it above the tab bar.
 struct SubstitutionButtonView: View {
     // MARK: - Properties
 
@@ -18,20 +19,11 @@ struct SubstitutionButtonView: View {
 
     var body: some View {
         Button(action: onSubstitute) {
-            HStack {
-                Image(systemName: "arrow.left.arrow.right.circle.fill")
-                    .font(.headline)
-                    .accessibilityHidden(true)
-                Text("Substitute")
-                    .font(.headline)
-                    .bold()
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(canPerformSubstitution ? AthleticColor.primary : Color.gray.opacity(0.3))
-            .foregroundStyle(canPerformSubstitution ? AthleticColor.onPrimary : .white)
-            .cornerRadius(12)
+            Label("Substitute", systemImage: "arrow.left.arrow.right.circle")
+                .font(.headlineMedium)
+                .frame(maxWidth: .infinity, minHeight: 36)
         }
+        .buttonStyle(.athleticPrimary)
         .disabled(!canPerformSubstitution)
     }
 }
