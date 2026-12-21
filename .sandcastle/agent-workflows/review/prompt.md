@@ -7,8 +7,10 @@ This repo is SubTimer, an iOS app. Review it with the code-review skill,
 - fixed point: `origin/{{BASE_REF}}`
 - spec: /tmp/review-spec.md, with the ticket's parent issue when it has one
 - standards: CODING_STANDARDS.md, and the ADRs in docs/adr/ it links to
+- CI's result on the PR's head commit: /tmp/ci-result.md. Every test CI
+  lists as failing is a finding. Fix it when the PR caused it.
 
-`gh` has no token here: what GitHub has to tell you is in the spec file.
+`gh` has no token here: what GitHub has to tell you is in those two files.
 
 Leave the human reviewer as little as possible. Fix every finding you can on
 `{{BRANCH}}`, and commit each fix through the pre-commit hook. The workflow
@@ -20,15 +22,17 @@ If you made fixes, check them before you stop, and fix what the check
 reports:
 
 - Fixes that touch no `.swift` file: `swiftlint lint --strict`, nothing more.
-- Otherwise `scripts/check.sh`, adding `-only-testing:SubTimerUITests/<Class>`
-  only for classes that cover code or visible text your own fixes changed.
-  CI runs every class on the pull request.
-- With UI classes it outlasts a shell call's timeout. Run it in the
+- Otherwise `scripts/check.sh`, adding
+  `-only-testing:SubTimerUITests/<Class>/<testMethod>` for each CI failure
+  you fixed and each UI test that covers code or visible text your fixes
+  changed. CI has run every class already, and runs them again on your
+  push.
+- With UI tests it can outlast a shell call's timeout. Run it in the
   background with its output in a log, and wait with
   `until grep -q '^==> check.sh finished' <log>; do sleep 20; done`, under
   ten minutes a call. A fixed `sleep` overshoots.
-- When it fails, re-run only the failing tests
-  (`-only-testing:SubTimerUITests/<Class>/<testMethod>`) until they pass.
+- When it fails, its last lines name each failing test in the form
+  `-only-testing` takes. Re-run only those until they pass.
 
 Every finding you leave unfixed becomes an inline comment on its file and
 line. You will be asked for them as structured output.
@@ -48,5 +52,6 @@ Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
 
 When the change shows in the UI, you may save screenshots as PNGs in
 /tmp/evidence/. A simulator is booted; `xcrun simctl io booted screenshot
-<path>` captures it. Reference each in the verdict by its absolute path, e.g.
+<path>` captures it. Build the app for them with
+`-derivedDataPath "$DERIVED_DATA_PATH"`, where check.sh builds too. Reference each in the verdict by its absolute path, e.g.
 `![after](/tmp/evidence/after.png)`. The workflow uploads them.
