@@ -35,6 +35,7 @@ struct ManualSubstitutionCopyTests {
         let row = ManualSubstitutionCopy.rowAccessibilityLabel(
             name: "Charlie Brown", preferredPosition: "Defender", isAdHoc: false, totalPlayTime: 0)
         #expect(chip == "Sub in Charlie Brown as Defender")
+        #expect(ManualSubstitutionCopy.suggestionTitle(position: "Defender") == "Sub in as Defender")
         #expect(!row.hasPrefix("Sub in"))
     }
 

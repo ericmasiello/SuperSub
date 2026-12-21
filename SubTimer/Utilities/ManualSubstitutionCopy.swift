@@ -39,6 +39,12 @@ nonisolated enum ManualSubstitutionCopy {
         return parts.joined(separator: ", ")
     }
 
+    /// The text on the chip that subs a player in at their Preferred
+    /// Position.
+    static func suggestionTitle(position: String) -> String {
+        "Sub in as \(position)"
+    }
+
     /// The label of the chip that subs a player in at their Preferred
     /// Position in one tap.
     static func suggestionAccessibilityLabel(name: String, position: String) -> String {
