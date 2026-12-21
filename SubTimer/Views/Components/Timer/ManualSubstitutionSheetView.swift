@@ -143,8 +143,9 @@ struct ManualSubstitutionSheetView: View {
     }
 }
 
-/// A Bench row's look in the sheet: muted avatar, name, Preferred Position
-/// and Guest marker, and total play time over a TOTAL PLAYED caption.
+/// A Bench row's look in the sheet: the Timer screen's muted player row,
+/// with the Preferred Position as its secondary text and total play time
+/// over a TOTAL PLAYED caption.
 private struct ManualSubstitutionRowLabel: View {
     let name: String
     let preferredPosition: String?
@@ -152,31 +153,11 @@ private struct ManualSubstitutionRowLabel: View {
     let totalPlayTime: TimeInterval
 
     var body: some View {
-        HStack(spacing: 12) {
-            PlayerAvatar(name: name, isActive: false)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(name)
-                    .font(.bodyLarge)
-                    .foregroundStyle(AthleticColor.onSurface)
-                if preferredPosition != nil || isAdHoc {
-                    HStack(spacing: 8) {
-                        if let preferredPosition {
-                            Text(preferredPosition)
-                                .font(.bodySmall)
-                                .foregroundStyle(AthleticColor.onSurfaceVariant)
-                                .lineLimit(1)
-                        }
-                        if isAdHoc {
-                            AdHocPlayerBadge()
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            TimerReadout(
+        AthleticPlayerRow(
+            name: name, isActive: false, position: preferredPosition, isAdHoc: isAdHoc,
+            readout: TimerReadout(
                 value: TimeFormatter.format(totalPlayTime), caption: ManualSubstitutionCopy.totalPlayedCaption)
-                .fixedSize()
-        }
+        )
         .padding(.vertical, 12)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
