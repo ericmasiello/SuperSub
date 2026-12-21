@@ -5,16 +5,30 @@ This repo is SubTimer, an iOS app. Review it with the code-review skill,
 .agents/skills/code-review/SKILL.md:
 
 - fixed point: `origin/{{BASE_REF}}`
-- spec: /tmp/review-spec.md
+- spec: /tmp/review-spec.md, with the ticket's parent issue when it has one
 - standards: CODING_STANDARDS.md, and the ADRs in docs/adr/ it links to
 
+`gh` has no token here: what GitHub has to tell you is in the spec file.
+
 Leave the human reviewer as little as possible. Fix every finding you can on
-`{{BRANCH}}`, and commit each fix through the pre-commit hook. If you made
-fixes, run `scripts/check.sh` (adding `-only-testing:SubTimerUITests/<Class>`
-for each UI test class the PR touches) before you stop, and fix what it
-reports. The workflow pushes your commits. Leave `.github/` untouched, with
-one exception: a new UI test class goes into a shard's `only_testing` list in
+`{{BRANCH}}`, and commit each fix through the pre-commit hook. The workflow
+pushes your commits. Leave `.github/` untouched, with one exception: a new UI
+test class goes into a shard's `only_testing` list in
 `.github/workflows/ci.yml`.
+
+If you made fixes, check them before you stop, and fix what the check
+reports:
+
+- Fixes that touch no `.swift` file: `swiftlint lint --strict`, nothing more.
+- Otherwise `scripts/check.sh`, adding `-only-testing:SubTimerUITests/<Class>`
+  only for classes that cover code or visible text your own fixes changed.
+  CI runs every class on the pull request.
+- With UI classes it outlasts a shell call's timeout. Run it in the
+  background with its output in a log, and wait with
+  `until grep -q '^==> check.sh finished' <log>; do sleep 20; done`, under
+  ten minutes a call. A fixed `sleep` overshoots.
+- When it fails, re-run only the failing tests
+  (`-only-testing:SubTimerUITests/<Class>/<testMethod>`) until they pass.
 
 Every finding you leave unfixed becomes an inline comment on its file and
 line. You will be asked for them as structured output.

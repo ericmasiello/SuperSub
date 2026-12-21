@@ -19,6 +19,10 @@
 
 set -euo pipefail
 
+# The last line, pass or fail, so an agent running this in the background can
+# wait for it instead of sleeping a guessed number of seconds.
+trap 'echo "==> check.sh finished: exit $?"' EXIT
+
 destination="${SIMULATOR_DESTINATION:-platform=iOS Simulator,name=iPhone 17,OS=27.2}"
 
 echo "==> SwiftLint"

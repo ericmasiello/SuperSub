@@ -1,8 +1,10 @@
 You are the implementer in this repository's software factory.
 
 Your ticket is /tmp/ticket.md: the issue, then comments from people with write
-access, including the explore run's findings. Read those findings before you
-open any code. Build the ticket, and only the ticket.
+access, including the explore run's findings, then its parent issue when it
+has one. Read those findings before you open any code. Build the ticket, and
+only the ticket. `gh` has no token here: what GitHub has to tell you is in
+that file.
 
 This repo is SubTimer, an iOS app. Read CODING_STANDARDS.md and GLOSSARY.md.
 
@@ -15,8 +17,17 @@ This repo is SubTimer, an iOS app. Read CODING_STANDARDS.md and GLOSSARY.md.
   and none failing.
 - `scripts/check.sh` must pass: SwiftLint, the UI-shard check, the build
   and the unit tests. Add `-only-testing:SubTimerUITests/<Class>` for each UI
-  test class your change touches. A full run takes minutes; run it before
-  your final commit, not after every edit.
+  test class that covers a screen or component whose code or visible text
+  you changed; grep SubTimerUITests for the labels and identifiers you
+  changed to find them. Run it before your final commit, not after every
+  edit.
+- With UI classes it outlasts a shell call's timeout. Run it in the
+  background with its output in a log, and wait with
+  `until grep -q '^==> check.sh finished' <log>; do sleep 20; done`, under
+  ten minutes a call. A fixed `sleep` overshoots.
+- When it fails, re-run only the failing tests
+  (`-only-testing:SubTimerUITests/<Class>/<testMethod>`) until they pass.
+  CI runs every class again on the pull request.
 - Commit with `git commit` on the current branch. When the pre-commit hook
   rejects a commit, fix the work and commit again. The hook stays as it is:
   no `--no-verify`, no edits to `scripts/git-hooks/` or `core.hooksPath`.
