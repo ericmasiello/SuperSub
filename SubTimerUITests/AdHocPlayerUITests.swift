@@ -61,12 +61,10 @@ final class AdHocPlayerUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "They are at the back of the Bench, marked as a guest") { _ in
-            // The Timer screen is a lazy `List`: scroll the new row into view.
             let name = adHocNameText()
-            for _ in 0 ..< 4 where !name.exists {
-                app.swipeUp(velocity: .slow)
-            }
-            XCTAssertTrue(name.waitForExistence(timeout: UITestTimeout.short), "Ad-hoc Player should be listed")
+            XCTAssertTrue(
+                scrollIntoView(name, in: app, maxSwipes: 4, velocity: .slow), "Ad-hoc Player should be listed"
+            )
             XCTAssertTrue(app.staticTexts["Guest for this Game"].exists, "Ad-hoc Player's row should be marked")
 
             // Fixture Bench is Charlie Brown, Diana Prince; the new player joins after them.
@@ -77,6 +75,8 @@ final class AdHocPlayerUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Sub them in for an Active player") { _ in
+            // Back up to the Active rows, which are already in the tree.
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeDown(velocity: .slow)
             tapSwipeAction("Sub Out", on: app.playerRows(status: .active).firstMatch, in: app)
 
@@ -107,11 +107,8 @@ final class AdHocPlayerUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "After Clear Current Session, the next Game leaves them out") { _ in
-            // Settings is a lazy Form; scroll until the row is materialized.
             let clearButton = app.buttons["Clear Current Session"]
-            for _ in 0..<5 where !clearButton.isHittable {
-                app.swipeUp()
-            }
+            XCTAssertTrue(scrollIntoView(clearButton, in: app))
             clearButton.tap()
             let alert = app.alerts["Clear Current Session"]
             XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeout.short))

@@ -73,20 +73,6 @@ final class PlayerComponentsUITests: XCTestCase {
         app.buttons["Return \(name) to Bench"]
     }
 
-    /// The Timer screen is one lazily-loaded `List`, so a row below the fold
-    /// (e.g. the seeded temp-out player, which sits below Active Players
-    /// and Bench) isn't materialized into the accessibility tree until it
-    /// scrolls into view. Swipes up until `element` exists or gives up.
-    @discardableResult
-    private func scrollUntilVisible(_ element: XCUIElement) -> Bool {
-        var remainingSwipes = 10
-        while !element.exists, remainingSwipes > 0 {
-            app.swipeUp()
-            remainingSwipes -= element.waitForExistence(timeout: UITestTimeout.short) ? 0 : 1
-        }
-        return element.waitForExistence(timeout: UITestTimeout.short)
-    }
-
     /// Finds the row (of a given status) whose displayed name matches
     /// `name`, without looping over `allElementsBoundByIndex`.
     private func row(status: PlayerRowStatus, named name: String) -> XCUIElement {
@@ -132,7 +118,10 @@ final class PlayerComponentsUITests: XCTestCase {
         }
 
         XCTContext.runActivity(named: "Active Players section remains stable after scrolling") { _ in
+            // The scroll is what's under test, not a way to reach a row.
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeUp()
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeDown()
             XCTAssertTrue(
                 app.staticTexts["Active Players"].waitForExistence(timeout: UITestTimeout.short),
@@ -143,14 +132,14 @@ final class PlayerComponentsUITests: XCTestCase {
         // Runs last: the Temporarily Out section sits below Active Players
         // and Bench in the screen's lazily-loaded `List`, so this must scroll past the
         // stability check above rather than before it (see
-        // `scrollUntilVisible`'s doc comment).
+        // `scrollIntoView`'s doc comment).
         XCTContext.runActivity(named: "Temporarily Out section appears for the seeded temp-out player") { _ in
             XCTAssertTrue(
-                scrollUntilVisible(app.staticTexts["Temporarily Out"]),
+                scrollIntoView(app.staticTexts["Temporarily Out"], in: app, maxSwipes: 10),
                 "Temporarily Out section should appear when a player has that status"
             )
             XCTAssertTrue(
-                scrollUntilVisible(returnToBenchButtons().firstMatch),
+                scrollIntoView(returnToBenchButtons().firstMatch, in: app, maxSwipes: 10),
                 "Seeded fixture should have a temporarily out player"
             )
         }
@@ -309,10 +298,10 @@ final class PlayerComponentsUITests: XCTestCase {
                 "Temporarily Out section should appear"
             )
             // The temp-out row sits below the fold in the lazy `List` (see
-            // `scrollUntilVisible`), so it must be scrolled into view before
+            // `scrollIntoView`), so it must be scrolled into view before
             // it exists in the accessibility tree.
             XCTAssertTrue(
-                scrollUntilVisible(app.staticTexts[transitionedPlayerName]),
+                scrollIntoView(app.staticTexts[transitionedPlayerName], in: app, maxSwipes: 10),
                 "Player name should still be displayed after moving to Temporarily Out"
             )
         }
@@ -321,7 +310,7 @@ final class PlayerComponentsUITests: XCTestCase {
             // Not returnToBenchButtons().firstMatch: the seeded fixture
             // already has another player temporarily out too.
             let returnButton = returnToBenchButton(for: transitionedPlayerName)
-            guard scrollUntilVisible(returnButton) else {
+            guard scrollIntoView(returnButton, in: app, maxSwipes: 10) else {
                 XCTFail("Return to Bench button should be available for a temporarily out player")
                 return
             }
@@ -374,8 +363,10 @@ final class PlayerComponentsUITests: XCTestCase {
     @MainActor
     func testScrollingPerformance() {
         measure(metrics: [XCTClockMetric()]) {
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeUp()
             usleep(100_000)
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeDown()
         }
     }

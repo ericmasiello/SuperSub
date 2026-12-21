@@ -14,7 +14,8 @@ This repo is SubTimer, an iOS app. Read CODING_STANDARDS.md and GLOSSARY.md.
 - Ship tests with the code: Swift Testing unit tests in SubTimerTests/ for
   logic, and a UI test in an existing SubTimerUITests/ class for a change a
   coach sees on screen. End with more passing tests than you started with,
-  and none failing.
+  and none failing. SubTimerUITests/UITestSupport.swift has the helpers a
+  UI test needs: waits, rows, swipe actions, scrolling a lazy list.
 - `scripts/check.sh` must pass: SwiftLint, the UI-shard check, the build
   and the unit tests. Add `-only-testing:SubTimerUITests/<Class>/<testMethod>`
   for each UI test you wrote or changed, and for each one that asserts a

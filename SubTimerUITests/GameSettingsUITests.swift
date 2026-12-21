@@ -157,11 +157,8 @@ final class GameSettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Preferred: 1:00"].waitForExistence(timeout: UITestTimeout.short))
 
         goToSettings()
-        // Settings is a lazy Form; scroll until the row is materialized.
         let clearButton = app.buttons["Clear Current Session"]
-        for _ in 0 ..< 3 where !clearButton.isHittable {
-            app.swipeUp()
-        }
+        XCTAssertTrue(scrollIntoView(clearButton, in: app))
         clearButton.tap()
         let alert = app.alerts["Clear Current Session"]
         XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeout.short), "Confirmation alert should appear")

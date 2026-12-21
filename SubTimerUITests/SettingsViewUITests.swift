@@ -625,16 +625,19 @@ final class SettingsViewUITests: XCTestCase {
 
         let addSamples = app.buttons["Add Sample Players"]
         XCTContext.runActivity(named: "The Developer section is the last section of Settings") { _ in
-            XCTAssertTrue(scrollTo(addSamples), "Add Sample Players should be reachable")
+            XCTAssertTrue(scrollIntoView(addSamples, in: app), "Add Sample Players should be reachable")
             XCTAssertTrue(app.buttons["Remove All Players"].exists)
         }
 
         XCTContext.runActivity(named: "Add Sample Players twice adds each sample once") { _ in
             addSamples.tap()
             // The Roster grew above the section, so find the button again.
-            XCTAssertTrue(scrollTo(addSamples))
+            XCTAssertTrue(scrollIntoView(addSamples, in: app))
             addSamples.tap()
+            // Back to the top, where the Roster is. Not finding a row.
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeDown()
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeDown()
             XCTAssertTrue(
                 app.buttons["Edit Ava Thompson"].waitForExistence(timeout: UITestTimeout.standard),
@@ -648,13 +651,13 @@ final class SettingsViewUITests: XCTestCase {
 
         XCTContext.runActivity(named: "A sample player is on the Timer screen's Bench") { _ in
             app.tabBars.buttons["Timer"].tap()
-            XCTAssertTrue(scrollTo(app.staticTexts["Ava Thompson"]), "Ava should be on the Bench")
+            XCTAssertTrue(scrollIntoView(app.staticTexts["Ava Thompson"], in: app), "Ava should be on the Bench")
             app.tabBars.buttons["Settings"].tap()
         }
 
         XCTContext.runActivity(named: "Remove All Players asks first, then empties the Roster") { _ in
             let removeAll = app.buttons["Remove All Players"]
-            XCTAssertTrue(scrollTo(removeAll))
+            XCTAssertTrue(scrollIntoView(removeAll, in: app))
             removeAll.tap()
             let alert = app.alerts["Remove All Players"]
             XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeout.short), "Confirmation alert should appear")
@@ -667,18 +670,6 @@ final class SettingsViewUITests: XCTestCase {
             XCTAssertTrue(waitForNonExistence(of: alert))
             XCTAssertTrue(waitForRowCountBelow(1), "The Current Team's Roster should be empty")
         }
-    }
-
-    /// Swipes up through the Settings `Form` (lazy, so off-screen rows don't
-    /// exist yet) until `element` is hittable.
-    private func scrollTo(_ element: XCUIElement, maxSwipes: Int = 8) -> Bool {
-        for _ in 0..<maxSwipes {
-            if element.waitForExistence(timeout: UITestTimeout.short), element.isHittable {
-                return true
-            }
-            app.swipeUp()
-        }
-        return element.exists && element.isHittable
     }
 
     // MARK: - Teams Helpers
