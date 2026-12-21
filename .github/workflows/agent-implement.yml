@@ -106,6 +106,9 @@ jobs:
       # Pinned to match ci.yml (ADR-0005).
       XCODE_VERSION: "27.2"
       SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
+      # One build folder for check.sh and the agent's screenshot builds, so a
+      # run pays for one cold build, not two.
+      DERIVED_DATA_PATH: /tmp/DerivedData
       GH_REPO: ${{ github.repository }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
       # The run id makes the branch new on every run. See WHAT IT DOES.
@@ -221,6 +224,14 @@ jobs:
                  + ([.comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
                else "" end)
           ' /tmp/ticket.json > /tmp/ticket.md
+          # A slice of a bigger ticket leaves details in its parent (#99's
+          # color values were in #98), and the agent has no token to fetch it.
+          parent="$(gh api "repos/$GH_REPO/issues/$ISSUE_NUMBER/parent" --jq .number 2>/dev/null || true)"
+          if [ -n "$parent" ]; then
+            gh issue view "$parent" --json number,title,body \
+              --jq '"\n\n## Parent #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+              >> /tmp/ticket.md
+          fi
           cat /tmp/ticket.md
 
       - name: Build the ticket

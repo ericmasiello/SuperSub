@@ -26,6 +26,19 @@ name: Agent — Review A Pull Request
 #   The agent itself is a Sandcastle script:
 #   .sandcastle/agent-workflows/review/review.ts, with its prompt next to it
 #   in prompt.md. The prompt hands it the repo's own code-review skill.
+#   That script, its prompt and the Node packages come from the BASE branch,
+#   not the PR: GitHub already runs this YAML from the PR merged onto the
+#   base, and the script has to match it. A branch cut before a factory fix
+#   would otherwise review with the old code (#132's timeout fix missed the
+#   #41 review that way). The code under review, scripts/ and the hooks
+#   included, stays the PR's.
+#
+# IT WAITS FOR CI
+#   CI runs every UI class, in parallel shards, on every push. The review
+#   doesn't run them again. A cheap Ubuntu job waits for CI on the PR's head
+#   commit, and the review gets its result: the failing tests, read from
+#   the shards' result bundles. A CI failure is one more finding to fix.
+#   The PR's own CI run is a fourth primary source, not shared context.
 #
 # IT FIXES WHAT IT CAN
 #   A review that only lists findings hands the work to a human. This one
@@ -90,28 +103,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  review:
+  ci:
+    name: Wait for CI
     if: github.event.label.name == 'agent:review'
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
+    # Above the wait's own 50-minute deadline: the step must end on its own,
+    # or the review is skipped and `agent:in-progress` stays on.
     timeout-minutes: 60
+    permissions: {}
 
     env:
-      # Pinned to match ci.yml (ADR-0005).
-      XCODE_VERSION: "27.2"
-      SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      BRANCH: ${{ github.event.pull_request.head.ref }}
-      # Where the fixes go if the push to BRANCH is rejected. New every run.
-      FALLBACK_BRANCH: ${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
-      BASE_REF: ${{ github.event.pull_request.base.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    outputs:
+      run_id: ${{ steps.wait.outputs.run_id }}
+      conclusion: ${{ steps.wait.outputs.conclusion }}
 
     steps:
       - name: Transition labels
-        # The trigger comes off, so putting it back on is how you retry.
-        # `agent:in-progress` goes on until the run ends, however it ends.
+        # Here, not in the review job, so the PR shows `agent:in-progress`
+        # while it waits. The trigger comes off, so putting it back on is how
+        # you retry. The review job takes `agent:in-progress` off at the end.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -124,6 +138,61 @@ jobs:
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
           gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
+      - name: Wait for CI on the head commit
+        id: wait
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          # CI's slowest shard takes ~25 minutes. Past 50, the review goes
+          # ahead without CI's result rather than not at all.
+          deadline=$(( $(date +%s) + 50 * 60 ))
+          run='{}'
+          seen_done=false
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            run="$(gh run list --workflow ci.yml --commit "$HEAD_SHA" --limit 1 \
+              --json databaseId,status,conclusion --jq '.[0] // {}')"
+            if [ "$(jq -r '.status // ""' <<< "$run")" = completed ]; then
+              # Twice, 90 seconds apart: rerun-unacquired-jobs.yml re-runs a
+              # run whose jobs found no runner, which un-completes it.
+              $seen_done && break
+              seen_done=true
+              sleep 90
+              continue
+            fi
+            seen_done=false
+            sleep 30
+          done
+          if [ "$(jq -r '.status // ""' <<< "$run")" != completed ]; then
+            echo "::warning::CI didn't finish on $HEAD_SHA in 50 minutes. Reviewing without its result."
+            run='{}'
+          fi
+          echo "run_id=$(jq -r '.databaseId // ""' <<< "$run")" >> "$GITHUB_OUTPUT"
+          echo "conclusion=$(jq -r '.conclusion // ""' <<< "$run")" >> "$GITHUB_OUTPUT"
+
+  review:
+    needs: ci
+    if: github.event.label.name == 'agent:review'
+    runs-on: xcode-27
+    timeout-minutes: 60
+
+    env:
+      # Pinned to match ci.yml (ADR-0005).
+      XCODE_VERSION: "27.2"
+      SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
+      # One build folder for check.sh and the agent's screenshot builds, so a
+      # run pays for one cold build, not two.
+      DERIVED_DATA_PATH: /tmp/DerivedData
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      # Where the fixes go if the push to BRANCH is rejected. New every run.
+      FALLBACK_BRANCH: ${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
       - name: Checkout the pull request
         uses: actions/checkout@v4
         with:
@@ -132,6 +201,15 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Take the factory's code from the base branch
+        # Into its own folder, out of the agent's working tree, so it can't
+        # end up in a review commit. See the header.
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/factory"
+          git archive "origin/$BASE_REF" .sandcastle package.json package-lock.json tsconfig.json \
+            | tar -x -C "$RUNNER_TEMP/factory"
 
       - name: Collect the three primary sources
         env:
@@ -154,6 +232,14 @@ jobs:
             gh issue view "$issue" --json number,title,body \
               --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
               > /tmp/review-spec.md
+            # A slice leaves details in its parent, and the agent has no token
+            # to fetch it (#99's review couldn't check colors against #98).
+            parent="$(gh api "repos/$GH_REPO/issues/$issue/parent" --jq .number 2>/dev/null || true)"
+            if [ -n "$parent" ]; then
+              gh issue view "$parent" --json number,title,body \
+                --jq '"\n\n## Parent #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+                >> /tmp/review-spec.md
+            fi
           else
             echo "No spec available: this PR does not say which ticket it closes." \
               > /tmp/review-spec.md
@@ -198,8 +284,53 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        # Sandcastle and its TypeScript runner, nothing the app needs.
+        # Sandcastle and its TypeScript runner, nothing the app needs. The
+        # base branch's, beside its copy of the factory's code.
+        working-directory: ${{ runner.temp }}/factory
         run: npm ci
+
+      - name: Collect CI's result
+        # The fourth primary source. On macOS, because reading a result
+        # bundle takes xcresulttool.
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          CI_RUN: ${{ needs.ci.outputs.run_id }}
+          CI_CONCLUSION: ${{ needs.ci.outputs.conclusion }}
+        run: |
+          set -euo pipefail
+          out=/tmp/ci-result.md
+          if [ -z "$CI_RUN" ]; then
+            echo "No CI result: CI hadn't finished on this commit when the review started." > "$out"
+          elif [ "$CI_CONCLUSION" = success ]; then
+            echo "CI passed on this commit: SwiftLint, the unit tests and every UI class." > "$out"
+          else
+            # Each shard uploads its result bundle when it fails. gh puts each
+            # artifact in a folder of its own name; xcresulttool wants the
+            # .xcresult suffix back.
+            mkdir -p /tmp/ci
+            gh run download "$CI_RUN" --pattern 'xcresult-*' --dir /tmp/ci || true
+            for d in /tmp/ci/xcresult-*; do
+              [ -d "$d" ] && mv "$d" "$d.xcresult"
+            done
+            {
+              echo "CI ended **${CI_CONCLUSION}** on this commit: ${GITHUB_SERVER_URL}/${GH_REPO}/actions/runs/${CI_RUN}"
+              echo
+              echo "Jobs that failed: $(gh run view "$CI_RUN" --json jobs \
+                --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(", ")')"
+              echo
+              echo "Tests that failed all three attempts, in the form -only-testing takes:"
+              echo
+              found=false
+              for b in /tmp/ci/*.xcresult; do
+                [ -d "$b" ] || continue
+                found=true
+                xcrun xcresulttool get test-results summary --path "$b" \
+                  | jq -r '.testFailures[] | "- \(.targetName)/\(.testIdentifierString | sub("\\(\\)$"; "")): \(.failureText)"'
+              done
+              $found || echo "- (no result bundles: the failure was outside the tests)"
+            } > "$out"
+          fi
+          cat "$out"
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
@@ -227,7 +358,11 @@ jobs:
         # A copy of the agent's output, so "Explain the failure" can quote its
         # last error. `shell: bash` adds pipefail, so `tee` can't hide a failure.
         shell: bash
-        run: npx tsx .sandcastle/agent-workflows/review/review.ts 2>&1 | tee "$RUNNER_TEMP/agent.log"
+        # From the repo root, which Sandcastle takes as the repo to work in.
+        run: |
+          "$RUNNER_TEMP/factory/node_modules/.bin/tsx" \
+            "$RUNNER_TEMP/factory/.sandcastle/agent-workflows/review/review.ts" \
+            2>&1 | tee "$RUNNER_TEMP/agent.log"
 
       - name: Push the review's fixes
         id: push

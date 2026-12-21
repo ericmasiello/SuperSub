@@ -75,6 +75,8 @@ final class TimerViewUITests: XCTestCase {
         }
         var remainingSwipes = 6
         while !isClear(), remainingSwipes > 0 {
+            // Not scrollIntoView: this also has to clear the Substitute button.
+            // swiftlint:disable:next ui_test_scroll_into_view
             app.swipeUp(velocity: .slow)
             remainingSwipes -= 1
         }
@@ -553,13 +555,8 @@ final class TimerViewUITests: XCTestCase {
             XCTAssertTrue(waitForNonExistence(of: nameField), "Name sheet should dismiss after adding")
         }
 
-        var remainingSwipes = 4
-        while !playTime.exists, remainingSwipes > 0 {
-            app.swipeUp()
-            remainingSwipes -= 1
-        }
         XCTAssertTrue(
-            playTime.waitForExistence(timeout: UITestTimeout.short),
+            scrollIntoView(playTime, in: app, maxSwipes: 4),
             "The play time should show once the full timer scrolls away"
         )
         XCTAssertTrue(playTime.label.hasPrefix("Current play time"))

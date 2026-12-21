@@ -22,7 +22,7 @@
 # to Done. An issue not on the board yet is added.
 #
 # Needs a token that can read the repo's issues and write the user-owned
-# project: GH_TOKEN in CI (FACTORY_PAT), or `gh auth refresh -s project`
+# project: GH_TOKEN in CI (PROJECT_SYNC_PAT), or `gh auth refresh -s project`
 # locally. PROJECT_OWNER, PROJECT_NUMBER and GH_REPO override the defaults.
 
 # The GraphQL queries are single-quoted on purpose: `$name` is a GraphQL

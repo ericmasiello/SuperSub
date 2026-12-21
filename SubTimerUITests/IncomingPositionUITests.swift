@@ -143,9 +143,7 @@ final class IncomingPositionUITests: XCTestCase {
     func testActivateOpensStintWithNoPosition() {
         let charlieRow = app.playerRow(status: .bench, named: Self.charlie)
         XCTAssertTrue(charlieRow.waitForExistence(timeout: UITestTimeout.launch), "Fixture Bench should show Charlie")
-        for _ in 0 ..< 3 where !charlieRow.buttons["Activate"].isHittable {
-            app.swipeUp(velocity: .slow)
-        }
+        scrollIntoView(charlieRow.buttons["Activate"], in: app, maxSwipes: 3, velocity: .slow)
         charlieRow.buttons["Activate"].tap()
 
         XCTAssertTrue(

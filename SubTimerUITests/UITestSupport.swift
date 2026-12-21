@@ -52,6 +52,35 @@ extension XCTestCase {
     }
 }
 
+// MARK: - Scrolling
+
+extension XCTestCase {
+    /// Swipes up until `element` is on screen and hittable, up to
+    /// `maxSwipes` times. Returns whether it got there. A `.slow` swipe
+    /// moves less, for a row just below the fold.
+    ///
+    /// The Timer screen's `List` and the Settings `Form` are lazy: a row
+    /// below the fold isn't in the accessibility tree at all until it
+    /// scrolls into view, so `exists` is false and `waitForExistence` alone
+    /// waits for nothing. Reach any row below the fold through this.
+    /// SwiftLint's `ui_test_scroll_into_view` rule flags a raw
+    /// `app.swipeUp()`/`swipeDown()` elsewhere in the UI tests.
+    @discardableResult
+    func scrollIntoView(
+        _ element: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 8,
+        velocity: XCUIGestureVelocity = .default
+    ) -> Bool {
+        for _ in 0..<maxSwipes {
+            if element.waitForExistence(timeout: UITestTimeout.short), element.isHittable {
+                return true
+            }
+            // swiftlint:disable:next ui_test_scroll_into_view
+            app.swipeUp(velocity: velocity)
+        }
+        return element.exists && element.isHittable
+    }
+}
+
 // MARK: - Timer screen player rows
 
 /// A reorderable Timer screen section; its raw value is the `<status>` in
