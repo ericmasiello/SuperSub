@@ -22,6 +22,17 @@ needed. Don't add a stored field for something you can compute from data you
 already have: the two copies will drift apart, and that drift is what
 ADR-0010 removed.
 
+The same goes for code. A list that a test or a loop walks over is derived
+from its source (a `CaseIterable` enum, say), not kept by hand next to it,
+so a new case can't be added in one place and missed in the other.
+
+## A write-back keeps what wasn't shown
+
+When a View shows a filtered slice of a stored order (Active players only, say)
+and writes the reordered slice back, the IDs it didn't show keep their
+places. Replacing the whole order with the visible slice drops players. A
+unit test covers each such write.
+
 ## Keep the schema CloudKit-compatible
 
 Every relationship is optional, no attribute uses `@Attribute(.unique)`, and
@@ -59,6 +70,10 @@ the managers' own functions. UI tests in `SubTimerUITests` cover what a coach
 does on screen, launch with `--uitesting`, and wait with `UITestTimeout`
 instead of fixed timeouts.
 
+A test fails when the behaviour it names is removed. Check that it would:
+an assertion that goes through a function with a permissive default, or
+that holds whatever the code does, tests nothing.
+
 Keep `"parallelizable" : false` on the unit test target. See
 [ADR-0012](./docs/adr/0012-unit-tests-run-serially-in-process.md).
 
@@ -74,6 +89,9 @@ existing class over adding a new class.
 Name types, functions, tests and UI copy with the terms in
 [GLOSSARY.md](./GLOSSARY.md): Bench, not queue; Stint, not shift; Game, not
 Session. If a concept has no term yet, name it there first.
+
+The glossary wins over a ticket's or a mockup's copy. Where they differ, use
+the glossary's word and list the difference in the pull request description.
 
 ## Don't silently overturn an ADR
 
