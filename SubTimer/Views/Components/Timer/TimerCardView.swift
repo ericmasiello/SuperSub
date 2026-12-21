@@ -86,6 +86,9 @@ struct TimerCardView: View {
     }
 
     /// Reset and Start/Pause side by side, stacked at accessibility text sizes.
+    /// Each has its own button style, not the default, so in the Timer
+    /// screen's `List` row each takes its own tap instead of the row firing
+    /// both.
     private var controls: some View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))

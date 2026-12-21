@@ -59,10 +59,15 @@ struct TimerView: View {
     @State private var timerHeaderHeight: CGFloat = 0
     /// The "Super Sub" header's height, so the small title fades in only
     /// once the header is under the bar, at any text size.
-    @State private var largeTitleTextHeight: CGFloat = 0
+    @State private var screenHeaderHeight: CGFloat = 0
 
     var gameManager: GameManager { GameManager(context: modelContext) }
     var teamManager: TeamManager { TeamManager(context: modelContext) }
+
+    /// The Preferred Play Time in force: the current Game's, else the Team's.
+    private var preferredPlayTimeSeconds: Int {
+        currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
+    }
 
     var roster: [Player] {
         teamManager.rosterPlayers(for: team)
@@ -297,11 +302,9 @@ struct TimerView: View {
             TimerScreenHeader(title: Self.title)
                 // The header stands in for the large title, so its height
                 // times the small title's fade at any text size.
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { largeTitleTextHeight = $0 }
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { screenHeaderHeight = $0 }
             timerCard
         }
-        // Each button has its own style, so Start and Reset take their own
-        // taps instead of the List row firing both.
         .padding(.top, 8)
         .padding(.bottom, 8)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { timerHeaderHeight = $0 }
@@ -316,11 +319,10 @@ struct TimerView: View {
     private func navigationTitleContent(scrollProxy: ScrollViewProxy) -> some View {
         let title = TimerNavigationTitle(
             scrolledDistance: Double(scrolledDistance), timerHeight: Double(timerHeaderHeight),
-            largeTitleTextHeight: Double(largeTitleTextHeight)
+            largeTitleTextHeight: Double(screenHeaderHeight)
         )
         let elapsed = timerViewModel?.elapsedTime ?? 0
-        let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
-        let isOvertime = PlayTimeStatus(elapsed: elapsed, preferredPlayTimeSeconds: limit).isOvertime
+        let isOvertime = PlayTimeStatus(elapsed: elapsed, preferredPlayTimeSeconds: preferredPlayTimeSeconds).isOvertime
         // Each item leaves the view while it's invisible, so VoiceOver and
         // UI tests only find what's on screen.
         return ZStack(alignment: .leading) {
@@ -366,7 +368,7 @@ struct TimerView: View {
     private var timerCard: some View {
         TimerCardView(
             currentPlayDuration: timerViewModel?.elapsedTime ?? 0,
-            preferredPlayTimeSeconds: currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds,
+            preferredPlayTimeSeconds: preferredPlayTimeSeconds,
             isRunning: timerViewModel?.isRunning ?? false,
             onToggle: toggleTimer,
             onReset: resetTimer
@@ -379,7 +381,7 @@ struct TimerView: View {
             players: activePlayers,
             maxActiveCount: maxActive,
             currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
-            preferredPlayTimeSeconds: currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds,
+            preferredPlayTimeSeconds: preferredPlayTimeSeconds,
             onMove: { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) },
             currentPosition: { resolvedCurrentPosition(for: $0) },
             isAdHoc: adHocPredicate(),
@@ -598,8 +600,7 @@ extension TimerView {
 
     private func checkPreferredTimeAlert() {
         guard let timerElapsed = timerViewModel?.elapsedTime else { return }
-        let limit = currentGame?.preferredPlayTimeSeconds ?? team.preferredPlayTimeSeconds
-        let preferredTime = TimeInterval(limit)
+        let preferredTime = TimeInterval(preferredPlayTimeSeconds)
         if preferredTime > 0, timerElapsed == preferredTime {
             triggerPreferredTimeAlert()
         }
