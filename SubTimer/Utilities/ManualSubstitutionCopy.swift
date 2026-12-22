@@ -33,7 +33,7 @@ nonisolated struct BenchRowInfo: Equatable {
             parts.append(preferredPosition)
         }
         if isAdHoc {
-            parts.append("Guest for this Game")
+            parts.append(AdHocPlayerCopy.guestMarker)
         }
         parts.append("Total: \(TimeFormatter.format(totalPlayTime))")
         return parts.joined(separator: ", ")
