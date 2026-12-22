@@ -54,7 +54,7 @@ struct AthleticSheetCloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 15, weight: .bold))
+                .font(.bodySmall.weight(.bold))
                 .foregroundStyle(AthleticColor.onSurfaceVariant)
                 .frame(width: 32, height: 32)
                 .background(AthleticColor.surfaceContainerHigh, in: Circle())
