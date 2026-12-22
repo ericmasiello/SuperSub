@@ -51,13 +51,8 @@ struct AdHocPlayerSheetView: View {
                 .padding(16)
                 .background(AthleticColor.surface)
             }
-            .athleticSheetChrome(title: "Add Player for This Game")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    AthleticSheetCloseButton(label: "Cancel", action: onCancel)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
+            .athleticSheetChrome(
+                title: "Add Player for This Game", close: AthleticSheetCloseButton(label: "Cancel", action: onCancel))
         }
     }
 

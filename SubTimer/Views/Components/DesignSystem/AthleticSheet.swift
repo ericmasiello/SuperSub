@@ -16,8 +16,9 @@ import SwiftUI
 
 extension View {
     /// Shows `title` as the sheet's headline at the leading edge of the bar,
-    /// on a `surface` background, light or dark.
-    func athleticSheetChrome(title: String) -> some View {
+    /// on a `surface` background, light or dark. `close`, when given, sits at
+    /// the trailing edge.
+    func athleticSheetChrome(title: String, close: AthleticSheetCloseButton? = nil) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
@@ -32,6 +33,10 @@ extension View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 .sharedBackgroundVisibility(.hidden)
+                if let close {
+                    ToolbarItem(placement: .topBarTrailing) { close }
+                        .sharedBackgroundVisibility(.hidden)
+                }
             }
             .toolbarBackground(AthleticColor.surface, for: .navigationBar)
             .background(AthleticColor.surface)
@@ -154,13 +159,7 @@ private struct AthleticSheetGallery: View {
                     .buttonStyle(.athleticPrimary)
                     .padding(16)
             }
-            .athleticSheetChrome(title: "Sheet Title")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    AthleticSheetCloseButton(label: "Cancel") {}
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
+            .athleticSheetChrome(title: "Sheet Title", close: AthleticSheetCloseButton(label: "Cancel") {})
         }
     }
 }

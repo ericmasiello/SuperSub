@@ -51,14 +51,8 @@ struct GameSettingsSheetView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .athleticSheetChrome(title: "This Game")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    // The changes already applied, so closing is "Done".
-                    AthleticSheetCloseButton(label: "Done", action: onDone)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
+            // The changes already applied, so closing is "Done".
+            .athleticSheetChrome(title: "This Game", close: AthleticSheetCloseButton(label: "Done", action: onDone))
         }
         .presentationDetents([.medium])
     }
