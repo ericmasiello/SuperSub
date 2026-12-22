@@ -9,6 +9,37 @@
 
 import Foundation
 
+/// What one Bench row in the sheet shows and is read as, so the row's look
+/// and its spoken label come from the same values.
+nonisolated struct BenchRowInfo: Equatable {
+    let name: String
+    /// Nil when the player has none; a blank position counts as none.
+    let preferredPosition: String?
+    let isAdHoc: Bool
+    let totalPlayTime: TimeInterval
+
+    init(name: String, preferredPosition: String?, isAdHoc: Bool, totalPlayTime: TimeInterval) {
+        self.name = name
+        self.preferredPosition = preferredPosition.flatMap { $0.isEmpty ? nil : $0 }
+        self.isAdHoc = isAdHoc
+        self.totalPlayTime = totalPlayTime
+    }
+
+    /// What the row is read as: name, Preferred Position, the Guest marker
+    /// for an Ad-hoc Player, then "Total: m:ss".
+    var accessibilityLabel: String {
+        var parts = [name]
+        if let preferredPosition {
+            parts.append(preferredPosition)
+        }
+        if isAdHoc {
+            parts.append("Guest for this Game")
+        }
+        parts.append("Total: \(TimeFormatter.format(totalPlayTime))")
+        return parts.joined(separator: ", ")
+    }
+}
+
 nonisolated enum ManualSubstitutionCopy {
     /// The line under the title naming the player going out.
     static func subtitle(outgoing: String) -> String {
@@ -22,22 +53,6 @@ nonisolated enum ManualSubstitutionCopy {
 
     /// The caption under a Bench row's time.
     static let totalPlayedCaption = "Total played"
-
-    /// What a Bench row is read as: name, Preferred Position, the Guest
-    /// marker for an Ad-hoc Player, then "Total: m:ss".
-    static func rowAccessibilityLabel(
-        name: String, preferredPosition: String?, isAdHoc: Bool, totalPlayTime: TimeInterval
-    ) -> String {
-        var parts = [name]
-        if let preferredPosition, !preferredPosition.isEmpty {
-            parts.append(preferredPosition)
-        }
-        if isAdHoc {
-            parts.append("Guest for this Game")
-        }
-        parts.append("Total: \(TimeFormatter.format(totalPlayTime))")
-        return parts.joined(separator: ", ")
-    }
 
     /// The text on the chip that subs a player in at their Preferred
     /// Position.

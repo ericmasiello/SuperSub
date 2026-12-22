@@ -93,23 +93,20 @@ struct ManualSubstitutionSheetView: View {
     }
 
     private func benchPlayerRow(_ benchPlayer: Player) -> some View {
-        let suggestion = preferredPosition(benchPlayer).flatMap { $0.isEmpty ? nil : $0 }
-        let adHoc = isAdHoc(benchPlayer)
-        let total = totalPlayTime(benchPlayer)
+        let info = BenchRowInfo(
+            name: benchPlayer.name, preferredPosition: preferredPosition(benchPlayer),
+            isAdHoc: isAdHoc(benchPlayer), totalPlayTime: totalPlayTime(benchPlayer))
         return VStack(alignment: .leading, spacing: 0) {
             Button {
                 onSubstitute(benchPlayer, incomingPosition)
             } label: {
-                ManualSubstitutionRowLabel(
-                    name: benchPlayer.name, preferredPosition: suggestion, isAdHoc: adHoc, totalPlayTime: total)
+                ManualSubstitutionRowLabel(info: info)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                ManualSubstitutionCopy.rowAccessibilityLabel(
-                    name: benchPlayer.name, preferredPosition: suggestion, isAdHoc: adHoc, totalPlayTime: total))
+            .accessibilityLabel(info.accessibilityLabel)
             .accessibilityAddTraits(.isButton)
-            if let suggestion {
+            if let suggestion = info.preferredPosition {
                 // Its own button, beside the row's, so the default tap never
                 // applies the Preferred Position.
                 PreferredPositionChip(title: ManualSubstitutionCopy.suggestionTitle(position: suggestion)) {
@@ -147,16 +144,13 @@ struct ManualSubstitutionSheetView: View {
 /// with the Preferred Position as its secondary text and total play time
 /// over a TOTAL PLAYED caption.
 private struct ManualSubstitutionRowLabel: View {
-    let name: String
-    let preferredPosition: String?
-    let isAdHoc: Bool
-    let totalPlayTime: TimeInterval
+    let info: BenchRowInfo
 
     var body: some View {
         AthleticPlayerRow(
-            name: name, isActive: false, position: preferredPosition, isAdHoc: isAdHoc,
+            name: info.name, isActive: false, position: info.preferredPosition, isAdHoc: info.isAdHoc,
             readout: TimerReadout(
-                value: TimeFormatter.format(totalPlayTime), caption: ManualSubstitutionCopy.totalPlayedCaption)
+                value: TimeFormatter.format(info.totalPlayTime), caption: ManualSubstitutionCopy.totalPlayedCaption)
         )
         .padding(.vertical, 12)
         .frame(minHeight: 44)
