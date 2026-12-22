@@ -93,6 +93,26 @@ Session. If a concept has no term yet, name it there first.
 The glossary wins over a ticket's or a mockup's copy. Where they differ, use
 the glossary's word and list the difference in the pull request description.
 
+## Say each string once
+
+A string shown or spoken in more than one place, a label and its VoiceOver
+text say, is one constant in a `*Copy` enum in `SubTimer/Utilities/`
+(`AdHocPlayerCopy`, `ManualSubstitutionCopy`), with a unit test. UI tests
+keep the literal, so they check the words a coach hears.
+
+## Build screens from the design system
+
+A sheet takes its title bar and close button from `athleticSheetChrome`,
+text fields are `AthleticTextField`, player rows are `AthleticPlayerRow` and
+chips are `StatusChip`. A variant goes into the shared piece rather than a
+hand-rolled copy beside it, unless the ticket asks for something the shared
+piece doesn't do (the Manual Substitution sheet's text Cancel).
+
+## Remove what a change orphans
+
+When a change removes the last caller of a function, parameter, branch or
+preview, it removes those too, with the doc comments that describe them.
+
 ## Don't silently overturn an ADR
 
 CI's pinned Xcode and simulator (ADR-0005), the CI-only test plan (ADR-0006),

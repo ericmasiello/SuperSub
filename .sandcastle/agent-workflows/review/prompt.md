@@ -13,7 +13,23 @@ This repo is SubTimer, an iOS app. Review it with the code-review skill,
 `gh` has no token here: what GitHub has to tell you is in those two files.
 
 Leave the human reviewer as little as possible. Fix every finding you can on
-`{{BRANCH}}`, and commit each fix through the pre-commit hook. The workflow
+`{{BRANCH}}`, and commit each fix through the pre-commit hook.
+
+A judgement call is still yours to fix. Fix a finding, baseline smells
+included, when all three hold:
+
+- it names its own fix (bundle these into a type, extract this block, define
+  this string once, delete this unused parameter);
+- the fix stays inside files the diff already touches;
+- it keeps behaviour: the same taps, labels and identifiers, so the tests
+  stay green unchanged or with a mechanical update.
+
+Leave a finding only when it needs a product or spec call, or a change
+outside the diff. Its inline comment says which, and asks the one question
+a person has to answer.
+
+A spec finding that a maintainer's comment on the ticket already decided
+(in /tmp/review-spec.md) is no finding: the decision is part of the spec. The workflow
 pushes your commits. Leave `.github/` untouched, with one exception: a new UI
 test class goes into a shard's `only_testing` list in
 `.github/workflows/ci.yml`.
