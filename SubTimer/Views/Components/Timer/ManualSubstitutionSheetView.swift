@@ -109,7 +109,7 @@ struct ManualSubstitutionSheetView: View {
             if let suggestion = info.preferredPosition {
                 // Its own button, beside the row's, so the default tap never
                 // applies the Preferred Position.
-                PreferredPositionChip(title: ManualSubstitutionCopy.suggestionTitle(position: suggestion)) {
+                PreferredPositionChip(position: suggestion) {
                     onSubstitute(benchPlayer, suggestion)
                 }
                 .accessibilityLabel(

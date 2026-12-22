@@ -9,13 +9,10 @@ import SwiftUI
 
 /// Optional free-text position for a player about to go Active (#92). Leaving
 /// it blank is the default and opens the Stint with no position, so it never
-/// adds a step. A Preferred Position, when given, is only offered as a chip:
-/// tapping it fills the field, nothing applies it automatically. Styled as an
-/// Athletic field (#101): `labelCaps` label, filled, Action Blue when focused.
+/// adds a step. Styled as an Athletic field (#101): `labelCaps` label,
+/// filled, Action Blue when focused.
 struct IncomingPositionField: View {
     @Binding var text: String
-    /// The player's Preferred Position on the current Team, if any.
-    var suggestion: String?
     var accessibilityIdentifier = "incomingPosition.field"
 
     var body: some View {
@@ -34,27 +31,23 @@ struct IncomingPositionField: View {
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Clear Position")
-            } else if let suggestion {
-                PreferredPositionChip(title: suggestion) {
-                    text = suggestion
-                }
-                .accessibilityLabel("Use Preferred Position \(suggestion)")
             }
         }
         .submitLabel(.done)
     }
 }
 
-/// A `StatusChip` that offers a Preferred Position as a one-tap suggestion.
-/// `StatusChip` only labels, so the button around it is what takes the tap,
-/// with a 44pt touch target.
+/// A `StatusChip` reading "Sub in as <position>" that subs a Bench player in
+/// at their Preferred Position in one tap. `StatusChip` only labels, so the
+/// button around it is what takes the tap, with a 44pt touch target.
 struct PreferredPositionChip: View {
-    let title: String
+    let position: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            StatusChip(title, systemImage: "star.fill", tone: .positive)
+            StatusChip(
+                ManualSubstitutionCopy.suggestionTitle(position: position), systemImage: "star.fill", tone: .positive)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -65,14 +58,7 @@ struct PreferredPositionChip: View {
 
 // MARK: - Preview
 
-#Preview("Empty, with suggestion") {
-    @Previewable @State var text = ""
-    IncomingPositionField(text: $text, suggestion: "Defender")
-        .padding()
-        .background(AthleticColor.surface)
-}
-
-#Preview("Empty, no suggestion") {
+#Preview("Empty") {
     @Previewable @State var text = ""
     IncomingPositionField(text: $text)
         .padding()
