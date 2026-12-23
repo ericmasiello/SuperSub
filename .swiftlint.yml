@@ -87,3 +87,14 @@ custom_rules:
       - identifier
     message: "Reach a row with scrollIntoView(_:in:) from UITestSupport.swift. A scroll that is itself under test takes `// swiftlint:disable:next ui_test_scroll_into_view`."
     severity: error
+
+  # A fixed-size system font skips the design system's typefaces and doesn't
+  # scale with Dynamic Type (#141's sheet close button). The Live Activity in
+  # ActiveBench sizes its own text, so this covers the app only.
+  font_through_typography_token:
+    name: "Set fonts with a typography token"
+    included: "SubTimer/.*\\.swift"
+    excluded: "/ActiveBench/"
+    regex: '\.system\(\s*size:'
+    message: "Use a token from AthleticFont.swift (.bodySmall, .headlineMedium, ...), adjusted with .weight(_:) if needed."
+    severity: error

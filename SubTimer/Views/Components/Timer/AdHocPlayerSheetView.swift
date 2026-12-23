@@ -28,38 +28,44 @@ struct AdHocPlayerSheetView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Player Name", text: $playerName)
-                        .textInputAutocapitalization(.words)
-                        .accessibilityIdentifier("adHocPlayer.name")
-                } footer: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    AthleticTextField(
+                        label: "Player Name", text: $playerName, prompt: "e.g. Sam Ortiz",
+                        accessibilityIdentifier: "adHocPlayer.name")
+                        .submitLabel(.done)
+                        .onSubmit(add)
                     Text("Plays in this Game only. They won't be added to the Roster.")
+                        .font(.bodySmall)
+                        .foregroundStyle(AthleticColor.onSurfaceVariant)
                 }
+                .padding(16)
             }
-            .navigationTitle("Add Player for This Game")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        onCancel()
-                    }
+            .safeAreaInset(edge: .bottom) {
+                Button(action: add) {
+                    Label("Add", systemImage: "person.badge.plus")
+                        .frame(maxWidth: .infinity)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        onAdd(trimmedName)
-                    }
-                    .disabled(trimmedName.isEmpty)
-                }
+                .buttonStyle(.athleticPrimary)
+                .disabled(trimmedName.isEmpty)
+                .padding(16)
+                .background(AthleticColor.surface)
             }
+            .athleticSheetChrome(
+                title: "Add Player for This Game", close: AthleticSheetCloseButton(label: "Cancel", action: onCancel))
         }
+    }
+
+    private func add() {
+        guard !trimmedName.isEmpty else { return }
+        onAdd(trimmedName)
     }
 }
 
 /// The neutral chip marking an Ad-hoc Player's row on the Timer screen, so
 /// the coach can tell them apart from Roster players. Styled like a
 /// `.neutral` `StatusChip`, but a single `Text`, so VoiceOver and UI tests
-/// see a static text reading "Guest for this Game".
+/// see a static text reading `AdHocPlayerCopy.guestMarker`.
 struct AdHocPlayerBadge: View {
     var body: some View {
         // Uppercased by hand: `.textCase` would uppercase the spoken label too.
@@ -71,7 +77,7 @@ struct AdHocPlayerBadge: View {
             .padding(.vertical, 4)
             .foregroundStyle(StatusChip.Tone.neutral.foreground)
             .background(StatusChip.Tone.neutral.background, in: Capsule())
-            .accessibilityLabel("Guest for this Game")
+            .accessibilityLabel(AdHocPlayerCopy.guestMarker)
     }
 }
 
@@ -82,6 +88,14 @@ struct AdHocPlayerBadge: View {
         onCancel: { print("Cancelled") },
         onAdd: { print("Add \($0)") }
     )
+}
+
+#Preview("Add Ad-hoc Player, dark") {
+    AdHocPlayerSheetView(
+        onCancel: { print("Cancelled") },
+        onAdd: { print("Add \($0)") }
+    )
+    .preferredColorScheme(.dark)
 }
 
 #Preview("Badge") {

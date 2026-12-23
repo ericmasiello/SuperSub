@@ -9,51 +9,47 @@ import SwiftUI
 
 /// Optional free-text position for a player about to go Active (#92). Leaving
 /// it blank is the default and opens the Stint with no position, so it never
-/// adds a step. A Preferred Position, when given, is only offered as a chip:
-/// tapping it fills the field, nothing applies it automatically.
+/// adds a step. Styled as an Athletic field (#101): `labelCaps` label,
+/// filled, Action Blue when focused.
 struct IncomingPositionField: View {
     @Binding var text: String
-    /// The player's Preferred Position on the current Team, if any.
-    var suggestion: String?
     var accessibilityIdentifier = "incomingPosition.field"
 
     var body: some View {
-        HStack {
-            TextField("Position", text: $text, prompt: Text("Optional, e.g. Goalie"))
-                .textInputAutocapitalization(.words)
-                .submitLabel(.done)
-                .accessibilityIdentifier(accessibilityIdentifier)
+        AthleticTextField(
+            label: "Position", text: $text, prompt: "Optional, e.g. Goalie",
+            accessibilityIdentifier: accessibilityIdentifier
+        ) {
             if !text.isEmpty {
                 Button {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AthleticColor.onSurfaceVariant)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Clear Position")
-            } else if let suggestion {
-                PreferredPositionChip(position: suggestion) {
-                    text = suggestion
-                }
-                .accessibilityLabel("Use Preferred Position \(suggestion)")
             }
         }
+        .submitLabel(.done)
     }
 }
 
-/// Capsule button offering a Preferred Position as a one-tap suggestion.
+/// A `StatusChip` reading "Sub in as <position>" that subs a Bench player in
+/// at their Preferred Position in one tap. `StatusChip` only labels, so the
+/// button around it is what takes the tap, with a 44pt touch target.
 struct PreferredPositionChip: View {
     let position: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label(position, systemImage: "star")
-                .font(.caption)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(.tint.opacity(0.15), in: Capsule())
+            StatusChip(
+                ManualSubstitutionCopy.suggestionTitle(position: position), systemImage: "star.fill", tone: .positive)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .accessibilityIdentifier("incomingPosition.suggestion")
@@ -62,16 +58,17 @@ struct PreferredPositionChip: View {
 
 // MARK: - Preview
 
-#Preview("Empty, with suggestion") {
+#Preview("Empty") {
     @Previewable @State var text = ""
-    List {
-        IncomingPositionField(text: $text, suggestion: "Defender")
-    }
+    IncomingPositionField(text: $text)
+        .padding()
+        .background(AthleticColor.surface)
 }
 
-#Preview("Empty, no suggestion") {
-    @Previewable @State var text = ""
-    List {
-        IncomingPositionField(text: $text)
-    }
+#Preview("Filled, dark") {
+    @Previewable @State var text = "Striker"
+    IncomingPositionField(text: $text)
+        .padding()
+        .background(AthleticColor.surface)
+        .preferredColorScheme(.dark)
 }

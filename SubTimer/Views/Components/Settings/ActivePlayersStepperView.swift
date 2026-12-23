@@ -7,7 +7,10 @@
 
 import SwiftUI
 
-/// Component for the active players count stepper
+/// The Active Players Count stepper, shared by Settings and the Timer's
+/// "This Game" sheet. Athletic Utility (#101): the count in Pitch Green,
+/// fixed-width digits. It stays a real `Stepper`, in the system font, so
+/// Settings' lazy Form keeps its row heights (see `PreferredTimePickerView`).
 struct ActivePlayersStepperView: View {
     // MARK: - Properties
 
@@ -30,9 +33,12 @@ struct ActivePlayersStepperView: View {
         ) {
             HStack {
                 Text("Active Players")
+                    .foregroundStyle(AthleticColor.onSurface)
                 Spacer()
                 Text("\(activePlayersCount)")
-                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AthleticColor.primary)
             }
         }
     }
@@ -48,6 +54,17 @@ struct ActivePlayersStepperView: View {
             onChange: { newValue in print("Changed to: \(newValue)") }
         )
     }
+}
+
+#Preview("Dark") {
+    Form {
+        ActivePlayersStepperView(
+            activePlayersCount: 4,
+            maxPlayers: 8,
+            onChange: { newValue in print("Changed to: \(newValue)") }
+        )
+    }
+    .preferredColorScheme(.dark)
 }
 
 #Preview("At Minimum (1)") {

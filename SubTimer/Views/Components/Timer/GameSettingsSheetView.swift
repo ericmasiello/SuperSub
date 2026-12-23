@@ -27,29 +27,32 @@ struct GameSettingsSheetView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            // A List, not a stack: the menu Picker and Stepper keep their
+            // labelled row look, which Settings shares (#101).
+            List {
                 Section {
                     ActivePlayersStepperView(
                         activePlayersCount: activePlayersCount,
                         maxPlayers: participantCount,
                         onChange: onActivePlayersChange
                     )
+                    .athleticCardRow(.first)
 
                     PreferredTimePickerView(
                         preferredTimeSeconds: preferredTimeSeconds,
                         onChange: onPreferredTimeChange
                     )
+                    .athleticCardRow(.last)
                 } footer: {
-                    Text(footerText)
+                    AthleticInfoNote(text: footerText)
+                        .padding(.top, 8)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                 }
             }
-            .navigationTitle("This Game")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onDone)
-                }
-            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            // The changes already applied, so closing is "Done".
+            .athleticSheetChrome(title: "This Game", close: AthleticSheetCloseButton(label: "Done", action: onDone))
         }
         .presentationDetents([.medium])
     }
@@ -73,6 +76,19 @@ struct GameSettingsSheetView: View {
         onActivePlayersChange: { print("Active players: \($0)") },
         onDone: {}
     )
+}
+
+#Preview("This Game, dark") {
+    GameSettingsSheetView(
+        preferredTimeSeconds: 120,
+        activePlayersCount: 4,
+        participantCount: 8,
+        currentlyActiveCount: 4,
+        onPreferredTimeChange: { print("Preferred time: \($0)") },
+        onActivePlayersChange: { print("Active players: \($0)") },
+        onDone: {}
+    )
+    .preferredColorScheme(.dark)
 }
 
 #Preview("Lowered Below Active") {
