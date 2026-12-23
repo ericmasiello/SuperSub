@@ -32,12 +32,14 @@ env:
 
 jobs:
   # Decides whether this PR touches anything the macOS test shards exercise.
-  # A PR that only changes docs skips them; the `CI` gate still reports.
+  # A PR that only changes docs, the factory (.sandcastle, .agents, the
+  # other workflows, its scripts) or files the Ubuntu `lint` job already
+  # checks skips them; the `CI` gate still reports (#151).
   changes:
     name: Detect changes
     runs-on: ubuntu-24.04
     outputs:
-      code_changed: ${{ steps.classify.outputs.code_changed }}
+      tests_needed: ${{ steps.classify.outputs.tests_needed }}
     steps:
       - name: Classify changed files
         id: classify
@@ -45,7 +47,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         # The file list is written out first, not read through `< <(...)`:
         # a failure inside process substitution doesn't fail the step, and
-        # an empty list would read as "docs only" and skip every test.
+        # an empty list would read as "nothing to test" and skip every test.
+        #
+        # A skip-list, not an allowlist: a file no pattern names runs the
+        # shards, so a new app folder is tested without anyone editing this.
+        # The first matching pattern wins. ci.yml defines the shard matrix
+        # and ui-performance-tests.txt is read by the test step, so both run
+        # the shards and sit above the broad patterns. perf.yml skips with
+        # the other workflows; .swiftlint.yml, .swiftlint-version and
+        # check-ui-test-shards.rb are covered by `lint`.
         run: |
           gh api --paginate \
             "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
@@ -55,14 +65,20 @@ jobs:
             exit 1
           fi
 
-          code_changed=false
+          tests_needed=false
           while IFS= read -r file; do
             case "$file" in
-              docs/*|*.md|.github/ISSUE_TEMPLATE/*) ;;
-              *) code_changed=true; echo "Code change: $file" ;;
+              .github/workflows/ci.yml|scripts/ui-performance-tests.txt)
+                tests_needed=true; echo "Needs tests: $file" ;;
+              docs/*|*.md|.github/ISSUE_TEMPLATE/*|.github/workflows/*) ;;
+              .sandcastle/*|.agents/*|scripts/git-hooks/*) ;;
+              package.json|package-lock.json|tsconfig.json|.gitignore) ;;
+              scripts/check.sh|scripts/project-sync.sh|scripts/rerun-unacquired-jobs.sh) ;;
+              .swiftlint.yml|.swiftlint-version|scripts/check-ui-test-shards.rb) ;;
+              *) tests_needed=true; echo "Needs tests: $file" ;;
             esac
           done < changed-files.txt
-          echo "code_changed=$code_changed" >> "$GITHUB_OUTPUT"
+          echo "tests_needed=$tests_needed" >> "$GITHUB_OUTPUT"
 
   lint:
     name: SwiftLint
@@ -96,7 +112,7 @@ jobs:
   test:
     name: Test / ${{ matrix.shard }}
     needs: changes
-    if: needs.changes.outputs.code_changed == 'true'
+    if: needs.changes.outputs.tests_needed == 'true'
     runs-on: xcode-27
     strategy:
       fail-fast: false
@@ -181,7 +197,7 @@ jobs:
   # The only check branch protection requires, so reshaping the jobs above
   # never needs a protection change. It runs even when a dependency failed
   # or was skipped, and passes only if every job passed or the test shards
-  # were skipped because the PR changes nothing but docs.
+  # were skipped because the PR changes nothing the shards exercise.
   #
   # `always()`, not `!cancelled()`: a cancelled run would then skip this job,
   # and GitHub counts a skipped required check as passing. The cost is a red
@@ -197,17 +213,17 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           LINT: ${{ needs.lint.result }}
           TEST: ${{ needs.test.result }}
-          CODE_CHANGED: ${{ needs.changes.outputs.code_changed }}
+          TESTS_NEEDED: ${{ needs.changes.outputs.tests_needed }}
         run: |
-          echo "changes=$CHANGES lint=$LINT test=$TEST code_changed=$CODE_CHANGED"
+          echo "changes=$CHANGES lint=$LINT test=$TEST tests_needed=$TESTS_NEEDED"
           if [ "$CHANGES" != "success" ] || [ "$LINT" != "success" ]; then
             exit 1
           fi
           if [ "$TEST" = "success" ]; then
             exit 0
           fi
-          if [ "$TEST" = "skipped" ] && [ "$CODE_CHANGED" = "false" ]; then
-            echo "Docs-only change; test shards skipped."
+          if [ "$TEST" = "skipped" ] && [ "$TESTS_NEEDED" = "false" ]; then
+            echo "Nothing the test shards exercise changed; shards skipped."
             exit 0
           fi
           exit 1
