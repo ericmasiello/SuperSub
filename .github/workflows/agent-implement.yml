@@ -374,9 +374,13 @@ jobs:
   # Ubuntu, which doesn't run short, so it can notice. It retries by putting
   # the label back on, which starts a fresh run, at most twice in two hours,
   # then marks the issue `agent:blocked`. See ADR-0015.
+  #
+  # The job shows as cancelled, but `needs.implement.result` reads `failure`
+  # for it, so a test for `cancelled` alone never ran this job (#145). The
+  # step below tells the two apart.
   no-runner:
     needs: implement
-    if: always() && needs.implement.result == 'cancelled'
+    if: always() && (needs.implement.result == 'cancelled' || needs.implement.result == 'failure')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -395,8 +399,8 @@ jobs:
           set -euo pipefail
           # The same test as scripts/rerun-unacquired-jobs.sh: no runner, no
           # steps, and GitHub's "not acquired" annotation. Anything else
-          # (a timeout, a person cancelling the run) already reported itself
-          # from the job's own `always()` steps, or was meant.
+          # (a failure, a timeout, a person cancelling the run) already reported
+          # itself from the job's own `always()` steps, or was meant.
           job="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
             --jq '.jobs[] | select(.name == "implement")')"
           if [ "$(jq '(.runner_id // 0) == 0 and ((.steps // []) | length) == 0' <<<"$job")" != true ] \
