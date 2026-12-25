@@ -109,6 +109,8 @@
 				"DesignSystem/Fonts/JetBrainsMono-Medium.ttf",
 				"DesignSystem/Fonts/PlusJakartaSans-Bold.ttf",
 				"DesignSystem/Fonts/PlusJakartaSans-ExtraBold.ttf",
+				Utilities/LiveActivityCopy.swift,
+				Utilities/PlayerInitials.swift,
 				Utilities/PlayTimeStatus.swift,
 				Utilities/TimeFormatter.swift,
 			);
