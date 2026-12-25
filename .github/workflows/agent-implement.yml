@@ -104,7 +104,7 @@ jobs:
 
     env:
       # Pinned to match ci.yml (ADR-0005).
-      XCODE_VERSION: "27.2"
+      XCODE_VERSION: "27.3"
       SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
       # One build folder for check.sh and the agent's screenshot builds, so a
       # run pays for one cold build, not two.
