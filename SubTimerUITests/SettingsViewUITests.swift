@@ -422,6 +422,41 @@ final class SettingsViewUITests: XCTestCase {
         }
     }
 
+    /// A cleared Game shows in Session History as one card that VoiceOver
+    /// reads as a single summary, and swiping it away deletes it (#103).
+    @MainActor
+    func testSessionHistoryShowsAFinishedGameAsACard() {
+        let clear = app.buttons["Clear Current Session"]
+        XCTAssertTrue(scrollIntoView(clear, in: app), "Clear Current Session should be reachable")
+        clear.tap()
+        let alert = app.alerts["Clear Current Session"]
+        XCTAssertTrue(alert.waitForExistence(timeout: UITestTimeout.short), "Confirmation alert should appear")
+        alert.buttons["Clear"].tap()
+        XCTAssertTrue(waitForNonExistence(of: alert), "Alert should dismiss after clearing")
+
+        let history = app.buttons["Session History"]
+        XCTAssertTrue(scrollIntoView(history, in: app), "Session History should be reachable")
+        history.tap()
+        let card = app.descendants(matching: .any)["session.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: UITestTimeout.standard), "The cleared Game should show as a card")
+        // The fixture Game ran no timer and made no Substitutions; five
+        // players were in its rotation.
+        XCTAssertTrue(
+            card.label.contains(", started "), "The card should read its start time: \(card.label)")
+        XCTAssertTrue(
+            card.label.hasSuffix(", 0 seconds, 0 substitutions, 5 players"),
+            "The card should read as one summary: \(card.label)")
+        XCTAssertFalse(app.staticTexts["No Sessions"].exists, "The empty state should be gone")
+
+        card.swipeLeft()
+        let delete = swipeActionButton("Delete", in: app)
+        XCTAssertTrue(delete.waitForExistence(timeout: UITestTimeout.short), "Swiping the card should reveal Delete")
+        delete.tap()
+        XCTAssertTrue(
+            app.staticTexts["No Sessions"].waitForExistence(timeout: UITestTimeout.standard),
+            "Deleting the only Game should bring back the empty state")
+    }
+
     // MARK: - Integration Tests
 
     @MainActor
