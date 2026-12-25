@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  XCODE_VERSION: "27.2"
+  XCODE_VERSION: "27.3"
   SIMULATOR_DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.2"
   DERIVED_DATA_PATH: DerivedData
 
