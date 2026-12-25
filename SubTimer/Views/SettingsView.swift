@@ -181,38 +181,9 @@ struct SettingsView: View {
 
     // MARK: - Session History View
 
-    // Excludes the currently-open Game (no `endDate` yet): unlike the old
-    // `Session`-backed history (which had no such filter and would have
-    // listed an in-progress session too), a Game now has to exist just to
-    // hold rotation state before any timer session starts, so without this
-    // filter every fresh install would show a "completed" history entry that
-    // was never actually a finished occasion.
     private var sessionHistoryView: some View {
-        let historyData = games
-            .filter { $0.team?.id == team.id && $0.endDate != nil }
-            .sorted(by: { $0.startDate > $1.startDate })
-            .map { game in
-                let duration = game.duration
-                let hours = Int(duration) / 3600
-                let minutes = (Int(duration) % 3600) / 60
-                let seconds = Int(duration) % 60
-                let formattedDuration = hours > 0 ?
-                    String(format: "%d:%02d:%02d", hours, minutes, seconds) :
-                    String(format: "%d:%02d", minutes, seconds)
-
-                let playerCount = game.activeOrder.count + game.benchOrder.count + game.temporarilyOut.count
-
-                return SessionHistoryRowData(
-                    id: game.id,
-                    startDate: game.startDate,
-                    formattedDuration: formattedDuration,
-                    substitutionCount: game.substitutionCount,
-                    playerNamesCount: playerCount
-                )
-            }
-
-        return SessionHistoryView(
-            sessions: historyData,
+        SessionHistoryView(
+            games: gameManager.completedGames(games, for: team).map(gameManager.historySummary),
             onDelete: deleteGames
         )
     }
@@ -307,9 +278,7 @@ extension SettingsView {
     }
 
     func deleteGames(at offsets: IndexSet) {
-        let sortedGames = games
-            .filter { $0.team?.id == team.id && $0.endDate != nil }
-            .sorted(by: { $0.startDate > $1.startDate })
+        let sortedGames = gameManager.completedGames(games, for: team)
 
         for index in offsets {
             modelContext.delete(sortedGames[index])
