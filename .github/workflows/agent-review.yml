@@ -316,7 +316,16 @@ jobs:
           if [ -z "$CI_RUN" ]; then
             echo "No CI result: CI hadn't finished on this commit when the review started." > "$out"
           elif [ "$CI_CONCLUSION" = success ]; then
-            echo "CI passed on this commit: SwiftLint, the unit tests and every UI class." > "$out"
+            # CI passes with the test shards skipped when the PR changes
+            # nothing they exercise (#151). A skipped matrix shows as one
+            # skipped `Test / ...` job, so count the shards that succeeded.
+            ran="$(gh run view "$CI_RUN" --json jobs \
+              --jq '[.jobs[] | select((.name | startswith("Test / ")) and .conclusion == "success")] | length')"
+            if [ "$ran" -gt 0 ]; then
+              echo "CI passed on this commit: SwiftLint, the unit tests and every UI class." > "$out"
+            else
+              echo "CI passed on this commit with the test shards skipped: SwiftLint ran, but no unit or UI tests did, because the PR changes nothing the shards exercise." > "$out"
+            fi
           else
             # Each shard uploads its result bundle when it fails. gh puts each
             # artifact in a folder of its own name; xcresulttool wants the

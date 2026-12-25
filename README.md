@@ -57,8 +57,11 @@ lets the commit through rather than blocking on missing tooling.
 Every pull request runs the following GitHub Actions checks, defined in
 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml):
 
-- **Detect changes** (Ubuntu) — decides whether the PR changes anything
-  besides docs (`docs/**`, `*.md`, `.github/ISSUE_TEMPLATE/**`).
+- **Detect changes** (Ubuntu) — decides whether the PR changes anything the
+  test shards exercise. Docs, the factory (`.sandcastle/`, `.agents/`, the
+  workflows other than `ci.yml`, its npm and script files) and files
+  **SwiftLint** already checks skip the shards; any other file, `ci.yml`
+  included, runs them.
 - **SwiftLint** (Ubuntu) — runs `swiftlint lint --strict` in the upstream
   Docker image at the pinned version, against the same scope as the local
   command above, then checks every UI test class is listed in a shard.
@@ -66,10 +69,10 @@ Every pull request runs the following GitHub Actions checks, defined in
   3-way matrix that each builds against the `SubTimerCI` test plan (see
   below) and runs `xcodebuild test -only-testing:...` on its own slice of
   `SubTimerTests`/`SubTimerUITests`. They run concurrently on separate
-  runners and are skipped on docs-only PRs. See ADR-0013 for why each shard
+  runners and are skipped when the PR changes nothing they exercise. See ADR-0013 for why each shard
   builds for itself, and ADR-0008 for why each runs its classes serially.
 - **CI** (Ubuntu) — passes only if every job above passed, or the test
-  shards were skipped for a docs-only PR. It's the only check branch
+  shards were skipped because the PR changes nothing they exercise. It's the only check branch
   protection requires.
 
 GitHub sometimes finds no hosted macOS runner for a test shard and cancels it
