@@ -17,16 +17,18 @@ name: Project board sync
 #     `project` alone also reads its issues and PRs. Kept apart from
 #     FACTORY_PAT so the factory's token stays fine-grained.
 #
-# A CAUTION THAT COMES WITH IT
-#   PR events use `pull_request_target`, so this runs main's copy of the
-#   workflow and script with the PAT, whoever opened the PR. That's safe only
-#   because nothing from the PR is checked out or run: the checkout below is
-#   the default branch. Keep it that way.
+# WHY `pull_request`, NOT `pull_request_target`
+#   GitHub blocks `pull_request_target` on public repositories by default, so
+#   every PR run failed at startup (#145). Only collaborators can open PRs
+#   here, so every PR comes from a branch in this repo, and a `pull_request`
+#   run on one gets PROJECT_SYNC_PAT. A PR from a fork, if that setting ever
+#   changes, would get no secret and fail at "Sync Status". The checkout below
+#   stays on the default branch, so the script that runs is main's.
 
 on:
   issues:
     types: [opened, reopened, labeled, unlabeled]
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review, converted_to_draft, edited, closed]
   workflow_dispatch:
     inputs:
@@ -61,7 +63,7 @@ jobs:
           ISSUE: ${{ github.event.issue.number || inputs.issue }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          if [ "$EVENT" = "pull_request_target" ]; then
+          if [ "$EVENT" = "pull_request" ]; then
             # The issues the PR closes, from its body's "Closes #n". A closed
             # PR still lists them, so an unmerged close moves them back.
             issues="$(gh pr view "$PR" --json closingIssuesReferences \
