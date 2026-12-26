@@ -189,6 +189,10 @@ sequenceDiagram
     TimerView-->>Coach: Active row shows "Goalie"
 ```
 
+### Live Activity state
+
+`ActiveBenchAttributes.ContentState` isn't stored. `TimerView` builds it from the open Game each time it starts or updates the Live Activity. Its counts are `activeCount` (the number of players Active right now), `activePlayersCount` (the Game's Active Players Count, the same meaning as on `Game` and `Team`), and `benchedPlayersCount`. The expanded Dynamic Island shows the first two as "5/6 active" (#104). The Swap Recommendation is `subOutPlayerName` (the Active player Next Out) and `subInPlayerName` (the Bench player Next Up, `nil` when the Bench is empty).
+
 ## Legacy data migration
 
 A multi-version migration plan (`SchemaV1` → `SchemaV2` → `SchemaV3`) is handled by `SubTimerMigrationPlan` on `ModelContainer` open.

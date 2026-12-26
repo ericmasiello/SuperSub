@@ -710,7 +710,8 @@ extension TimerView {
                 timerStartDate: timerViewModel?.timerStartDate ?? Date(),
                 accumulatedTime: timerViewModel?.accumulatedTime ?? 0,
                 preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
-                activePlayersCount: activePlayers.count,
+                activeCount: activePlayers.count,
+                activePlayersCount: game.activePlayersCount,
                 benchedPlayersCount: benchedPlayers.count,
                 subOutPlayerName: activePlayers.first?.name,
                 subInPlayerName: benchedPlayers.first?.name
@@ -727,7 +728,8 @@ extension TimerView {
                 timerStartDate: timerViewModel?.timerStartDate ?? Date(),
                 accumulatedTime: timerViewModel?.accumulatedTime ?? 0,
                 preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
-                activePlayersCount: activePlayers.count,
+                activeCount: activePlayers.count,
+                activePlayersCount: game.activePlayersCount,
                 benchedPlayersCount: benchedPlayers.count,
                 subOutPlayerName: activePlayers.first?.name,
                 subInPlayerName: benchedPlayers.first?.name
