@@ -118,6 +118,10 @@ extension View {
 
 /// A player's initials in a circle tinted `error` (outgoing) or `primary`
 /// (incoming). An empty Bench shows a dashed, untinted circle.
+///
+/// Not `PlayerAvatar`: that one says Active vs not with a solid fill and
+/// scales with Dynamic Type; this one says outgoing vs incoming with a tinted
+/// outline at a fixed size the Live Activity's height budget allows.
 struct LiveActivityAvatar: View {
     enum Role {
         case outgoing
@@ -134,7 +138,7 @@ struct LiveActivityAvatar: View {
 
     var body: some View {
         if let name {
-            Text(LiveActivityCopy.initials(name))
+            initialsOrSymbol(name)
                 .font(LiveActivityFont.initials)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -149,6 +153,18 @@ struct LiveActivityAvatar: View {
                 .strokeBorder(AthleticColor.outlineVariant, style: StrokeStyle(lineWidth: 1.5, dash: [3]))
                 .frame(width: diameter, height: diameter)
                 .accessibilityHidden(true)
+        }
+    }
+
+    /// A blank name shows `person.fill`, as `PlayerAvatar` does in the app.
+    @ViewBuilder
+    private func initialsOrSymbol(_ name: String) -> some View {
+        let initials = PlayerInitials.from(name)
+        if initials.isEmpty {
+            Image(systemName: "person.fill")
+                .accessibilityHidden(true)
+        } else {
+            Text(initials)
         }
     }
 }

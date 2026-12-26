@@ -22,7 +22,8 @@ nonisolated enum LiveActivityCopy {
     static let runningBadge = "Live"
     /// Where the incoming player goes when the Bench is empty.
     static let noIncomingPlayer = "Bench empty"
-    /// What an initials avatar shows for a blank name.
+    /// What the compact Dynamic Island's text shows for a blank name. The
+    /// avatars show `person.fill` instead, as `PlayerAvatar` does.
     static let unknownInitials = "?"
 
     /// The lock screen's pill: "5 Active • 3 Bench".
@@ -36,7 +37,8 @@ nonisolated enum LiveActivityCopy {
         "\(active)/\(max) active · \(bench) bench"
     }
 
-    /// A player's initials for an avatar, or `unknownInitials` for a blank name.
+    /// A player's initials for the compact Dynamic Island's text, or
+    /// `unknownInitials` for a blank name.
     static func initials(_ name: String) -> String {
         let initials = PlayerInitials.from(name)
         return initials.isEmpty ? unknownInitials : initials
