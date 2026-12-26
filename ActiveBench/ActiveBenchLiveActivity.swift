@@ -25,14 +25,16 @@ struct ActiveBenchLiveActivity: Widget {
 
     private func lockScreenView(context: ActivityViewContext<ActiveBenchAttributes>) -> some View {
         let state = context.state
-        return VStack(spacing: 12) {
+        return VStack(spacing: 8) {
             lockScreenHeader(state: state)
 
             VStack(spacing: 2) {
                 if state.isRunning {
                     LiveActivityLiveBadge()
                 }
+                // A `.timer` Text takes the full width, so centre its digits.
                 LiveActivityClock(state: state, font: LiveActivityFont.lockScreenTimer)
+                    .multilineTextAlignment(.center)
             }
 
             if let subOut = state.subOutPlayerName {
