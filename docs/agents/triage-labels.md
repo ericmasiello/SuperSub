@@ -14,6 +14,10 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 
 Edit the right-hand column to match whatever vocabulary you actually use.
 
+## `needs-triage` and the explore schedule
+
+Twice a day the explore workflow adds to its batch the open `needs-triage` issues a collaborator (OWNER, MEMBER or COLLABORATOR) wrote; [ADR-0018](../adr/0018-explore-sweeps-collaborators-needs-triage-issues.md) has the schedule and which labels keep an issue out. Explore takes `needs-triage` off every issue it posts findings on, so an issue is explored once. To explore it again, or to retry one that failed (`agent:blocked`), label it `agent:explore`. Nothing adds `needs-triage` automatically: add it by hand. An issue someone without write access opened is never swept up; it reaches the agent only when a collaborator labels it `agent:explore`.
+
 ## Next-action labels
 
 A `next:*` label says what the maintainer does next with a ticket, so the issue list shows it without opening the ticket. The explore workflow (`.github/workflows/agent-explore.yml`) applies them from its plan. A ticket can carry several, in no order; the explore comment's open questions give the order.

@@ -263,14 +263,16 @@ are the only reason this repo has a `package.json` (see ADR-0014).
 
 | Label | On | Workflow | What happens |
 | --- | --- | --- | --- |
-| `agent:explore` | issue | `agent-explore.yml` | Reads every issue with the label as one batch, posts findings on each, and closes duplicates. Read-only. |
+| `agent:explore` | issue | `agent-explore.yml` | Reads every issue with the label as one batch, posts findings on each, and closes duplicates. Read-only. Twice a day it also sweeps up `needs-triage` issues a collaborator wrote (ADR-0018). |
 | `agent:implement` | issue | `agent-implement.yml` | Builds the ticket on macOS and opens a draft PR. |
 | `agent:review` | PR | `agent-review.yml` | Reviews the PR against `CODING_STANDARDS.md` and the issue it closes, commits fixes, leaves inline comments, and marks it ready. |
 | `agent:implement-spec` | issue | `agent-implement-spec.yml` | Splits a spec into a queue of `spec:<n>` tickets, then builds them one at a time, handing each PR to review. |
 
 The workflows set `agent:in-progress` while they run, `agent:blocked` when a
-run fails (re-add the trigger label to retry), and `agent:queued` on spec
-tickets waiting their turn. When GitHub finds no macOS runner for an
+run fails (re-add the trigger label to retry; for an issue the explore
+schedule swept up, add `agent:explore`), and `agent:queued` on spec tickets
+waiting their turn. Explore takes `needs-triage` off an issue it has
+explored. When GitHub finds no macOS runner for an
 implement or review run, the workflow puts the trigger label back on to
 retry, at most twice in two hours (ADR-0015).
 
