@@ -30,9 +30,10 @@ nonisolated enum LiveActivityCopy {
         "\(active) Active • \(bench) Bench"
     }
 
-    /// The expanded Dynamic Island's counts line: "5 active · 3 bench".
-    static func countsLine(active: Int, bench: Int) -> String {
-        "\(active) active · \(bench) bench"
+    /// The expanded Dynamic Island's counts line, with the Game's Active
+    /// Players Count as `max`: "5/6 active · 3 bench".
+    static func countsLine(active: Int, max: Int, bench: Int) -> String {
+        "\(active)/\(max) active · \(bench) bench"
     }
 
     /// A player's initials for an avatar, or `unknownInitials` for a blank name.

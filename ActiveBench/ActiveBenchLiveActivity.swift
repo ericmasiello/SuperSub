@@ -64,7 +64,7 @@ struct ActiveBenchLiveActivity: Widget {
                     .foregroundStyle(AthleticColor.onSurfaceVariant)
             }
             Spacer(minLength: 8)
-            Text(LiveActivityCopy.countsPill(active: state.activePlayersCount, bench: state.benchedPlayersCount))
+            Text(LiveActivityCopy.countsPill(active: state.activeCount, bench: state.benchedPlayersCount))
                 .font(LiveActivityFont.label)
                 .lineLimit(1)
                 .foregroundStyle(AthleticColor.onSurfaceVariant)
@@ -135,7 +135,8 @@ struct ActiveBenchLiveActivity: Widget {
                     LiveActivitySwapPair(subOut: subOut, subIn: state.subInPlayerName, layout: .namesBelow)
                 }
             }
-            Text(LiveActivityCopy.countsLine(active: state.activePlayersCount, bench: state.benchedPlayersCount))
+            Text(LiveActivityCopy.countsLine(
+                active: state.activeCount, max: state.activePlayersCount, bench: state.benchedPlayersCount))
                 .font(LiveActivityFont.caption)
                 .foregroundStyle(AthleticColor.onSurfaceVariant)
         }
@@ -166,7 +167,8 @@ extension ActiveBenchLiveActivity {
             timerStartDate: Date().addingTimeInterval(-120),
             accumulatedTime: 0,
             preferredPlayTimeSeconds: 180,
-            activePlayersCount: 5,
+            activeCount: 5,
+            activePlayersCount: 6,
             benchedPlayersCount: 3,
             subOutPlayerName: "Alice",
             subInPlayerName: "Bob"
@@ -179,7 +181,8 @@ extension ActiveBenchLiveActivity {
             timerStartDate: Date(),
             accumulatedTime: 90,
             preferredPlayTimeSeconds: 180,
-            activePlayersCount: 5,
+            activeCount: 5,
+            activePlayersCount: 6,
             benchedPlayersCount: 3,
             subOutPlayerName: "Alice",
             subInPlayerName: "Bob"
@@ -192,7 +195,8 @@ extension ActiveBenchLiveActivity {
             timerStartDate: Date().addingTimeInterval(-240),
             accumulatedTime: 0,
             preferredPlayTimeSeconds: 180,
-            activePlayersCount: 4,
+            activeCount: 4,
+            activePlayersCount: 5,
             benchedPlayersCount: 4,
             subOutPlayerName: "Charlie",
             subInPlayerName: "Diana"
@@ -206,6 +210,7 @@ extension ActiveBenchLiveActivity {
             timerStartDate: Date().addingTimeInterval(-60),
             accumulatedTime: 0,
             preferredPlayTimeSeconds: 180,
+            activeCount: 5,
             activePlayersCount: 5,
             benchedPlayersCount: 0,
             subOutPlayerName: "Alice",
@@ -219,6 +224,7 @@ extension ActiveBenchLiveActivity {
             timerStartDate: Date().addingTimeInterval(-150),
             accumulatedTime: 0,
             preferredPlayTimeSeconds: 180,
+            activeCount: 11,
             activePlayersCount: 11,
             benchedPlayersCount: 12,
             subOutPlayerName: "Maximiliana Alexandra Featherstonehaugh",

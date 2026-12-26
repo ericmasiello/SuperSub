@@ -11,8 +11,8 @@ struct LiveActivityCopyTests {
         #expect(LiveActivityCopy.countsPill(active: 5, bench: 3) == "5 Active • 3 Bench")
     }
 
-    @Test func countsLineNamesActiveAndBench() {
-        #expect(LiveActivityCopy.countsLine(active: 4, bench: 0) == "4 active · 0 bench")
+    @Test func countsLineShowsActiveOutOfActivePlayersCountAndBench() {
+        #expect(LiveActivityCopy.countsLine(active: 4, max: 5, bench: 0) == "4/5 active · 0 bench")
     }
 
     @Test func compactSwapShowsBothPlayersInitials() {

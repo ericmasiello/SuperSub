@@ -22,6 +22,9 @@ struct ActiveBenchAttributes: ActivityAttributes {
         var preferredPlayTimeSeconds: Int
 
         // Player counts
+        /// How many players are Active right now.
+        var activeCount: Int
+        /// The Game's Active Players Count: how many players can be Active at once.
         var activePlayersCount: Int
         var benchedPlayersCount: Int
 

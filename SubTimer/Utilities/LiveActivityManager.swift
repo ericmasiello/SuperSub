@@ -20,7 +20,7 @@ class LiveActivityManager {
     private init() {}
 
     // Mirrors ActivityKit's own `ActivityContent`/attribute shape; bundling
-    // these into a struct would just move the same 7 fields one level over.
+    // these into a struct would just move the same fields one level over.
     // swiftlint:disable:next function_parameter_count
     func startActivity(
         sessionName: String,
@@ -28,6 +28,7 @@ class LiveActivityManager {
         timerStartDate: Date,
         accumulatedTime: TimeInterval,
         preferredPlayTimeSeconds: Int,
+        activeCount: Int,
         activePlayersCount: Int,
         benchedPlayersCount: Int,
         subOutPlayerName: String? = nil,
@@ -44,6 +45,7 @@ class LiveActivityManager {
                 timerStartDate: timerStartDate,
                 accumulatedTime: accumulatedTime,
                 preferredPlayTimeSeconds: preferredPlayTimeSeconds,
+                activeCount: activeCount,
                 activePlayersCount: activePlayersCount,
                 benchedPlayersCount: benchedPlayersCount,
                 subOutPlayerName: subOutPlayerName,
@@ -57,6 +59,7 @@ class LiveActivityManager {
             timerStartDate: timerStartDate,
             accumulatedTime: accumulatedTime,
             preferredPlayTimeSeconds: preferredPlayTimeSeconds,
+            activeCount: activeCount,
             activePlayersCount: activePlayersCount,
             benchedPlayersCount: benchedPlayersCount,
             subOutPlayerName: subOutPlayerName,
@@ -84,6 +87,7 @@ class LiveActivityManager {
         timerStartDate: Date,
         accumulatedTime: TimeInterval,
         preferredPlayTimeSeconds: Int,
+        activeCount: Int,
         activePlayersCount: Int,
         benchedPlayersCount: Int,
         subOutPlayerName: String? = nil,
@@ -96,6 +100,7 @@ class LiveActivityManager {
             timerStartDate: timerStartDate,
             accumulatedTime: accumulatedTime,
             preferredPlayTimeSeconds: preferredPlayTimeSeconds,
+            activeCount: activeCount,
             activePlayersCount: activePlayersCount,
             benchedPlayersCount: benchedPlayersCount,
             subOutPlayerName: subOutPlayerName,
