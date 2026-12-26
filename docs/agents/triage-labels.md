@@ -4,7 +4,7 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 | Label in mattpocock/skills | Label in our tracker | Meaning                                  |
 | -------------------------- | -------------------- | ---------------------------------------- |
-| `needs-triage`             | `needs-triage`       | Maintainer needs to evaluate this issue  |
+| `needs-triage`             | `needs-triage`       | Maintainer needs to evaluate this issue. Explore picks it up twice a day (see below) |
 | `needs-info`               | `needs-info`         | Waiting on reporter for more information |
 | `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent  |
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
@@ -13,6 +13,10 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the right-hand column to match whatever vocabulary you actually use.
+
+## `needs-triage` and the explore schedule
+
+Twice a day (05:17 and 17:17 UTC) the explore workflow adds to its batch every open `needs-triage` issue that a collaborator (OWNER, MEMBER or COLLABORATOR) wrote, unless it already carries an `agent:*`, `next:*` or `ready-for-agent` label. Explore takes `needs-triage` off every issue it posts findings on, so an issue is explored once. To explore it again, label it `agent:explore`. Nothing adds `needs-triage` automatically: add it by hand. An issue someone without write access opened is never swept up; it reaches the agent only when a collaborator labels it `agent:explore`. See [ADR-0018](../adr/0018-explore-sweeps-collaborators-needs-triage-issues.md).
 
 ## Next-action labels
 
