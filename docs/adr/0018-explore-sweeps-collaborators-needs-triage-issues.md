@@ -5,7 +5,7 @@ Until #142, an issue reached the explore agent only when a collaborator labelled
 `agent-explore.yml` now also runs on a schedule, `17 5,17 * * *`. A scheduled run's batch is:
 
 - every open `agent:explore` issue, as on a label run, so a label event GitHub dropped isn't lost; and
-- every open `needs-triage` issue **written by an OWNER, MEMBER or COLLABORATOR**, without an `agent:*`, `next:*` or `ready-for-agent` label.
+- every open `needs-triage` issue **written by an OWNER, MEMBER or COLLABORATOR**, without an `agent:in-progress`, `agent:blocked`, `next:*` or `ready-for-agent` label.
 
 The batch stays capped at 100. Apply removes `needs-triage` from every issue it posts findings on, duplicates included, so the schedule explores an issue once. `agent:in-progress` and `agent:blocked` keep a running or failed issue out of the sweep, so a failure isn't retried every tick.
 

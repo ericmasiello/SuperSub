@@ -269,9 +269,10 @@ are the only reason this repo has a `package.json` (see ADR-0014).
 | `agent:implement-spec` | issue | `agent-implement-spec.yml` | Splits a spec into a queue of `spec:<n>` tickets, then builds them one at a time, handing each PR to review. |
 
 The workflows set `agent:in-progress` while they run, `agent:blocked` when a
-run fails (re-add the trigger label to retry), and `agent:queued` on spec
-tickets waiting their turn. Explore takes `needs-triage` off an issue it
-has explored. When GitHub finds no macOS runner for an
+run fails (re-add the trigger label to retry; for an issue the explore
+schedule swept up, add `agent:explore`), and `agent:queued` on spec tickets
+waiting their turn. Explore takes `needs-triage` off an issue it has
+explored. When GitHub finds no macOS runner for an
 implement or review run, the workflow puts the trigger label back on to
 retry, at most twice in two hours (ADR-0015).
 
