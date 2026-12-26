@@ -14,6 +14,11 @@ final class Stint {
     var startDate = Date()
     var endDate: Date?
     var position: String?
+    /// The Game's Running Time when this Stint opened; `nil` on a Stint from
+    /// before Running Time, which is measured by its dates instead.
+    var startRunningTime: TimeInterval?
+    /// The Game's Running Time when this Stint closed; `nil` while it's open.
+    var endRunningTime: TimeInterval?
 
     @Relationship(deleteRule: .nullify)
     var player: Player?
@@ -26,6 +31,8 @@ final class Stint {
         startDate: Date = Date(),
         endDate: Date? = nil,
         position: String? = nil,
+        startRunningTime: TimeInterval? = nil,
+        endRunningTime: TimeInterval? = nil,
         player: Player? = nil,
         game: Game? = nil
     ) {
@@ -33,6 +40,8 @@ final class Stint {
         self.startDate = startDate
         self.endDate = endDate
         self.position = position
+        self.startRunningTime = startRunningTime
+        self.endRunningTime = endRunningTime
         self.player = player
         self.game = game
     }

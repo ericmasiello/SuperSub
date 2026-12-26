@@ -160,11 +160,9 @@ struct GameManagerStintPositionTests {
 
         try manager.transition(playerId: withPosition.id, to: .active, in: game, position: "Goalie")
         try manager.transition(playerId: withoutPosition.id, to: .active, in: game)
-        // Pin both Stints to the same start so their durations are comparable.
+        // Both Stints open at the same Running Time, so their durations are comparable.
         let start = Date(timeIntervalSince1970: 1_000)
-        for stint in game.stints ?? [] {
-            stint.startDate = start
-        }
+        manager.startRunningTime(in: game, at: start)
         try manager.setPosition("Striker", forOpenStintOf: withPosition.id, in: game)
 
         let now = start.addingTimeInterval(90)

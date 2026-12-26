@@ -62,10 +62,14 @@ The Timer screen's mode, turned on and off by its "Reorder"/"Done" toolbar butto
 ### Game & configuration
 
 **Game**:
-One complete timed occasion — a practice, game, or scrimmage — from the first timer start until the timer is reset or the occasion is cleared. Belongs to one Team. Records its duration, Substitution count, and its own Preferred Play Time / Active Players Count (defaulted from its Team, but can be overridden for that occasion — e.g. a scrimmage with fewer players for shorter Stints). _Note_: called "Session" in earlier versions of this app. Renamed to "Game" because that's closer to how coaches actually talk about it, even though the same record also covers practices and scrimmages.
+One complete timed occasion — a practice, game, or scrimmage — from the first timer start until the occasion is cleared ("Clear Current Session", which ends it and every open Stint). Resetting the timer doesn't end it. Belongs to one Team. Records its duration (the Running Time the timer ran), Substitution count, and its own Preferred Play Time / Active Players Count (defaulted from its Team, but can be overridden for that occasion — e.g. a scrimmage with fewer players for shorter Stints). _Note_: called "Session" in earlier versions of this app. Renamed to "Game" because that's closer to how coaches actually talk about it, even though the same record also covers practices and scrimmages.
+
+**Running Time**:
+A Game's hidden stopwatch: it starts and pauses with the primary timer and is never zeroed. Stint time and the primary timer (time since the last Substitution or Reset) are both measured in it, so neither moves while the timer is paused. It keeps running while the app is minimized or locked; if the app is quit or shut down by iOS, it comes back paused at the moment the app was minimized.
+_Avoid_: game clock (the app has no periods or game length)
 
 **Stint**:
-One continuous span of a player being Active during a Game — from when they sub in until they sub out (or the Game ends). Tracks how long that span lasted and which Preferred Position (if any) the player was covering during it. A player's total play time for a Game is the sum of their Stints; the position played can differ from one Stint to the next. _Avoid_: shift (hockey-specific jargon; also already avoided above for a different concept — see Preferred Play Time)
+One continuous span of a player being Active during a Game — from when they sub in until they sub out (or the Game ends). Tracks how long that span lasted in Running Time, so time the timer spent paused doesn't count and which Preferred Position (if any) the player was covering during it. A player's total play time for a Game is the sum of their Stints; the position played can differ from one Stint to the next. _Avoid_: shift (hockey-specific jargon; also already avoided above for a different concept — see Preferred Play Time)
 
 **Preferred Play Time**:
 The configured target duration an Active player should play before substituting out (default 3:00). Each Team has a default; a given Game can use a different value for that occasion. Exceeding it puts that player's clock into Overtime.

@@ -15,7 +15,13 @@ import Foundation
 class LiveActivityManager {
     static let shared = LiveActivityManager()
 
-    private var currentActivity: Activity<ActiveBenchAttributes>?
+    /// The Live Activity this process started, or one a previous launch
+    /// left behind, so a relaunch can correct it rather than orphan it.
+    private var currentActivity: Activity<ActiveBenchAttributes>? {
+        get { trackedActivity ?? Activity<ActiveBenchAttributes>.activities.first }
+        set { trackedActivity = newValue }
+    }
+    private var trackedActivity: Activity<ActiveBenchAttributes>?
 
     private init() {}
 

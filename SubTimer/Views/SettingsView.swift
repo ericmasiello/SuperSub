@@ -271,9 +271,11 @@ extension SettingsView {
         }
     }
 
+    /// Ends the current Game: `GameManager` pauses its Running Time and
+    /// closes every open Stint.
     func clearCurrentSession() {
         if let currentGame {
-            currentGame.endDate = Date()
+            gameManager.endGame(currentGame)
         }
     }
 

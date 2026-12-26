@@ -19,9 +19,11 @@ private func makeGameManagerTestContext() throws -> ModelContext {
 
 /// `GameManager` stamps Stints with `Date()`, so tests simulate elapsed play
 /// time by moving `player`'s open Stint's start back by `seconds`.
-private func backdateOpenStint(of player: Player, in game: Game, by seconds: TimeInterval) throws {
-    let openStint = try #require(game.stints?.first { $0.player?.id == player.id && $0.endDate == nil })
-    openStint.startDate = openStint.startDate.addingTimeInterval(-seconds)
+/// Runs `game`'s timer for `seconds` of Running Time, ending now, then pauses it.
+private func runTimer(for seconds: TimeInterval, in game: Game, manager: GameManager) {
+    let now = Date()
+    manager.startRunningTime(in: game, at: now.addingTimeInterval(-seconds))
+    manager.pauseRunningTime(in: game, at: now)
 }
 
 struct GameManagerAdHocAndDurationTests {
@@ -79,7 +81,7 @@ struct GameManagerAdHocAndDurationTests {
         #expect(subIn == Substitution(outgoingPlayerId: rosterPlayer.id, incomingPlayerId: adHocPlayer.id))
         #expect(game.activeOrder == [adHocPlayer.id])
         #expect(game.benchOrder == [rosterPlayer.id])
-        try backdateOpenStint(of: adHocPlayer, in: game, by: 60)
+        runTimer(for: 60, in: game, manager: manager)
 
         // Sub out: the Ad-hoc Player's 60s Stint closes and they go to the back of the Bench.
         let subOut = try manager.automaticSubstitution(game: game)
@@ -90,7 +92,7 @@ struct GameManagerAdHocAndDurationTests {
 
         // Back on for a second, still-open 30s Stint: the total sums both.
         _ = try manager.automaticSubstitution(game: game)
-        try backdateOpenStint(of: adHocPlayer, in: game, by: 30)
+        runTimer(for: 30, in: game, manager: manager)
         let now = Date()
         #expect(abs(manager.totalPlayTime(playerId: adHocPlayer.id, in: game, now: now) - 90) < 1)
         #expect(abs(manager.currentPlayDuration(playerId: adHocPlayer.id, in: game, now: now) - 30) < 1)

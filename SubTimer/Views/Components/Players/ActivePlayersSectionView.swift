@@ -17,7 +17,11 @@ struct ActivePlayersSectionView: View {
 
     let players: [Player]
     let maxActiveCount: Int
-    let currentPlayDuration: (Player) -> TimeInterval
+    /// A player's current Stint time as of the given moment.
+    let currentPlayDuration: (Player, Date) -> TimeInterval
+    /// Whether the Game's timer runs. While it does, each row's time updates
+    /// every second on its own; while it's paused, the times stand still.
+    var isRunning = false
     /// The Game's Preferred Play Time, which puts a Stint clock into Overtime.
     var preferredPlayTimeSeconds = 0
     /// Called with the drag's source offsets and destination; `nil` turns
@@ -66,10 +70,24 @@ struct ActivePlayersSectionView: View {
         }
     }
 
+    /// Each row redraws itself every second while the timer runs: nothing
+    /// in the `ForEach`'s data changes on a tick, so without its own
+    /// `TimelineView` a row would only update when something else redraws it.
+    @ViewBuilder
     private func playerRow(player: Player, index: Int) -> some View {
+        if isRunning {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                playerRow(player: player, index: index, now: context.date)
+            }
+        } else {
+            playerRow(player: player, index: index, now: Date())
+        }
+    }
+
+    private func playerRow(player: Player, index: Int, now: Date) -> some View {
         ActivePlayerRowView(
             player: player,
-            currentPlayDuration: currentPlayDuration(player),
+            currentPlayDuration: currentPlayDuration(player, now),
             isNextToSubOut: isNextToSubOut(index),
             preferredPlayTimeSeconds: preferredPlayTimeSeconds,
             position: currentPosition(player),
@@ -106,7 +124,7 @@ struct ActivePlayersSectionView: View {
             Player(name: "Sarah Williams")
         ],
         maxActiveCount: 4,
-        currentPlayDuration: { durations[$0.name] ?? 0 },
+        currentPlayDuration: { player, _ in durations[player.name] ?? 0 },
         preferredPlayTimeSeconds: 160,
         onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
@@ -117,7 +135,7 @@ struct ActivePlayersSectionView: View {
     ActivePlayersSectionView(
         players: [Player(name: "John Doe"), Player(name: "Jane Smith")],
         maxActiveCount: 4,
-        currentPlayDuration: { $0.name == "John Doe" ? 200 : 60 },
+        currentPlayDuration: { player, _ in player.name == "John Doe" ? 200 : 60 },
         preferredPlayTimeSeconds: 180,
         onMove: nil
     )
@@ -130,7 +148,7 @@ struct ActivePlayersSectionView: View {
         ActivePlayersSectionView(
             players: [Player(name: "John Doe"), Player(name: "Jane Smith"), Player(name: "Mike Johnson")],
             maxActiveCount: 4,
-            currentPlayDuration: { _ in 75 },
+            currentPlayDuration: { _, _ in 75 },
             onMove: { _, _ in }
         )
     }
@@ -141,7 +159,7 @@ struct ActivePlayersSectionView: View {
     ActivePlayersSectionView(
         players: [],
         maxActiveCount: 4,
-        currentPlayDuration: { _ in 0 },
+        currentPlayDuration: { _, _ in 0 },
         onMove: nil
     )
     .timerPreviewList()
@@ -153,7 +171,7 @@ struct ActivePlayersSectionView: View {
             Player(name: "Solo Player")
         ],
         maxActiveCount: 4,
-        currentPlayDuration: { _ in 200 },
+        currentPlayDuration: { _, _ in 200 },
         onMove: nil
     )
     .timerPreviewList()
@@ -168,7 +186,7 @@ struct ActivePlayersSectionView: View {
             Player(name: "Player 3")
         ],
         maxActiveCount: 3,
-        currentPlayDuration: { durations[$0.name] ?? 0 },
+        currentPlayDuration: { player, _ in durations[player.name] ?? 0 },
         onMove: { source, destination in print("Moved \(source) to \(destination)") }
     )
     .timerPreviewList()
@@ -182,7 +200,7 @@ struct ActivePlayersSectionView: View {
             Player(name: "Player 2")
         ],
         maxActiveCount: 5,
-        currentPlayDuration: { durations[$0.name] ?? 0 },
+        currentPlayDuration: { player, _ in durations[player.name] ?? 0 },
         onMove: nil
     )
     .timerPreviewList()

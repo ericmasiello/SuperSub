@@ -27,11 +27,16 @@ classDiagram
         +UUID[] activeOrder
         +UUID[] benchOrder
         +UUID[] temporarilyOut
+        +TimeInterval runningTimeAccumulated
+        +Date? runningSince
+        +TimeInterval primaryTimerStart
     }
     class Stint {
         +Date startDate
         +Date? endDate
         +String? position
+        +TimeInterval? startRunningTime
+        +TimeInterval? endRunningTime
     }
     Player "1" o-- "0..*" RosterMembership : optional
     Team "1" o-- "0..*" RosterMembership : optional
@@ -43,6 +48,7 @@ classDiagram
 ## Notes
 
 - Every relationship is optional, no type uses `@Attribute(.unique)`, and ordered/unordered ID collections (`activeOrder`, `benchOrder`, `temporarilyOut`) are plain value attributes rather than `@Relationship` arrays. These are CloudKit sync constraints, not stylistic choices — see [ADR-0001](../adr/0001-local-only-persistence-no-cloudkit.md).
+- Play time is measured in **Running Time**, each Game's hidden stopwatch (`runningTimeAccumulated` plus the run since `runningSince`), so it stands still while the timer is paused. A Stint's duration is `(endRunningTime ?? current Running Time) - startRunningTime`; a Stint from before `SchemaV4` has no Running Time and is measured by its dates. The primary timer is the current Running Time minus `primaryTimerStart`, the reading at the last Substitution or Reset. See [ADR-0019](../adr/0019-running-time-measures-play-time.md).
 - The app's shipped `ModelConfiguration` remains local-only (`cloudKitDatabase: .none`) per ADR-0001, even though the schema above is already shaped to be CloudKit-compatible.
 
 ## GameManager and TeamManager
@@ -60,6 +66,12 @@ classDiagram
         +addAdHocPlayer(player: Player, to: Game)
         +currentPlayDuration(playerId: UUID, in: Game) TimeInterval
         +totalPlayTime(playerId: UUID, in: Game) TimeInterval
+        +runningTime(in: Game) TimeInterval
+        +startRunningTime(in: Game, at: Date)
+        +pauseRunningTime(in: Game, at: Date)
+        +primaryTimerReading(in: Game) TimeInterval
+        +resetPrimaryTimer(in: Game, at: Date)
+        +endGame(game: Game, at: Date)
         +status(playerId: UUID, in: Game) RotationBucket
         +setOrder(playerIds: [UUID], for: RotationBucket, in: Game)
         +createGame(for: Team, bench: [Player]) Game
@@ -195,11 +207,12 @@ sequenceDiagram
 
 ## Legacy data migration
 
-A multi-version migration plan (`SchemaV1` → `SchemaV2` → `SchemaV3`) is handled by `SubTimerMigrationPlan` on `ModelContainer` open.
+A multi-version migration plan (`SchemaV1` → `SchemaV2` → `SchemaV3` → `SchemaV4`) is handled by `SubTimerMigrationPlan` on `ModelContainer` open.
 
 `SchemaV1` represents the pre-#57 layout containing `Player`, `Session`, `OrderManager`, and `AppConfiguration`.
 `SchemaV2` is a fully self-contained frozen snapshot of the shape introduced by #57 — the full-fields `Player`, `Session`, `OrderManager`, and `AppConfiguration`, plus `Team`/`RosterMembership`/`Game`/`Stint` — kept as its own nested types so the live model classes (below) can keep evolving without changing what `SchemaV2` describes.
-`SchemaV3` is the final, live target shape: the trimmed `Player`, plus `Team`/`RosterMembership`/`Game`/`Stint`, with `AppConfiguration`/`Session`/`OrderManager` dropped entirely.
+`SchemaV3` is the trimmed `Player`, plus `Team`/`RosterMembership`/`Game`/`Stint`, with `AppConfiguration`/`Session`/`OrderManager` dropped entirely. It is frozen as nested types in `SchemaV3.swift`, as `SchemaV2` is.
+`SchemaV4` is the live shape: `SchemaV3` plus Running Time on `Game` and `Stint` (#137). `migrateV3toV4` is `.lightweight`: every new attribute has a default or is optional.
 
 `migrateV1toV2` stays a `.custom` stage (unchanged in spirit from #59 — synthesizing `Team`/`RosterMembership`/`Game` rows from legacy data). `migrateV2toV3` is a `.lightweight` stage: dropping `Player`'s removed fields and the `AppConfiguration`/`Session`/`OrderManager` entities entirely needs no custom data synthesis, since all the real business data already lives on `Team`/`RosterMembership`/`Game`/`Stint` by the time V2 exists.
 
