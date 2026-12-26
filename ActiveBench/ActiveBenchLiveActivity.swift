@@ -28,14 +28,16 @@ struct ActiveBenchLiveActivity: Widget {
         return VStack(spacing: 8) {
             lockScreenHeader(state: state)
 
-            VStack(spacing: 2) {
-                if state.isRunning {
-                    LiveActivityLiveBadge()
+            // A `.timer` Text takes the full width, so centre its digits. LIVE
+            // shares the clock's row: a row of its own would push the stack
+            // past the lock screen's height cap and shrink the clock.
+            LiveActivityClock(state: state, font: LiveActivityFont.lockScreenTimer)
+                .multilineTextAlignment(.center)
+                .overlay(alignment: .trailing) {
+                    if state.isRunning {
+                        LiveActivityLiveBadge()
+                    }
                 }
-                // A `.timer` Text takes the full width, so centre its digits.
-                LiveActivityClock(state: state, font: LiveActivityFont.lockScreenTimer)
-                    .multilineTextAlignment(.center)
-            }
 
             if let subOut = state.subOutPlayerName {
                 LiveActivitySwapPair(subOut: subOut, subIn: state.subInPlayerName)
