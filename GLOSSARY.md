@@ -91,7 +91,7 @@ _Avoid_: auto-sub, quick sub
 A Substitution where the coach explicitly picks both the outgoing Active player and the incoming Benched player, by swiping an Active row's "Sub Out" action and choosing the incoming player in the manual Substitution sheet.
 
 **Swap Recommendation**:
-The suggested next Substitution pairing (who's coming out, who's coming in) surfaced in the Live Activity / Dynamic Island as "SubOut → SubIn".
+The suggested next Substitution pairing (who's coming out, who's coming in) surfaced in the Live Activity / Dynamic Island as "SubOut → SubIn". The expanded Dynamic Island captions it "Next Sub", and VoiceOver reads it starting with "Next Sub"; that's a caption for this concept, not a separate term.
 
 ### Live Activity
 
