@@ -18,10 +18,8 @@ nonisolated enum LiveActivityCopy {
     static let playTimeCaption = "Current Play Time"
     /// The caption under the expanded Dynamic Island's clock.
     static let nextSubCaption = "Next Sub"
-    /// The badge while the timer runs.
+    /// The badge shown only while the timer runs.
     static let runningBadge = "Live"
-    /// The badge while the timer is paused.
-    static let pausedBadge = "Paused"
     /// Where the incoming player goes when the Bench is empty.
     static let noIncomingPlayer = "Bench empty"
     /// What an initials avatar shows for a blank name.
@@ -43,18 +41,16 @@ nonisolated enum LiveActivityCopy {
         return initials.isEmpty ? unknownInitials : initials
     }
 
-    /// The compact Dynamic Island's trailing text: "AC → DL". Nil without an
-    /// outgoing player; an empty Bench shows a dash for the incoming one.
-    static func compactSwap(subOut: String?, subIn: String?) -> String? {
-        guard let subOut else { return nil }
-        return "\(initials(subOut)) → \(subIn.map(initials) ?? "–")"
+    /// The compact Dynamic Island's trailing text: "AC → DL". An empty Bench
+    /// shows a dash for the incoming player.
+    static func compactSwap(subOut: String, subIn: String?) -> String {
+        "\(initials(subOut)) → \(subIn.map(initials) ?? "–")"
     }
 
-    /// What VoiceOver reads for the Swap Recommendation. Nil without an
-    /// outgoing player.
-    static func swapAccessibilityLabel(subOut: String?, subIn: String?) -> String? {
-        guard let subOut else { return nil }
-        guard let subIn else { return "Next Sub: \(subOut) out, \(noIncomingPlayer)" }
-        return "Next Sub: \(subOut) out, \(subIn) in"
+    /// What VoiceOver reads for the Swap Recommendation, starting with the
+    /// same `nextSubCaption` the expanded Dynamic Island shows.
+    static func swapAccessibilityLabel(subOut: String, subIn: String?) -> String {
+        guard let subIn else { return "\(nextSubCaption): \(subOut) out, \(noIncomingPlayer)" }
+        return "\(nextSubCaption): \(subOut) out, \(subIn) in"
     }
 }

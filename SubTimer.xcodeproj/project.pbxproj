@@ -113,6 +113,7 @@
 				Utilities/PlayerInitials.swift,
 				Utilities/PlayTimeStatus.swift,
 				Utilities/TimeFormatter.swift,
+				Views/Components/DesignSystem/StatusChip.swift,
 			);
 			target = 4D4D7A592F54A87600499044 /* ActiveBenchExtension */;
 		};

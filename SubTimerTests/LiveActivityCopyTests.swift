@@ -27,11 +27,6 @@ struct LiveActivityCopyTests {
         #expect(LiveActivityCopy.compactSwap(subOut: "Ava Lopez", subIn: nil) == "AL → –")
     }
 
-    @Test func compactSwapIsNilWithoutAnOutgoingPlayer() {
-        #expect(LiveActivityCopy.compactSwap(subOut: nil, subIn: "Bob") == nil)
-        #expect(LiveActivityCopy.compactSwap(subOut: nil, subIn: nil) == nil)
-    }
-
     @Test func blankNameGetsAPlaceholderInitial() {
         #expect(LiveActivityCopy.initials("   ") == "?")
         #expect(LiveActivityCopy.compactSwap(subOut: "", subIn: "Bob") == "? → B")
@@ -51,7 +46,8 @@ struct LiveActivityCopyTests {
         )
     }
 
-    @Test func swapLabelIsNilWithoutAnOutgoingPlayer() {
-        #expect(LiveActivityCopy.swapAccessibilityLabel(subOut: nil, subIn: "Bob") == nil)
+    @Test func swapLabelStartsWithTheNextSubCaption() {
+        let label = LiveActivityCopy.swapAccessibilityLabel(subOut: "Alice", subIn: "Bob")
+        #expect(label.hasPrefix("\(LiveActivityCopy.nextSubCaption): "))
     }
 }
