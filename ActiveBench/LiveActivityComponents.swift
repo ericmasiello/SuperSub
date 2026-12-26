@@ -67,7 +67,7 @@ struct LiveActivityClock: View {
 
 /// The green stopwatch app mark.
 struct LiveActivityAppMark: View {
-    var diameter: CGFloat = 32
+    private let diameter: CGFloat = 32
 
     var body: some View {
         Image(systemName: "stopwatch.fill")
@@ -79,25 +79,40 @@ struct LiveActivityAppMark: View {
     }
 }
 
-/// "LIVE" while the timer runs, "PAUSED" while it doesn't.
-struct LiveActivityStateBadge: View {
-    let isRunning: Bool
+/// The app's name in the Plus Jakarta Sans wordmark face.
+struct LiveActivityWordmark: View {
+    var body: some View {
+        Text(LiveActivityCopy.appName)
+            .font(LiveActivityFont.wordmark)
+            .foregroundStyle(AthleticColor.onSurface)
+    }
+}
+
+/// The soccer-ball mark the Dynamic Island shows. VoiceOver reads it as the
+/// app's name; hide it where the wordmark sits beside it.
+struct LiveActivitySoccerMark: View {
+    var tint: Color = AthleticColor.primaryContainer
 
     var body: some View {
-        HStack(spacing: 4) {
-            Circle()
-                .frame(width: 6, height: 6)
-                .accessibilityHidden(true)
-            Text(isRunning ? LiveActivityCopy.runningBadge : LiveActivityCopy.pausedBadge)
-                .font(LiveActivityFont.label)
-                .tracking(AthleticFont.labelCapsTracking)
-                .textCase(.uppercase)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .foregroundStyle(isRunning ? AthleticColor.onPrimaryContainer : AthleticColor.onTertiaryContainer)
-        .background(isRunning ? AthleticColor.primaryContainer : AthleticColor.tertiaryContainer, in: Capsule())
-        .accessibilityElement(children: .combine)
+        Image(systemName: "soccerball")
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(tint)
+            .accessibilityLabel(LiveActivityCopy.appName)
+    }
+}
+
+/// The "LIVE" chip. Callers show it only while the timer runs (#104).
+struct LiveActivityLiveBadge: View {
+    var body: some View {
+        StatusChip(LiveActivityCopy.runningBadge, tone: .positive)
+    }
+}
+
+extension View {
+    /// The Dynamic Island is always black, so its content resolves the
+    /// design system's dark appearance whatever the lock screen's is.
+    func islandAppearance() -> some View {
+        environment(\.colorScheme, .dark)
     }
 }
 
@@ -115,7 +130,7 @@ struct LiveActivityAvatar: View {
 
     let name: String?
     let role: Role
-    var diameter: CGFloat = 36
+    let diameter: CGFloat
 
     var body: some View {
         if let name {
@@ -141,9 +156,16 @@ struct LiveActivityAvatar: View {
 /// The Swap Recommendation as two named avatars and a swap symbol: outgoing
 /// on the left, incoming on the right.
 struct LiveActivitySwapPair: View {
+    enum Layout {
+        /// Each name beside its avatar, filling the width: the lock screen.
+        case namesBeside
+        /// Each name under its avatar: the expanded Dynamic Island.
+        case namesBelow
+    }
+
     let subOut: String
     let subIn: String?
-    var showsNames = true
+    var layout = Layout.namesBeside
 
     var body: some View {
         HStack(spacing: 8) {
@@ -155,20 +177,32 @@ struct LiveActivitySwapPair: View {
             player(subIn, role: .incoming)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(LiveActivityCopy.swapAccessibilityLabel(subOut: subOut, subIn: subIn) ?? "")
+        .accessibilityLabel(LiveActivityCopy.swapAccessibilityLabel(subOut: subOut, subIn: subIn))
     }
 
+    @ViewBuilder
     private func player(_ name: String?, role: LiveActivityAvatar.Role) -> some View {
-        HStack(spacing: 6) {
-            LiveActivityAvatar(name: name, role: role, diameter: showsNames ? 28 : 36)
-            if showsNames {
-                Text(name ?? LiveActivityCopy.noIncomingPlayer)
-                    .font(LiveActivityFont.playerName)
-                    .foregroundStyle(name == nil ? AthleticColor.onSurfaceVariant : AthleticColor.onSurface)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+        switch layout {
+        case .namesBeside:
+            HStack(spacing: 6) {
+                LiveActivityAvatar(name: name, role: role, diameter: 28)
+                playerName(name, font: LiveActivityFont.playerName)
             }
+            .frame(maxWidth: .infinity, alignment: role == .outgoing ? .leading : .trailing)
+        case .namesBelow:
+            VStack(spacing: 2) {
+                LiveActivityAvatar(name: name, role: role, diameter: 32)
+                playerName(name, font: LiveActivityFont.caption)
+            }
+            .frame(maxWidth: 64)
         }
-        .frame(maxWidth: showsNames ? .infinity : nil, alignment: role == .outgoing ? .leading : .trailing)
+    }
+
+    private func playerName(_ name: String?, font: Font) -> some View {
+        Text(name ?? LiveActivityCopy.noIncomingPlayer)
+            .font(font)
+            .foregroundStyle(name == nil ? AthleticColor.onSurfaceVariant : AthleticColor.onSurface)
+            .lineLimit(1)
+            .truncationMode(.tail)
     }
 }

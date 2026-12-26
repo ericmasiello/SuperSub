@@ -25,19 +25,14 @@ struct ActiveBenchLiveActivity: Widget {
 
     private func lockScreenView(context: ActivityViewContext<ActiveBenchAttributes>) -> some View {
         let state = context.state
-        return VStack(alignment: .leading, spacing: 12) {
-            lockScreenHeader(isRunning: state.isRunning)
+        return VStack(spacing: 12) {
+            lockScreenHeader(state: state)
 
-            HStack(alignment: .center, spacing: 12) {
+            VStack(spacing: 2) {
+                if state.isRunning {
+                    LiveActivityLiveBadge()
+                }
                 LiveActivityClock(state: state, font: LiveActivityFont.lockScreenTimer)
-                Spacer(minLength: 8)
-                Text(LiveActivityCopy.countsPill(active: state.activePlayersCount, bench: state.benchedPlayersCount))
-                    .font(LiveActivityFont.label)
-                    .lineLimit(1)
-                    .foregroundStyle(AthleticColor.onSurfaceVariant)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(AthleticColor.surfaceContainerHigh, in: Capsule())
             }
 
             if let subOut = state.subOutPlayerName {
@@ -56,71 +51,70 @@ struct ActiveBenchLiveActivity: Widget {
         .activitySystemActionForegroundColor(AthleticColor.onSurface)
     }
 
-    private func lockScreenHeader(isRunning: Bool) -> some View {
+    private func lockScreenHeader(state: ActiveBenchAttributes.ContentState) -> some View {
         HStack(spacing: 10) {
             LiveActivityAppMark()
             VStack(alignment: .leading, spacing: 0) {
-                Text(LiveActivityCopy.appName)
-                    .font(LiveActivityFont.wordmark)
+                LiveActivityWordmark()
                     .textCase(.uppercase)
-                    .foregroundStyle(AthleticColor.onSurface)
                 Text(LiveActivityCopy.playTimeCaption)
                     .font(LiveActivityFont.caption)
                     .foregroundStyle(AthleticColor.onSurfaceVariant)
             }
             Spacer(minLength: 8)
-            LiveActivityStateBadge(isRunning: isRunning)
+            Text(LiveActivityCopy.countsPill(active: state.activePlayersCount, bench: state.benchedPlayersCount))
+                .font(LiveActivityFont.label)
+                .lineLimit(1)
+                .foregroundStyle(AthleticColor.onSurfaceVariant)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(AthleticColor.surfaceContainerHigh, in: Capsule())
         }
     }
 
     // MARK: - Dynamic Island
 
-    // The Dynamic Island is always black, so its content resolves the
-    // design system's dark appearance whatever the lock screen's is.
     private func dynamicIsland(context: ActivityViewContext<ActiveBenchAttributes>) -> DynamicIsland {
         let state = context.state
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
                 HStack(spacing: 6) {
-                    LiveActivityAppMark(diameter: 24)
-                    Text(LiveActivityCopy.appName)
-                        .font(LiveActivityFont.wordmark)
-                        .textCase(.uppercase)
-                        .foregroundStyle(AthleticColor.onSurface)
+                    LiveActivitySoccerMark()
+                        .accessibilityHidden(true)
+                    LiveActivityWordmark()
                 }
                 .padding(.leading, 4)
-                .environment(\.colorScheme, .dark)
+                .islandAppearance()
             }
             DynamicIslandExpandedRegion(.trailing) {
-                LiveActivityStateBadge(isRunning: state.isRunning)
-                    .padding(.trailing, 4)
-                    .environment(\.colorScheme, .dark)
+                if state.isRunning {
+                    LiveActivityLiveBadge()
+                        .padding(.trailing, 4)
+                        .islandAppearance()
+                }
             }
             DynamicIslandExpandedRegion(.bottom) {
                 expandedBottom(state: state)
-                    .environment(\.colorScheme, .dark)
+                    .islandAppearance()
             }
         } compactLeading: {
             LiveActivityClock(state: state, font: LiveActivityFont.compactTimer)
                 .frame(maxWidth: 52)
-                .environment(\.colorScheme, .dark)
+                .islandAppearance()
         } compactTrailing: {
-            if let swap = LiveActivityCopy.compactSwap(subOut: state.subOutPlayerName, subIn: state.subInPlayerName) {
-                Text(swap)
+            if let subOut = state.subOutPlayerName {
+                Text(LiveActivityCopy.compactSwap(subOut: subOut, subIn: state.subInPlayerName))
                     .font(LiveActivityFont.initials)
                     .foregroundStyle(AthleticColor.primary)
                     .lineLimit(1)
                     .accessibilityLabel(
-                        LiveActivityCopy.swapAccessibilityLabel(
-                            subOut: state.subOutPlayerName, subIn: state.subInPlayerName) ?? swap
+                        LiveActivityCopy.swapAccessibilityLabel(subOut: subOut, subIn: state.subInPlayerName)
                     )
-                    .environment(\.colorScheme, .dark)
+                    .islandAppearance()
             }
         } minimal: {
-            Image(systemName: "soccerball")
-                .foregroundStyle(state.isOvertime ? AthleticColor.error : AthleticColor.primaryContainer)
-                .accessibilityLabel(LiveActivityCopy.appName)
-                .environment(\.colorScheme, .dark)
+            LiveActivitySoccerMark(tint: state.isOvertime ? AthleticColor.error : AthleticColor.primaryContainer)
+                .islandAppearance()
         }
         .keylineTint(AthleticColor.primaryContainer)
     }
@@ -131,14 +125,12 @@ struct ActiveBenchLiveActivity: Widget {
                 VStack(alignment: .leading, spacing: 0) {
                     LiveActivityClock(state: state, font: LiveActivityFont.expandedTimer)
                     Text(LiveActivityCopy.nextSubCaption)
-                        .font(LiveActivityFont.label)
-                        .tracking(AthleticFont.labelCapsTracking)
-                        .textCase(.uppercase)
+                        .labelCapsStyle()
                         .foregroundStyle(AthleticColor.onSurfaceVariant)
                 }
                 Spacer(minLength: 8)
                 if let subOut = state.subOutPlayerName {
-                    LiveActivitySwapPair(subOut: subOut, subIn: state.subInPlayerName, showsNames: false)
+                    LiveActivitySwapPair(subOut: subOut, subIn: state.subInPlayerName, layout: .namesBelow)
                 }
             }
             Text(LiveActivityCopy.countsLine(active: state.activePlayersCount, bench: state.benchedPlayersCount))
