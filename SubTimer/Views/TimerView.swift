@@ -608,36 +608,41 @@ extension TimerView {
     }
 
     func performAutomaticSubstitution() {
-        guard
-            let playerToSubOut = activePlayers.first,
-            let playerToSubIn = benchedPlayers.first
-        else { return }
-        performSubstitution(subOut: playerToSubOut, subIn: playerToSubIn)
+        guard let game = currentGame, !game.activeOrder.isEmpty, !game.benchOrder.isEmpty else { return }
+        performSubstitution {
+            do {
+                try gameManager.automaticSubstitution(game: game)
+            } catch {
+                assertionFailure("GameManager.automaticSubstitution failed: \(error)")
+            }
+        }
     }
 
     func performManualSubstitution(subOut: Player, subIn: Player, incomingPosition: String? = nil) {
-        performSubstitution(subOut: subOut, subIn: subIn, incomingPosition: incomingPosition)
+        if let game = currentGame {
+            performSubstitution {
+                do {
+                    try gameManager.manualSubstitution(
+                        outgoing: subOut.id, incoming: subIn.id, game: game, incomingPosition: incomingPosition
+                    )
+                } catch {
+                    assertionFailure("GameManager.manualSubstitution failed: \(error)")
+                }
+            }
+        }
         activeSheet = nil
     }
 
-    private func performSubstitution(subOut: Player, subIn: Player, incomingPosition: String? = nil) {
+    /// Pauses the timer around `swap`, then restarts the Stint clock and
+    /// refreshes the Live Activity.
+    private func performSubstitution(_ swap: () -> Void) {
         let wasRunning = timerViewModel?.isRunning ?? false
 
         if wasRunning {
             timerViewModel?.pauseTimer()
         }
 
-        if let game = currentGame {
-            do {
-                try gameManager.manualSubstitution(
-                    outgoing: subOut.id, incoming: subIn.id, game: game, incomingPosition: incomingPosition
-                )
-            } catch {
-                assertionFailure(
-                    "GameManager.manualSubstitution failed: \(error)"
-                )
-            }
-        }
+        swap()
 
         timerViewModel?.resetTimer()
 

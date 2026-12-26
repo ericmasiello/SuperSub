@@ -482,6 +482,28 @@ final class TimerViewUITests: XCTestCase {
         )
     }
 
+    /// An Automatic Substitution (#125): the Substitute button takes out
+    /// Next Out, Alice, and brings in Next Up, Charlie; Bob stays on.
+    @MainActor
+    func testSubstituteButtonSwapsNextOutForNextUp() {
+        XCTAssertTrue(
+            activeRow("Alice Johnson").waitForExistence(timeout: UITestTimeout.launch),
+            "Fixture should show Alice as Next Out"
+        )
+
+        app.buttons["Substitute"].tap()
+
+        XCTAssertTrue(
+            activeRow("Charlie Brown").waitForExistence(timeout: UITestTimeout.standard),
+            "The Substitute button should bring in Next Up, Charlie"
+        )
+        XCTAssertTrue(
+            benchRow("Alice Johnson").waitForExistence(timeout: UITestTimeout.standard),
+            "The Substitute button should take out Next Out, Alice"
+        )
+        XCTAssertTrue(activeRow("Bob Smith").exists, "Bob wasn't Next Out, so he stays Active")
+    }
+
     /// The Next Out chip marks the top Active row and the Next Up chip the
     /// top Bench row; each row's time is spoken with its caption (#100).
     @MainActor

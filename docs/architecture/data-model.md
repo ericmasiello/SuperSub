@@ -55,7 +55,7 @@ classDiagram
         +transition(playerId: UUID, to: RotationBucket, in: Game, position: String?)
         +setPosition(position: String?, forOpenStintOf: UUID, in: Game)
         +currentPosition(playerId: UUID, in: Game) String?
-        +automaticSubstitution(game: Game)
+        +automaticSubstitution(game: Game) Substitution?
         +manualSubstitution(outgoing: UUID, incoming: UUID, game: Game, incomingPosition: String?)
         +addAdHocPlayer(player: Player, to: Game)
         +currentPlayDuration(playerId: UUID, in: Game) TimeInterval
