@@ -7,6 +7,14 @@ name: Agent — Explore The Tickets
 #   which issue that was. It explores EVERY open issue labelled
 #   `agent:explore`, together, as one batch.
 #
+#   And a schedule, twice a day at :17 past 05:00 and 17:00 UTC. A cron run's
+#   batch is every open `agent:explore` issue, so a missed label event isn't
+#   lost, plus every open `needs-triage` issue that a collaborator (OWNER,
+#   MEMBER or COLLABORATOR) wrote and that carries no `agent:in-progress`,
+#   `agent:blocked`, `next:*` or `ready-for-agent` label. An issue a stranger wrote is never picked up by
+#   the schedule: a collaborator's `agent:explore` label stays the only way
+#   it reaches the agent (ADR-0018).
+#
 # WHY A BATCH
 #   Tickets arrive in clumps, and a clump has duplicates in it: the same bug
 #   reported twice, three symptoms of one root cause. One run per ticket reads
@@ -50,8 +58,11 @@ name: Agent — Explore The Tickets
 # THE LABELS WHILE IT RUNS
 #   When the batch is listed, each issue swaps `agent:explore` for
 #   `agent:in-progress`. Apply takes `agent:in-progress` off once the issue
-#   has its comment. If the run fails, the `finish` job marks every issue
-#   still in progress `agent:blocked`; re-add `agent:explore` to retry.
+#   has its comment, and takes `needs-triage` off with it, so the schedule
+#   explores an issue once. If the run fails, the `finish` job marks every
+#   issue still in progress `agent:blocked`; re-add `agent:explore` to retry.
+#   The schedule skips an `agent:blocked` issue, so it doesn't retry the same
+#   failure every tick.
 #
 # THE AGENT
 #   A Sandcastle script: .sandcastle/agent-workflows/explore/explore.ts, with
@@ -79,19 +90,28 @@ name: Agent — Explore The Tickets
 on:
   issues:
     types: [labeled]
+  # Twice a day, off the top of the hour, when GitHub's scheduled runs are
+  # most often late (ADR-0015). A tick with nothing to explore is one short
+  # Ubuntu job that stops after listing the batch.
+  schedule:
+    - cron: "17 5,17 * * *"
 
-# One batch at a time, and never cancelled. A label that lands mid-run queues
-# one more run behind this one, and that run lists the batch again when it
-# starts. The issues this run took are `agent:in-progress` by then, so that
-# batch is only what was labelled mid-run, and nothing is lost. Every other
-# label gets a throwaway group of its own, so it can never bump that queued run.
+# One batch at a time, and never cancelled. A label or a cron tick that lands
+# mid-run queues one more run behind this one, and that run lists the batch
+# again when it starts. The issues this run took are `agent:in-progress` by
+# then, so that batch is only what arrived mid-run, and nothing is lost. Every
+# other label gets a throwaway group of its own, so it can never bump that
+# queued run.
 concurrency:
-  group: ${{ github.event.label.name == 'agent:explore' && 'agent-explore' || format('ignore-{0}', github.run_id) }}
+  group: ${{ (github.event_name != 'issues' || github.event.label.name == 'agent:explore') && 'agent-explore' || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   explore:
-    if: github.event.label.name == 'agent:explore'
+    # Label runs are filtered here; cron runs carry no label and fall through.
+    if: >-
+      github.event_name != 'issues' ||
+      github.event.label.name == 'agent:explore'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -135,13 +155,38 @@ jobs:
           # hidden `<!-- factory:status -->`).
           mkdir -p /tmp/explore
           gh issue list --state open --label "agent:explore" --limit 100 \
-            --json number,title,body,createdAt,comments \
-            | jq 'map(.comments |= map(select(
+            --json number --jq '[.[].number]' > /tmp/explore/labelled.json
+
+          # A cron run also sweeps up `needs-triage` issues. Only an issue a
+          # collaborator wrote: with no label to approve it, the author is
+          # the only check on who reaches the agent. `gh issue list` has no
+          # author association, so this asks the REST API, which also
+          # returns pull requests; those are dropped. An issue that is
+          # in progress, blocked, or already explored (`next:*` or
+          # `ready-for-agent`) is left alone.
+          echo '[]' > /tmp/explore/untriaged.json
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            gh api --paginate "repos/$GH_REPO/issues?state=open&labels=needs-triage&per_page=100" \
+              | jq -s '[add // [] | .[]
+                  | select(.pull_request | not)
+                  | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                  | select([.labels[].name] | any(. == "agent:in-progress"
+                      or . == "agent:blocked" or startswith("next:")
+                      or . == "ready-for-agent") | not)
+                  | .number]' \
+              > /tmp/explore/untriaged.json
+          fi
+
+          numbers="$(jq -cs 'add | unique | .[:100]' \
+            /tmp/explore/labelled.json /tmp/explore/untriaged.json)"
+          for n in $(jq -r '.[]' <<< "$numbers"); do
+            gh issue view "$n" --json number,title,body,createdAt,comments
+          done \
+            | jq -s 'map(.comments |= map(select(
                 (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
                 and (.body | contains("<!-- factory:status -->") | not))))' \
             > /tmp/explore/issues.json
 
-          numbers="$(jq -c '[.[].number] | sort' /tmp/explore/issues.json)"
           echo "Batch: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
 
@@ -366,8 +411,11 @@ jobs:
             gh issue comment "$n" --body-file /tmp/comment.md
 
             # `agent:in-progress` comes off: this issue is done, and the
-            # finish job leaves it alone.
+            # finish job leaves it alone. `needs-triage` comes off too, on
+            # survivors and duplicates alike, so the schedule doesn't pick
+            # the issue again. `|| true`: a fresh clone may lack the label.
             gh issue edit "$n" --remove-label "agent:in-progress"
+            gh issue edit "$n" --remove-label "needs-triage" || true
 
             # A re-explored issue drops its old next actions for the new ones.
             if [ -z "$dup" ]; then
