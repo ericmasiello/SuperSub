@@ -149,13 +149,14 @@ final class GameManager {
         return try context.fetch(descriptor).first
     }
 
-    /// Swaps the longest-serving `.active` player (earliest-`startDate` open `Stint`)
-    /// for the Next Up bench player, incrementing `substitutionCount`. Returns the
-    /// pairing that was made, or `nil` (leaving state untouched) when the bench has
-    /// no Next Up player.
+    /// An Automatic Substitution: swaps Next Out (the top of `activeOrder`) for
+    /// Next Up (the front of `benchOrder`), incrementing `substitutionCount`.
+    /// Returns the pairing that was made, or `nil` (leaving state untouched) when
+    /// there is no Next Out or no Next Up.
+    @discardableResult
     func automaticSubstitution(game: Game) throws -> Substitution? {
         guard let incomingPlayerId = game.benchOrder.first else { return nil }
-        guard let outgoingPlayerId = longestServingActivePlayerId(in: game) else { return nil }
+        guard let outgoingPlayerId = game.activeOrder.first else { return nil }
 
         // Validate the incoming player exists before mutating anything: a swap is
         // two `transition` calls with no rollback, so if the second one threw after
@@ -197,14 +198,6 @@ final class GameManager {
         try transition(playerId: outgoingPlayerId, to: .benched, in: game)
         try transition(playerId: incomingPlayerId, to: .active, in: game, position: incomingPosition)
         game.substitutionCount += 1
-    }
-
-    private func longestServingActivePlayerId(in game: Game) -> UUID? {
-        let openActiveStints = (game.stints ?? []).filter { stint in
-            guard stint.endDate == nil, let playerId = stint.player?.id else { return false }
-            return game.activeOrder.contains(playerId)
-        }
-        return openActiveStints.min { $0.startDate < $1.startDate }?.player?.id
     }
 
     /// Adds `player` to `game`'s bench, with no `RosterMembership` required — an
