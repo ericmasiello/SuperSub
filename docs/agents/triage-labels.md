@@ -20,7 +20,7 @@ Twice a day the explore workflow adds to its batch the open `needs-triage` issue
 
 ## Next-action labels
 
-A `next:*` label says what the maintainer does next with a ticket, so the issue list shows it without opening the ticket. The explore workflow (`.github/workflows/agent-explore.yml`) applies them from its plan. A ticket can carry several, in no order; the explore comment's open questions give the order.
+A `next:*` label says what the maintainer does next with a ticket, so the issue list shows it without opening the ticket. The explore workflow (`.github/workflows/agent-explore.yml`) applies them from its plan. The implement workflows add `next:human-task` when a PR carries a workflow change for the maintainer to apply ([ADR-0020](../adr/0020-factory-agents-cannot-push-workflow-files.md)). A ticket can carry several, in no order; the explore comment's open questions give the order.
 
 | Label             | Meaning                                                                    | Cleared by                                         |
 | ----------------- | -------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -29,7 +29,7 @@ A `next:*` label says what the maintainer does next with a ticket, so the issue 
 | `next:design`     | Needs mockups or Stitch work before it can be built                        | The session that finishes the design               |
 | `next:split`      | Too big for one ticket; break it into sub-issues                           | The splitting session (`/to-tickets-ericmasiello`) |
 | `next:wait`       | Waiting on time or data. The comment's `Waiting on:` line says what        | `/next-action`, once the condition is met          |
-| `next:human-task` | A step only the maintainer can take (hardware, secrets, branch protection) | `/next-action`, once the maintainer confirms it    |
+| `next:human-task` | A step only the maintainer can take (hardware, secrets, branch protection, a workflow patch) | `/next-action`, once the maintainer confirms it    |
 
 - Every `next:*` label except `next:wait` means the ticket waits on a human. `needs-a-human` stays the factory's general "stopped here" flag; `next:*` says why.
 - A ticket with any `next:*` label is not `ready-for-agent`. When explore finds nothing left to settle, it applies `ready-for-agent` instead.

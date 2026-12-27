@@ -62,7 +62,10 @@ name: Agent — Review A Pull Request
 #   secrets.FACTORY_PAT — the factory's one token. Only the steps that call
 #     GitHub get it; the agent's step does not. It pushes the review's
 #     commits and posts its verdict and inline comments, so it needs
-#     Contents and Pull requests: write. Keeping it out of the agent's
+#     Contents and Pull requests: write. It has no Workflows permission, so
+#     neither the review nor the implementer before it can push a workflow
+#     file, and the copy of this YAML that runs on a PR is always one a
+#     person wrote (ADR-0020). Keeping it out of the agent's
 #     environment is tidiness, not a wall: the agent shares the machine with
 #     the steps that push and post. The real defence is who can reach the
 #     agent — same-repo PRs only, and a label only a collaborator can apply.
@@ -260,6 +263,23 @@ jobs:
           fi
           cat /tmp/review-spec.md
 
+          # 4. The PR's workflow change, when it has one. The factory can't
+          #    push workflow files, so the implementer posts them as a patch
+          #    on the PR (ADR-0020). The newest one a collaborator posted
+          #    wins; the agent reads it as text.
+          gh pr view "$PR_NUMBER" --json comments --jq '
+              [.comments[] | select(
+                (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                and (.body | contains("<!-- factory:workflow-patch -->")))]
+              | last | .body // ""' \
+            | awk '/^````diff$/ { inside = 1; next } /^````$/ { inside = 0 } inside' \
+            > /tmp/workflow-patch.diff
+          if [ -s /tmp/workflow-patch.diff ]; then
+            cat /tmp/workflow-patch.diff
+          else
+            rm -f /tmp/workflow-patch.diff
+          fi
+
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -402,6 +422,13 @@ jobs:
             exit 0
           fi
           git log --oneline "$HEAD_SHA..HEAD"
+          # FACTORY_PAT can't push workflow files, so say why here rather
+          # than let the push fail with GitHub's terser refusal (ADR-0020).
+          if [ -n "$(git diff --name-only "$HEAD_SHA..HEAD" -- .github)" ]; then
+            echo "::error::The review committed changes under .github/. Its verdict should spell them out instead (ADR-0020)."
+            git diff --stat "$HEAD_SHA..HEAD" -- .github
+            exit 1
+          fi
           # The token exists for these commands. Hooks are off, so nothing
           # the PR or the agent wrote runs while it does.
           # macOS base64 has no -w; strip the newline instead.
