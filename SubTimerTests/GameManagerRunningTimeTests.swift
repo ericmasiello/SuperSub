@@ -145,7 +145,8 @@ struct GameManagerRunningTimeTests {
         context.insert(game)
         let manager = GameManager(context: context)
         try manager.transition(playerId: player.id, to: .active, in: game)
-        game.runningTimeAccumulated = 200
+        manager.startRunningTime(in: game, at: start)
+        manager.pauseRunningTime(in: game, at: start.addingTimeInterval(125))
 
         try manager.transition(playerId: player.id, to: .benched, in: game)
 
