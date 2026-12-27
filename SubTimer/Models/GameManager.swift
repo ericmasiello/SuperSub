@@ -127,7 +127,10 @@ final class GameManager {
     }
 
     private func openNewStint(for player: Player, in game: Game, position: String? = nil, at date: Date = Date()) {
-        let stint = Stint(startDate: date, position: position, player: player, game: game)
+        let stint = Stint(
+            startDate: date, position: position, startRunningTime: runningTime(in: game, now: date),
+            player: player, game: game
+        )
         context.insert(stint)
         if game.stints == nil {
             game.stints = []
@@ -137,7 +140,13 @@ final class GameManager {
 
     private func closeOpenStint(for playerId: UUID, in game: Game, at date: Date = Date()) {
         guard let openStint = findOpenStint(for: playerId, in: game) else { return }
-        openStint.endDate = date
+        closeStint(openStint, in: game, at: date)
+    }
+
+    /// Ends `stint` at `date`, stamping the Game's Running Time then.
+    func closeStint(_ stint: Stint, in game: Game, at date: Date) {
+        stint.endDate = date
+        stint.endRunningTime = runningTime(in: game, now: date)
     }
 
     private func findOpenStint(for playerId: UUID, in game: Game) -> Stint? {
@@ -169,6 +178,7 @@ final class GameManager {
         try transition(playerId: outgoingPlayerId, to: .benched, in: game)
         try transition(playerId: incomingPlayerId, to: .active, in: game)
         game.substitutionCount += 1
+        zeroPrimaryTimer(in: game)
 
         return Substitution(outgoingPlayerId: outgoingPlayerId, incomingPlayerId: incomingPlayerId)
     }
@@ -198,6 +208,7 @@ final class GameManager {
         try transition(playerId: outgoingPlayerId, to: .benched, in: game)
         try transition(playerId: incomingPlayerId, to: .active, in: game, position: incomingPosition)
         game.substitutionCount += 1
+        zeroPrimaryTimer(in: game)
     }
 
     /// Adds `player` to `game`'s bench, with no `RosterMembership` required — an
@@ -208,22 +219,34 @@ final class GameManager {
     }
 
     /// The elapsed time of `playerId`'s currently-open `Stint` in `game`, or `0` if
-    /// they have none open. Never cached — always derived by locating the open
+    /// they have none open. Measured in Running Time, so it stands still while
+    /// the timer is paused. Never cached — always derived by locating the open
     /// `Stint`.
     func currentPlayDuration(playerId: UUID, in game: Game, now: Date = Date()) -> TimeInterval {
         guard let openStint = findOpenStint(for: playerId, in: game) else { return 0 }
-        return now.timeIntervalSince(openStint.startDate)
+        return duration(of: openStint, in: game, now: now)
     }
 
     /// `playerId`'s total play time in `game`, derived by summing every `Stint`
-    /// belonging to them — closed `Stint`s use their own `endDate`, a still-open one
-    /// is measured up to `now`. Never cached redundantly.
+    /// belonging to them (see `duration(of:in:now:)`). Never cached redundantly.
     func totalPlayTime(playerId: UUID, in game: Game, now: Date = Date()) -> TimeInterval {
         (game.stints ?? [])
             .filter { $0.player?.id == playerId }
             .reduce(0) { total, stint in
-                total + (stint.endDate ?? now).timeIntervalSince(stint.startDate)
+                total + duration(of: stint, in: game, now: now)
             }
+    }
+
+    /// How long `stint` has lasted: from its Running Time at opening to its
+    /// Running Time at closing, or to `game`'s current Running Time while it's
+    /// open. A Stint from before Running Time is measured by its dates, a
+    /// still-open one up to `now`.
+    func duration(of stint: Stint, in game: Game, now: Date = Date()) -> TimeInterval {
+        guard let start = stint.startRunningTime else {
+            return (stint.endDate ?? now).timeIntervalSince(stint.startDate)
+        }
+        let end = stint.endRunningTime ?? runningTime(in: game, now: now)
+        return max(0, end - start)
     }
 
     /// Creates and inserts a new open `Game` for `team`, copying the Team's
@@ -350,9 +373,12 @@ final class GameManager {
         game.benchOrder = preservingOrder(of: snapshot.benchedPlayers, matching: snapshot.existingBenchOrder)
         game.temporarilyOut = Set(snapshot.temporarilyOutPlayers.map { $0.id })
 
+        let now = Date()
         var stints: [Stint] = []
         for player in snapshot.activePlayers {
-            stints.append(Stint(startDate: Date(), player: player, game: game))
+            stints.append(Stint(
+                startDate: now, startRunningTime: runningTime(in: game, now: now), player: player, game: game
+            ))
         }
 
         for stint in stints {

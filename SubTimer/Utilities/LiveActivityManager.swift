@@ -15,109 +15,57 @@ import Foundation
 class LiveActivityManager {
     static let shared = LiveActivityManager()
 
-    private var currentActivity: Activity<ActiveBenchAttributes>?
+    /// The Live Activity this process started, or one a previous launch
+    /// left behind, so a relaunch can correct it rather than orphan it.
+    private var currentActivity: Activity<ActiveBenchAttributes>? {
+        get { trackedActivity ?? Activity<ActiveBenchAttributes>.activities.first }
+        set { trackedActivity = newValue }
+    }
+    private var trackedActivity: Activity<ActiveBenchAttributes>?
 
     private init() {}
 
-    // Mirrors ActivityKit's own `ActivityContent`/attribute shape; bundling
-    // these into a struct would just move the same fields one level over.
-    // swiftlint:disable:next function_parameter_count
-    func startActivity(
-        sessionName: String,
-        isRunning: Bool,
-        timerStartDate: Date,
-        accumulatedTime: TimeInterval,
-        preferredPlayTimeSeconds: Int,
-        activeCount: Int,
-        activePlayersCount: Int,
-        benchedPlayersCount: Int,
-        subOutPlayerName: String? = nil,
-        subInPlayerName: String? = nil
-    ) {
+    /// Starts a Live Activity showing `contentState`, or updates the one
+    /// already showing.
+    func startActivity(sessionName: String, contentState: ActiveBenchAttributes.ContentState) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             print("⚠️ Live Activities are not enabled")
             return
         }
 
         if currentActivity != nil {
-            updateActivity(
-                isRunning: isRunning,
-                timerStartDate: timerStartDate,
-                accumulatedTime: accumulatedTime,
-                preferredPlayTimeSeconds: preferredPlayTimeSeconds,
-                activeCount: activeCount,
-                activePlayersCount: activePlayersCount,
-                benchedPlayersCount: benchedPlayersCount,
-                subOutPlayerName: subOutPlayerName,
-                subInPlayerName: subInPlayerName
-            )
+            updateActivity(contentState)
             return
         }
 
-        let contentState = ActiveBenchAttributes.ContentState(
-            isRunning: isRunning,
-            timerStartDate: timerStartDate,
-            accumulatedTime: accumulatedTime,
-            preferredPlayTimeSeconds: preferredPlayTimeSeconds,
-            activeCount: activeCount,
-            activePlayersCount: activePlayersCount,
-            benchedPlayersCount: benchedPlayersCount,
-            subOutPlayerName: subOutPlayerName,
-            subInPlayerName: subInPlayerName
-        )
-
         do {
-            let staleDate = PlayTimeStatus.staleDate(
-                isRunning: isRunning, timerRefDate: contentState.timerRefDate,
-                preferredPlayTimeSeconds: preferredPlayTimeSeconds)
             currentActivity = try Activity.request(
                 attributes: ActiveBenchAttributes(sessionName: sessionName),
-                content: ActivityContent(state: contentState, staleDate: staleDate)
+                content: Self.content(for: contentState)
             )
         } catch {
             print("❌ Error starting Live Activity: \(error.localizedDescription)")
         }
     }
 
-    // Same state shape as `startActivity`, minus `sessionName` (set once at
-    // start and immutable for the Live Activity's lifetime).
-    // swiftlint:disable:next function_parameter_count
-    func updateActivity(
-        isRunning: Bool,
-        timerStartDate: Date,
-        accumulatedTime: TimeInterval,
-        preferredPlayTimeSeconds: Int,
-        activeCount: Int,
-        activePlayersCount: Int,
-        benchedPlayersCount: Int,
-        subOutPlayerName: String? = nil,
-        subInPlayerName: String? = nil
-    ) {
+    /// Updates the current Live Activity to `contentState`. `sessionName` is
+    /// set once at start and immutable for the Live Activity's lifetime.
+    func updateActivity(_ contentState: ActiveBenchAttributes.ContentState) {
         guard let activity = currentActivity else { return }
 
-        let contentState = ActiveBenchAttributes.ContentState(
-            isRunning: isRunning,
-            timerStartDate: timerStartDate,
-            accumulatedTime: accumulatedTime,
-            preferredPlayTimeSeconds: preferredPlayTimeSeconds,
-            activeCount: activeCount,
-            activePlayersCount: activePlayersCount,
-            benchedPlayersCount: benchedPlayersCount,
-            subOutPlayerName: subOutPlayerName,
-            subInPlayerName: subInPlayerName
-        )
-
         Task {
-            let staleDate = PlayTimeStatus.staleDate(
-                isRunning: isRunning, timerRefDate: contentState.timerRefDate,
-                preferredPlayTimeSeconds: preferredPlayTimeSeconds)
-            await activity.update(
-                ActivityContent(
-                    state: contentState,
-                    staleDate: staleDate
-                )
-            )
+            await activity.update(Self.content(for: contentState))
         }
+    }
+
+    /// `contentState`, going stale at its Overtime instant.
+    private static func content(
+        for contentState: ActiveBenchAttributes.ContentState
+    ) -> ActivityContent<ActiveBenchAttributes.ContentState> {
+        let staleDate = PlayTimeStatus.staleDate(
+            isRunning: contentState.isRunning, timerRefDate: contentState.timerRefDate,
+            preferredPlayTimeSeconds: contentState.preferredPlayTimeSeconds)
+        return ActivityContent(state: contentState, staleDate: staleDate)
     }
 
     /// Ends the current Live Activity

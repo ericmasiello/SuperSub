@@ -65,7 +65,7 @@ struct DataMigrationTests {
     }
 
     private func openMigratedStore(at url: URL) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV3.self)
+        let schema = Schema(versionedSchema: SchemaV4.self)
         let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         return try ModelContainer(
             for: schema,
@@ -133,6 +133,52 @@ struct DataMigrationTests {
         #expect(team.activePlayersCount == Team.defaultActivePlayersCount)
     }
 
+    // MARK: - SchemaV3 → SchemaV4 (Running Time, #137)
+
+    /// Seeds a store at `SchemaV3`: an open Game with one closed and one
+    /// open Stint, from before Running Time.
+    private func seedSchemaV3Store(at url: URL) throws {
+        let schema = Schema(versionedSchema: SchemaV3.self)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let context = ModelContext(container)
+
+        let player = SchemaV3.Player(name: "Alice")
+        let game = SchemaV3.Game(duration: 450, substitutionCount: 2, activeOrder: [player.id])
+        context.insert(player)
+        context.insert(game)
+        context.insert(SchemaV3.Stint(
+            startDate: Date(timeIntervalSince1970: 1_000), endDate: Date(timeIntervalSince1970: 1_120),
+            position: "Keeper", player: player, game: game
+        ))
+        context.insert(SchemaV3.Stint(startDate: Date(timeIntervalSince1970: 2_000), player: player, game: game))
+
+        try context.save()
+    }
+
+    @Test func schemaV3StoreGainsRunningTimeAndKeepsItsStints() throws {
+        let url = makeStoreURL()
+        defer { removeStore(at: url) }
+        try seedSchemaV3Store(at: url)
+
+        let context = ModelContext(try openMigratedStore(at: url))
+
+        let game = try #require(try context.fetch(FetchDescriptor<Game>()).first)
+        #expect(game.duration == 450)
+        #expect(game.substitutionCount == 2)
+        #expect(game.runningTimeAccumulated == 0)
+        #expect(game.runningSince == nil)
+        #expect(game.primaryTimerStart == 0)
+
+        let stints = try context.fetch(FetchDescriptor<Stint>())
+        #expect(stints.count == 2)
+        #expect(stints.allSatisfy { $0.startRunningTime == nil && $0.endRunningTime == nil })
+        let closed = try #require(stints.first { $0.endDate != nil })
+        #expect(closed.position == "Keeper")
+        // Stints from before Running Time are still measured by their dates.
+        #expect(GameManager(context: context).duration(of: closed, in: game) == 120)
+    }
+
     // MARK: - SubTimerApp.openModelContainer recovery
 
     /// Seeds a store the way #57 shipped it: all eight models in one flat,
@@ -159,7 +205,7 @@ struct DataMigrationTests {
     }
 
     private func openViaApp(at url: URL) -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV3.self)
+        let schema = Schema(versionedSchema: SchemaV4.self)
         let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         return SubTimerApp.openModelContainer(schema: schema, modelConfiguration: configuration)
     }

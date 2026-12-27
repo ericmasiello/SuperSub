@@ -391,9 +391,13 @@ enum SchemaV2: VersionedSchema {
     }
 }
 
-/// The new live schema shape, dropping historical/unused fields and models.
-enum SchemaV3: VersionedSchema {
-    static var versionIdentifier = Schema.Version(3, 0, 0)
+/// The live schema shape: `SchemaV3` (frozen in SchemaV3.swift) plus Running
+/// Time, `Game.runningTimeAccumulated`/`runningSince`/`primaryTimerStart` and
+/// `Stint.startRunningTime`/`endRunningTime` (#137). Every new attribute has a
+/// default, so V3 → V4 is lightweight; Stints from before it have no Running
+/// Time and are measured by their dates.
+enum SchemaV4: VersionedSchema {
+    static var versionIdentifier = Schema.Version(4, 0, 0)
 
     static var models: [any PersistentModel.Type] {
         [
@@ -412,11 +416,11 @@ enum SchemaV3: VersionedSchema {
 /// sequence diagram.
 enum SubTimerMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
     }
 
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4]
     }
 
     static let migrateV1toV2 = MigrationStage.custom(
@@ -431,6 +435,11 @@ enum SubTimerMigrationPlan: SchemaMigrationPlan {
     static let migrateV2toV3 = MigrationStage.lightweight(
         fromVersion: SchemaV2.self,
         toVersion: SchemaV3.self
+    )
+
+    static let migrateV3toV4 = MigrationStage.lightweight(
+        fromVersion: SchemaV3.self,
+        toVersion: SchemaV4.self
     )
 }
 
