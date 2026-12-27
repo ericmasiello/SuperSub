@@ -740,23 +740,13 @@ extension TimerView {
     private func startLiveActivity() {
         guard let game = currentGame else { return }
         if #available(iOS 16.2, *) {
-            let now = Date()
             let sessionName: String
             let formatter = DateFormatter()
             formatter.dateFormat = "MMM d, h:mm a"
             sessionName = formatter.string(from: game.startDate)
 
             LiveActivityManager.shared.startActivity(
-                sessionName: sessionName,
-                isRunning: gameManager.isRunning(game),
-                timerStartDate: now,
-                accumulatedTime: gameManager.primaryTimerReading(in: game, now: now),
-                preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
-                activeCount: activePlayers.count,
-                activePlayersCount: game.activePlayersCount,
-                benchedPlayersCount: benchedPlayers.count,
-                subOutPlayerName: activePlayers.first?.name,
-                subInPlayerName: benchedPlayers.first?.name
+                sessionName: sessionName, contentState: liveActivityState(for: game)
             )
             scheduleOvertimeUpdate()
         }
@@ -765,19 +755,25 @@ extension TimerView {
     private func updateLiveActivity() {
         guard let game = currentGame else { return }
         if #available(iOS 16.2, *) {
-            let now = Date()
-            LiveActivityManager.shared.updateActivity(
-                isRunning: gameManager.isRunning(game),
-                timerStartDate: now,
-                accumulatedTime: gameManager.primaryTimerReading(in: game, now: now),
-                preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
-                activeCount: activePlayers.count,
-                activePlayersCount: game.activePlayersCount,
-                benchedPlayersCount: benchedPlayers.count,
-                subOutPlayerName: activePlayers.first?.name,
-                subInPlayerName: benchedPlayers.first?.name
-            )
+            LiveActivityManager.shared.updateActivity(liveActivityState(for: game))
         }
+    }
+
+    /// What the Live Activity shows for `game` now: the primary timer, the
+    /// Active and Bench counts and the Swap Recommendation.
+    private func liveActivityState(for game: Game) -> ActiveBenchAttributes.ContentState {
+        let now = Date()
+        return ActiveBenchAttributes.ContentState(
+            isRunning: gameManager.isRunning(game),
+            timerStartDate: now,
+            accumulatedTime: gameManager.primaryTimerReading(in: game, now: now),
+            preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
+            activeCount: activePlayers.count,
+            activePlayersCount: game.activePlayersCount,
+            benchedPlayersCount: benchedPlayers.count,
+            subOutPlayerName: activePlayers.first?.name,
+            subInPlayerName: benchedPlayers.first?.name
+        )
     }
 
     private func endLiveActivity() {
