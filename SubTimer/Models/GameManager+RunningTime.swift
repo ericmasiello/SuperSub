@@ -46,7 +46,7 @@ extension GameManager {
 
     /// Zeroes the primary timer at `date` without pausing it, as a
     /// Substitution does.
-    func restartPrimaryTimer(in game: Game, at date: Date = Date()) {
+    func zeroPrimaryTimer(in game: Game, at date: Date = Date()) {
         game.primaryTimerStart = runningTime(in: game, now: date)
     }
 
@@ -55,7 +55,7 @@ extension GameManager {
     /// keep their times, frozen until the timer runs again.
     func resetPrimaryTimer(in game: Game, at date: Date = Date()) {
         pauseRunningTime(in: game, at: date)
-        restartPrimaryTimer(in: game, at: date)
+        zeroPrimaryTimer(in: game, at: date)
     }
 
     /// Ends `game` at `date` ("Clear Current Session"): pauses Running Time,
@@ -63,7 +63,7 @@ extension GameManager {
     func endGame(_ game: Game, at date: Date = Date()) {
         pauseRunningTime(in: game, at: date)
         for stint in game.stints ?? [] where stint.endDate == nil {
-            close(stint, in: game, at: date)
+            closeStint(stint, in: game, at: date)
         }
         game.endDate = date
     }

@@ -140,11 +140,11 @@ final class GameManager {
 
     private func closeOpenStint(for playerId: UUID, in game: Game, at date: Date = Date()) {
         guard let openStint = findOpenStint(for: playerId, in: game) else { return }
-        close(openStint, in: game, at: date)
+        closeStint(openStint, in: game, at: date)
     }
 
     /// Ends `stint` at `date`, stamping the Game's Running Time then.
-    func close(_ stint: Stint, in game: Game, at date: Date) {
+    func closeStint(_ stint: Stint, in game: Game, at date: Date) {
         stint.endDate = date
         stint.endRunningTime = runningTime(in: game, now: date)
     }
@@ -178,7 +178,7 @@ final class GameManager {
         try transition(playerId: outgoingPlayerId, to: .benched, in: game)
         try transition(playerId: incomingPlayerId, to: .active, in: game)
         game.substitutionCount += 1
-        restartPrimaryTimer(in: game)
+        zeroPrimaryTimer(in: game)
 
         return Substitution(outgoingPlayerId: outgoingPlayerId, incomingPlayerId: incomingPlayerId)
     }
@@ -208,7 +208,7 @@ final class GameManager {
         try transition(playerId: outgoingPlayerId, to: .benched, in: game)
         try transition(playerId: incomingPlayerId, to: .active, in: game, position: incomingPosition)
         game.substitutionCount += 1
-        restartPrimaryTimer(in: game)
+        zeroPrimaryTimer(in: game)
     }
 
     /// Adds `player` to `game`'s bench, with no `RosterMembership` required — an

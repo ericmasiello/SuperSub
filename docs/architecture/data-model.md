@@ -66,10 +66,14 @@ classDiagram
         +addAdHocPlayer(player: Player, to: Game)
         +currentPlayDuration(playerId: UUID, in: Game) TimeInterval
         +totalPlayTime(playerId: UUID, in: Game) TimeInterval
+        +duration(of: Stint, in: Game) TimeInterval
+        +closeStint(stint: Stint, in: Game, at: Date)
         +runningTime(in: Game) TimeInterval
+        +isRunning(game: Game) Bool
         +startRunningTime(in: Game, at: Date)
         +pauseRunningTime(in: Game, at: Date)
         +primaryTimerReading(in: Game) TimeInterval
+        +zeroPrimaryTimer(in: Game, at: Date)
         +resetPrimaryTimer(in: Game, at: Date)
         +endGame(game: Game, at: Date)
         +status(playerId: UUID, in: Game) RotationBucket
