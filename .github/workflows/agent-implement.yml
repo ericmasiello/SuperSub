@@ -26,7 +26,9 @@ name: Agent — Implement A Ticket
 #     agent or how it is billed, see
 #     .sandcastle/agent-workflows/shared/common.ts.
 #   secrets.FACTORY_PAT — a fine-grained PAT on this repository with Issues,
-#     Pull requests, Contents, Workflows and Actions, all read/write. Every
+#     Pull requests, Contents and Actions, all read/write, and deliberately
+#     no Workflows: it can't push a file under .github/workflows/, so a
+#     workflow change reaches the PR as a patch for a person (ADR-0020). Every
 #     step that talks to GitHub uses it: reading the ticket, pushing, opening
 #     the pull request, commenting. One token for the whole factory, because some
 #     hops need it anyway — by default the built-in GITHUB_TOKEN cannot open a
@@ -263,6 +265,13 @@ jobs:
             git status --short
             exit 1
           fi
+          # FACTORY_PAT can't push workflow files, so say why here rather
+          # than let the push fail with GitHub's terser refusal (ADR-0020).
+          if [ -n "$(git diff --name-only "$BASE..HEAD" -- .github)" ]; then
+            echo "::error::The agent committed changes under .github/. They belong in /tmp/github.patch for a person to apply (ADR-0020)."
+            git diff --stat "$BASE..HEAD" -- .github
+            exit 1
+          fi
           git log --oneline "$BASE..HEAD"
 
       - name: Push
@@ -317,6 +326,40 @@ jobs:
             --body-file "$body_file" \
             ${attach[@]+"${attach[@]}"})"
           echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post the workflow change for a person to apply
+        # The agent writes a change under .github/ to a patch, because
+        # FACTORY_PAT can't push workflow files (ADR-0020). The patch goes on
+        # the PR, where `agent:review` reads it and the apply-workflow-patch
+        # skill finds it by its marker, and the ticket gets `next:human-task`.
+        # The patch is posted as text; nothing here runs it.
+        if: steps.pr.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+        run: |
+          set -euo pipefail
+          patch=/tmp/github.patch
+          [ -s "$patch" ] || exit 0
+          # A comment holds at most 65,536 characters.
+          if [ "$(wc -c < "$patch")" -gt 60000 ]; then
+            echo "::error::/tmp/github.patch is too big for a PR comment."
+            exit 1
+          fi
+          {
+            echo "**This PR needs a workflow change the factory can't push** (ADR-0020)."
+            echo "Read it, then apply it on this branch before merging: run the"
+            echo "\`apply-workflow-patch\` skill, or follow README's \"Changing a workflow\"."
+            echo ""
+            echo "<!-- factory:workflow-patch -->"
+            echo '````diff'
+            cat "$patch"
+            echo '````'
+          } > /tmp/patch-comment.md
+          gh pr comment "$PR_URL" --body-file /tmp/patch-comment.md
+          gh label create "next:human-task" --color C5DEF5 \
+            --description "A step only the maintainer can take" || true
+          gh issue edit "$ISSUE_NUMBER" --add-label "next:human-task"
 
       - name: Explain the failure
         id: why

@@ -54,8 +54,9 @@ jobs:
         # The first matching pattern wins. ci.yml defines the shard matrix
         # and ui-performance-tests.txt is read by the test step, so both run
         # the shards and sit above the broad patterns. perf.yml skips with
-        # the other workflows; .swiftlint.yml, .swiftlint-version and
-        # check-ui-test-shards.rb are covered by `lint`.
+        # the other workflows; .swiftlint.yml, .swiftlint-version,
+        # check-ui-test-shards.rb and check-factory-invariants.rb are covered
+        # by `lint`.
         run: |
           gh api --paginate \
             "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
@@ -75,6 +76,7 @@ jobs:
               package.json|package-lock.json|tsconfig.json|.gitignore) ;;
               scripts/check.sh|scripts/project-sync.sh|scripts/rerun-unacquired-jobs.sh) ;;
               .swiftlint.yml|.swiftlint-version|scripts/check-ui-test-shards.rb) ;;
+              scripts/check-factory-invariants.rb) ;;
               *) tests_needed=true; echo "Needs tests: $file" ;;
             esac
           done < changed-files.txt
@@ -101,6 +103,11 @@ jobs:
       # (#113).
       - name: Check every UI test class is in a test shard
         run: ./scripts/check-ui-test-shards.rb
+
+      # The software factory is safe only while collaborators alone reach its
+      # agents and the agents can't reach its tokens (ADR-0020, ADR-0021).
+      - name: Check the factory keeps its trust boundary
+        run: ./scripts/check-factory-invariants.rb
 
   # Each shard builds for itself rather than sharing one build-for-testing
   # artifact: a shared build job would be a 4th macOS job that every shard
