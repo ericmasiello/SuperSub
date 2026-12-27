@@ -17,8 +17,6 @@ private func makeGameManagerTestContext() throws -> ModelContext {
     return ModelContext(container)
 }
 
-/// `GameManager` stamps Stints with `Date()`, so tests simulate elapsed play
-/// time by moving `player`'s open Stint's start back by `seconds`.
 /// Runs `game`'s timer for `seconds` of Running Time, ending now, then pauses it.
 private func runTimer(for seconds: TimeInterval, in game: Game, manager: GameManager) {
     let now = Date()
