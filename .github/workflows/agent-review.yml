@@ -50,6 +50,18 @@ name: Agent — Review A Pull Request
 #   original PR gets the `agent:blocked` label, because a person has to pick
 #   which to keep.
 #
+# IT ANSWERS THE OPEN THREADS
+#   The PR's unresolved review threads, a collaborator's only, are a fifth
+#   source: the maintainer's comments, an earlier review's findings, and the
+#   implementer's "Needs a decision" questions. That last kind is the one
+#   place the build run speaks to this one, and on purpose: it is a claim
+#   on the PR, where a person reads it too, not a transcript. The review checks
+#   it against the code. It replies on each thread it worked and resolves the
+#   ones it finished. A decision that needs a choice between options stays
+#   open for the maintainer, and main's branch protection holds the merge
+#   until it is resolved. Every comment it posts is tagged
+#   `[Factory:Reviewer]`, because FACTORY_PAT posts as the maintainer.
+#
 # HOW IT ENDS: THE PR GOES READY
 #   The implementer opens every PR as a draft, and the draft means "nobody
 #   has read this yet". Once the verdict is posted, somebody has. So the last
@@ -280,6 +292,45 @@ jobs:
             rm -f /tmp/workflow-patch.diff
           fi
 
+      - name: Collect the open threads
+        # The PR's unresolved review threads: the implementer's "Needs a
+        # decision" questions, an earlier review's findings, the
+        # maintainer's comments. The agent works them like findings. The same
+        # filter as the ticket: a thread reaches the agent only when a
+        # collaborator opened it, and only collaborators' comments in it do.
+        # A copy goes outside the checkout; review.ts answers only the
+        # threads in it.
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # GraphQL's $variables, not the shell's
+          gh api graphql -F owner="${GH_REPO%/*}" -F repo="${GH_REPO#*/}" -F number="$PR_NUMBER" -f query='
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
+                  reviewThreads(first: 100) {
+                    nodes {
+                      id isResolved isOutdated path line
+                      comments(first: 100) {
+                        nodes { author { login } authorAssociation body createdAt }
+                      }
+                    }
+                  }
+                }
+              }
+            }' \
+            | jq '[.data.repository.pullRequest.reviewThreads.nodes[]
+                | select(.isResolved | not)
+                | select(.comments.nodes[0].authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                | .comments = [.comments.nodes[]
+                    | select(.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))]
+                | {id, path, line, outdated: .isOutdated,
+                   comments: [.comments[] | {author: .author.login, at: .createdAt, body}]}]' \
+            > /tmp/review-threads.json
+          cp /tmp/review-threads.json "$RUNNER_TEMP/open-threads.json"
+          jq -r '"\(length) open thread(s)."' /tmp/review-threads.json
+
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -495,8 +546,13 @@ jobs:
             echo "---"
             echo ""
             echo "Reviewed by the review workflow — [logs](${RUN_URL}). This run"
-            echo "saw the diff, the standards and the ticket, and nothing else."
+            echo "saw the diff, the standards, the ticket and the open threads, and nothing else."
+            echo ""
+            echo "<!-- factory:author=reviewer -->"
           } >> /tmp/review-verdict.md
+          # FACTORY_PAT posts as the maintainer; the tag says an agent wrote it.
+          printf '[Factory:Reviewer]\n\n' | cat - /tmp/review-verdict.md > /tmp/review-verdict.tagged.md
+          mv /tmp/review-verdict.tagged.md /tmp/review-verdict.md
           # Uploads the agent's screenshots and swaps each /tmp/evidence path
           # in the body for its URL. nullglob: none means no --attach.
           shopt -s nullglob
@@ -523,6 +579,32 @@ jobs:
           fi
           gh api --method POST "repos/$GH_REPO/pulls/$TARGET/reviews" \
             --input "$review" --silent
+
+      - name: Answer the open threads
+        # The agent's reply on each thread it worked, and a resolve on the
+        # ones it finished. review.ts kept only threads from "Collect the open
+        # threads". When the push was rejected, the fixes a reply names are on
+        # the fallback branch, not this PR's, so every thread stays open for
+        # the person choosing between the two. The replies are read as data;
+        # nothing here runs them.
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          FALLBACK: ${{ steps.push.outputs.fallback }}
+        run: |
+          set -euo pipefail
+          replies="$RUNNER_TEMP/review-replies.json"
+          # shellcheck disable=SC2016 # GraphQL's $variables, not the shell's
+          jq -c '.[]' "$replies" | while read -r answer; do
+            id="$(jq -r .id <<<"$answer")"
+            gh api graphql -f id="$id" -f body="$(jq -r .body <<<"$answer")" -f query='
+              mutation($id: ID!, $body: String!) {
+                addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { clientMutationId }
+              }' --silent
+            if [ "$(jq -r .resolve <<<"$answer")" = true ] && [ "$FALLBACK" != true ]; then
+              gh api graphql -f id="$id" -f query='
+                mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { clientMutationId } }' --silent
+            fi
+          done
 
       - name: Mark the pull request ready
         # No `always()` here. If the agent broke, nobody has read the PR, so

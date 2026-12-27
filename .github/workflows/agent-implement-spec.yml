@@ -563,6 +563,27 @@ jobs:
           set -euo pipefail
           title=$(gh issue view "$TICKET" --json title --jq .title)
           [ -s /tmp/pr-body.md ] || echo "Built by the implement-spec chain." > /tmp/pr-body.md
+
+          # The decisions the agent couldn't make, the same as
+          # agent-implement.yml: in the body for the review, and on their
+          # lines from "Post each decision as a thread". A malformed file is
+          # kept whole as one decision.
+          decisions=/tmp/needs-decision.json
+          if [ -s "$decisions" ] && ! jq -e 'type == "array" and all(.[]; (.question | type) == "string")' "$decisions" > /dev/null 2>&1; then
+            echo "::warning::/tmp/needs-decision.json isn't the array the prompt asks for. Posting it whole."
+            jq -Rs '[{question: .}]' "$decisions" > /tmp/needs-decision.fixed.json
+            mv /tmp/needs-decision.fixed.json "$decisions"
+          fi
+          if [ -s "$decisions" ] && [ "$(jq length "$decisions")" -gt 0 ]; then
+            {
+              echo ""
+              echo "## Needs a decision"
+              echo ""
+              echo "The ticket decided these, and they can't be built as written. Each is a thread on the PR, and it can't merge until the thread is resolved."
+              jq -r '.[] | "\n" + (if .path then "**`\(.path)\(if .line then ":\(.line)" else "" end)`**: " else "" end) + .question' "$decisions"
+            } >> /tmp/pr-body.md
+          fi
+
           {
             echo ""
             echo "---"
@@ -589,6 +610,43 @@ jobs:
 
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "shipped=true" >> "$GITHUB_OUTPUT"
+
+      - name: Post each decision as a thread
+        # The same as agent-implement.yml: each decided requirement the agent
+        # couldn't build becomes a review thread, and main's branch
+        # protection holds the merge until it's resolved. The ticket still
+        # closes below, so the queue moves on (#169 is about what that means
+        # for a ticket that depends on it).
+        # See ADR-0022.
+        if: steps.ship.outputs.shipped == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PR_URL: ${{ steps.ship.outputs.url }}
+          BASE: ${{ steps.branch.outputs.base }}
+        run: |
+          set -euo pipefail
+          decisions=/tmp/needs-decision.json
+          [ -s "$decisions" ] || exit 0
+          pr="${PR_URL##*/}"
+          head="$(git rev-parse HEAD)"
+          first="$(git diff --name-only "$BASE..HEAD" | head -n1)"
+          jq -c '.[]' "$decisions" | while read -r decision; do
+            path="$(jq -r '.path // ""' <<<"$decision")"
+            line="$(jq -r '.line // ""' <<<"$decision")"
+            where=""
+            [ -n "$path" ] && where="\`${path}${line:+:$line}\`: "
+            # The tag says who wrote it: FACTORY_PAT posts as the maintainer.
+            body="[Factory:Implementer] **Needs a decision.** ${where}$(jq -r .question <<<"$decision")
+
+          <!-- factory:author=implementer --> <!-- factory:needs-decision -->"
+            post() {
+              gh api --method POST "repos/$GH_REPO/pulls/$pr/comments" \
+                -f commit_id="$head" -f body="$body" "$@" --silent
+            }
+            post -f path="$path" -F line="${line:-0}" -f side=RIGHT 2>/dev/null \
+              || post -f path="$path" -f subject_type=file 2>/dev/null \
+              || post -f path="$first" -f subject_type=file
+          done
 
       - name: Post the workflow change for a person to apply
         # The same hand-off as agent-implement.yml: a change under .github/
@@ -676,8 +734,11 @@ jobs:
             # Closing it is what advances the frontier: the next run's survey
             # sees this position as satisfied, and whatever depended on it
             # becomes buildable.
+            decide=""
+            [ -s /tmp/needs-decision.json ] \
+              && decide=" It needs $(jq length /tmp/needs-decision.json) decision(s) from you, as threads on the PR."
             gh issue close "$TICKET" \
-              --comment "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Closing so the queue moves on; the pull request is where the review happens. <!-- factory:status -->"
+              --comment "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}).${decide} Closing so the queue moves on; the pull request is where the review happens. <!-- factory:status -->"
           else
             # Left open on purpose. A failed ticket must not silently drain
             # out of the queue, and it must not be retried forever either — so

@@ -1,7 +1,8 @@
 import { z } from "zod/v4";
 
-// The findings the review left unfixed. The workflow posts each one as an
-// inline comment on the pull request, on its file and line.
+// The findings the review left unfixed, and its answers to the PR's open
+// threads. The workflow posts each finding as an inline comment on its file
+// and line, and each answer as a reply on its thread.
 export const reviewSchema = z
   .strictObject({
     comments: z
@@ -27,5 +28,28 @@ export const reviewSchema = z
         })
       )
       .describe("One entry per finding you left unfixed. Empty is fine."),
+    threads: z
+      .array(
+        z.strictObject({
+          id: z
+            .string()
+            .min(1)
+            .describe("The thread's id, from /tmp/review-threads.json."),
+          reply: z
+            .string()
+            .min(1)
+            .describe(
+              "Your reply, in Markdown: what you did about it, with the commit, or what a person still has to answer."
+            ),
+          resolve: z
+            .boolean()
+            .describe(
+              "True only when the thread's ask is done. A thread that still needs a person stays open."
+            ),
+        })
+      )
+      .describe(
+        "One entry per open thread you have something new to say on. Leave out a thread when nothing changed since the last reply."
+      ),
   })
-  .describe("The review's inline comments.");
+  .describe("The review's inline comments and its answers to open threads.");

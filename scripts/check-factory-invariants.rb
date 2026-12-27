@@ -96,8 +96,9 @@ WORKFLOWS.each do |path|
       end
 
       # Comments reach an agent only through a job that runs one; the other
-      # jobs read them to count their own markers. One filter per read.
-      comment_reads = run.scan(/--json[^\n]*\bcomments\b/).size
+      # jobs read them to count their own markers. One filter per read. A
+      # GraphQL `reviewThreads(...)` query reads a PR's threads, so it counts too.
+      comment_reads = run.scan(/--json[^\n]*\bcomments\b/).size + run.scan(/reviewThreads\s*\(/).size
       if agent_job && comment_reads > run.scan(COMMENT_FILTER).size
         errors << "#{path}: step \"#{name}\" reads comments without keeping only a " \
                   "collaborator's (authorAssociation OWNER, MEMBER or COLLABORATOR) (ADR-0020)."

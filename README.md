@@ -265,7 +265,7 @@ are the only reason this repo has a `package.json` (see ADR-0014).
 | --- | --- | --- | --- |
 | `agent:explore` | issue | `agent-explore.yml` | Reads every issue with the label as one batch, posts findings on each, and closes duplicates. Read-only. Twice a day it also sweeps up `needs-triage` issues a collaborator wrote (ADR-0018). |
 | `agent:implement` | issue | `agent-implement.yml` | Builds the ticket on macOS and opens a draft PR. |
-| `agent:review` | PR | `agent-review.yml` | Reviews the PR against `CODING_STANDARDS.md` and the issue it closes, commits fixes, leaves inline comments, and marks it ready. |
+| `agent:review` | PR | `agent-review.yml` | Reviews the PR against `CODING_STANDARDS.md` and the issue it closes, commits fixes, answers and resolves the open threads, leaves inline comments, and marks it ready. |
 | `agent:implement-spec` | issue | `agent-implement-spec.yml` | Splits a spec into a queue of `spec:<n>` tickets, then builds them one at a time, handing each PR to review. |
 
 The workflows set `agent:in-progress` while they run, `agent:blocked` when a
@@ -300,6 +300,17 @@ machine as the steps that hold `FACTORY_PAT`, so this rule is what keeps
 the token safe (ADR-0020). `scripts/check-factory-invariants.rb` fails CI
 when a change loosens it. Read ADR-0020 before changing that script, adding
 a collaborator, or widening what the explore sweep picks up.
+
+### When a ticket can't be built as decided
+
+When a ticket decided something the code or the ticket itself rules out, the
+implementer builds the rest and posts the question as a review thread,
+tagged `[Factory:Implementer] **Needs a decision.**`. `main` requires every
+thread resolved before a merge, so the PR waits for you. `agent:review`
+answers open threads, and resolves a decision thread only when it can build
+the requirement as decided. A choice between options stays yours. Work the
+threads with `/address-pr-feedback`. Every factory comment carries a
+`[Factory:<role>]` tag, because `FACTORY_PAT` posts as you (ADR-0022).
 
 ### Changing a workflow
 
