@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# The checks a change has to pass before it's pushed: the same SwiftLint and
-# UI-shard checks as CI's lint job, then a build and the unit tests against
-# the CI test plan (ADR-0006). The software-factory agents run this before
-# they finish (see .sandcastle/agent-workflows/); it works the same locally.
+# The checks a change has to pass before it's pushed: the same SwiftLint,
+# UI-shard and factory checks as CI's lint job, then a build and the unit
+# tests against the CI test plan (ADR-0006). The software-factory agents run
+# this before they finish (see .sandcastle/agent-workflows/); it works the
+# same locally.
 #
 # Usage, from the repo root:
 #   scripts/check.sh                       # lint + unit tests
@@ -41,6 +42,9 @@ swiftlint lint --strict --quiet
 
 echo "==> Every UI test class is in a CI shard"
 ./scripts/check-ui-test-shards.rb
+
+echo "==> The factory keeps its trust boundary"
+./scripts/check-factory-invariants.rb
 
 echo "==> Build and test (${destination})"
 # `UITestTimeout` reads CI from the test runner's environment to scale its

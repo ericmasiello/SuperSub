@@ -34,8 +34,17 @@ This repo is SubTimer, an iOS app. Read CODING_STANDARDS.md and GLOSSARY.md.
   no `--no-verify`, no edits to `scripts/git-hooks/` or `core.hooksPath`.
 - Finish with at least one commit and a clean working tree. The workflow
   pushes and opens the pull request.
-- Leave `.github/` untouched, with one exception: a new UI test class goes
-  into a shard's `only_testing` list in `.github/workflows/ci.yml`.
+- A change under `.github/` goes in a patch for a person to apply, never in
+  a commit: the workflow's token can't push workflow files, and a run that
+  commits one fails (ADR-0020). Make the change, write it out with
+  `git add .github && git diff --cached -- .github > /tmp/github.patch`,
+  then take it back out of the tree with
+  `git reset -q .github && git checkout -- .github && git clean -fdq .github`.
+  Say in /tmp/pr-body.md what the patch does and why. The workflow posts it
+  on the pull request.
+- Put new UI tests in an existing SubTimerUITests/ class. A new class has to
+  join a shard in `.github/workflows/ci.yml`, so it goes in the patch, and
+  the UI-shard check fails until a person applies it; say so in the PR body.
 - When the change shows in the UI, save a before and an after screenshot as
   PNGs in /tmp/evidence/. A simulator is booted; `xcrun simctl io booted
   screenshot <path>` captures it. Build the app for them with

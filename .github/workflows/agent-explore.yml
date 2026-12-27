@@ -66,7 +66,9 @@ name: Agent — Explore The Tickets
 #
 # THE AGENT
 #   A Sandcastle script: .sandcastle/agent-workflows/explore/explore.ts, with
-#   its prompt next to it in prompt.md.
+#   its prompt next to it in prompt.md. It runs in Bubblewrap, so the
+#   runner's environment and files, `$GITHUB_PATH` included, are out of its
+#   reach (ADR-0021). The other factory agents need Xcode and run without one.
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
@@ -232,6 +234,18 @@ jobs:
       - name: Install Claude Code
         if: steps.batch.outputs.numbers != '[]'
         run: npm install -g @anthropic-ai/claude-code
+
+      - name: Install Bubblewrap
+        # The agent's sandbox (ADR-0021). Ubuntu 24.04's AppArmor blocks the
+        # unprivileged user namespaces Bubblewrap needs, so allow them on this
+        # throwaway runner. Without them Sandcastle fails the run; it never
+        # falls back to running unsandboxed.
+        if: steps.batch.outputs.numbers != '[]'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
       - name: Explore
         if: steps.batch.outputs.numbers != '[]'

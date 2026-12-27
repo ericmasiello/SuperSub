@@ -58,8 +58,9 @@ name: Agent — Implement A Spec
 #                               Sandcastle scripts in
 #                               .sandcastle/agent-workflows/implement-spec/.
 #   secrets.FACTORY_PAT       — a fine-grained PAT on this repository with
-#                               Issues, Pull requests, Contents, Workflows and
-#                               Actions, all read/write. Every step that talks
+#                               Issues, Pull requests, Contents and Actions,
+#                               all read/write, and no Workflows, so it can't
+#                               push a workflow file (ADR-0020). Every step that talks
 #                               to GitHub uses it, and only those steps: no
 #                               agent step, and no step that runs code an
 #                               agent wrote, has it in its environment.
@@ -286,9 +287,11 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
+          # A folder of its own: the agent's sandbox mounts it read-only.
+          mkdir -p /tmp/spec
           gh issue view "$SPEC" --json number,title,body \
-            --jq '"# " + .title + "\n\n" + .body' > /tmp/spec.md
-          cat /tmp/spec.md
+            --jq '"# " + .title + "\n\n" + .body' > /tmp/spec/spec.md
+          cat /tmp/spec/spec.md
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
@@ -301,6 +304,16 @@ jobs:
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
+
+      - name: Install Bubblewrap
+        # The decompose agent's sandbox (ADR-0021), set up as in
+        # agent-explore.yml: Ubuntu 24.04's AppArmor blocks the unprivileged
+        # user namespaces Bubblewrap needs.
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
       - name: Decompose the spec into a queue
         env:
@@ -516,6 +529,13 @@ jobs:
             git status --short
             exit 1
           fi
+          # FACTORY_PAT can't push workflow files, so say why here rather
+          # than let the push fail with GitHub's terser refusal (ADR-0020).
+          if [ -n "$(git diff --name-only "$BASE..HEAD" -- .github)" ]; then
+            echo "::error::The agent committed changes under .github/ on #${TICKET}. They belong in /tmp/github.patch for a person to apply (ADR-0020)."
+            git diff --stat "$BASE..HEAD" -- .github
+            exit 1
+          fi
           git log --oneline "$BASE..HEAD"
 
       - name: Push
@@ -569,6 +589,39 @@ jobs:
 
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "shipped=true" >> "$GITHUB_OUTPUT"
+
+      - name: Post the workflow change for a person to apply
+        # The same hand-off as agent-implement.yml: a change under .github/
+        # comes as a patch, because FACTORY_PAT can't push workflow files
+        # (ADR-0020). It goes on the PR as text, nothing here runs it, and
+        # the ticket gets `next:human-task`.
+        if: steps.ship.outputs.shipped == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PR_URL: ${{ steps.ship.outputs.url }}
+        run: |
+          set -euo pipefail
+          patch=/tmp/github.patch
+          [ -s "$patch" ] || exit 0
+          # A comment holds at most 65,536 characters.
+          if [ "$(wc -c < "$patch")" -gt 60000 ]; then
+            echo "::error::/tmp/github.patch is too big for a PR comment."
+            exit 1
+          fi
+          {
+            echo "**This PR needs a workflow change the factory can't push** (ADR-0020)."
+            echo "Read it, then apply it on this branch before merging: run the"
+            echo "\`apply-workflow-patch\` skill, or follow README's \"Changing a workflow\"."
+            echo ""
+            echo "<!-- factory:workflow-patch -->"
+            echo '````diff'
+            cat "$patch"
+            echo '````'
+          } > /tmp/patch-comment.md
+          gh pr comment "$PR_URL" --body-file /tmp/patch-comment.md
+          gh label create "next:human-task" --color C5DEF5 \
+            --description "A step only the maintainer can take" || true
+          gh issue edit "$TICKET" --add-label "next:human-task"
 
       - name: Hand the pull request to the reviewer
         if: steps.ship.outputs.shipped == 'true'

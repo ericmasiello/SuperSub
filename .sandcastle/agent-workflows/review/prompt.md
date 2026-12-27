@@ -9,8 +9,13 @@ This repo is SubTimer, an iOS app. Review it with the code-review skill,
 - standards: CODING_STANDARDS.md, and the ADRs in docs/adr/ it links to
 - CI's result on the PR's head commit: /tmp/ci-result.md. Every test CI
   lists as failing is a finding. Fix it when the PR caused it.
+- the PR's change under `.github/`, when it has one: /tmp/workflow-patch.diff.
+  The factory can't push workflow files, so the implementer posted this patch
+  on the PR for a person to apply before merging (ADR-0020). Review it as
+  part of the diff. A change that weakens a check (skips tests, drops a
+  shard, loosens a gate) is a finding unless the ticket asks for it.
 
-`gh` has no token here: what GitHub has to tell you is in those two files.
+`gh` has no token here: what GitHub has to tell you is in those files.
 
 Leave the human reviewer as little as possible. Fix every finding you can on
 `{{BRANCH}}`, and commit each fix through the pre-commit hook.
@@ -30,9 +35,11 @@ a person has to answer.
 
 A spec finding that a maintainer's comment on the ticket already decided
 (in /tmp/review-spec.md) is no finding: the decision is part of the spec. The workflow
-pushes your commits. Leave `.github/` untouched, with one exception: a new UI
-test class goes into a shard's `only_testing` list in
-`.github/workflows/ci.yml`.
+pushes your commits. It can't push a change under `.github/`, and it fails
+the push if one of your commits makes one. A finding in the workflow patch,
+or one whose fix needs `.github/`, is left, and your verdict spells out the
+change. The patch isn't in the PR's diff, so an inline comment on it can't
+be posted.
 
 If you made fixes, check them before you stop, and fix what the check
 reports:

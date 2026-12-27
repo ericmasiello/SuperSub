@@ -280,11 +280,58 @@ They need two repository secrets:
 
 - `CLAUDE_CODE_OAUTH_TOKEN`: from `claude setup-token`.
 - `FACTORY_PAT`: a fine-grained personal access token on this repository
-  with Issues, Pull requests, Contents, Workflows and Actions set to
-  read/write.
+  with Issues, Pull requests, Contents and Actions set to read/write.
+  Leave Workflows off: without it the factory can't push a workflow file
+  (ADR-0020).
 
 The agents commit through `scripts/git-hooks/pre-commit` and run
 `scripts/check.sh` before they finish, with the SwiftLint version CI pins.
 Only the jobs that build run on macOS; ADR-0015 explains which and why.
-Each workflow file's header comment explains its trigger, its tokens and
-where it runs.
+Explore and the spec decomposer run in a Bubblewrap sandbox; the agents
+that build with Xcode can't yet (ADR-0021). Each workflow file's header
+comment explains its trigger, its tokens and where it runs.
+
+### Who can reach the agents
+
+Only a collaborator's words reach an agent: issues a collaborator wrote or
+labelled, comments from people with write access, and labels only a
+collaborator can apply. The agents that build run unsandboxed on the same
+machine as the steps that hold `FACTORY_PAT`, so this rule is what keeps
+the token safe (ADR-0020). `scripts/check-factory-invariants.rb` fails CI
+when a change loosens it. Read ADR-0020 before changing that script, adding
+a collaborator, or widening what the explore sweep picks up.
+
+### Changing a workflow
+
+`FACTORY_PAT` can't push files under `.github/workflows/`, so a workflow
+change always gets read by a person before it runs. Change one yourself the
+usual way, with your own `gh` login. When an agent needs one:
+
+1. The implementer writes the change to a patch instead of committing it.
+   The workflow posts the patch on the PR in a comment marked
+   `<!-- factory:workflow-patch -->`, and adds `next:human-task` to the
+   ticket.
+2. `agent:review` reviews the patch with the rest of the PR. It can't
+   change the patch; its verdict lists what should change.
+3. Before merging, apply the patch on the PR's branch. The
+   `apply-workflow-patch` skill does this with you. By hand:
+
+   ```bash
+   gh pr checkout <pr>
+   # Save the patch from the comment (between the four-backtick diff fence) to a file
+   git apply --check workflow.patch
+   git apply workflow.patch
+   ./scripts/check-factory-invariants.rb
+   git add .github
+   git commit -m "ci: apply the workflow change from #<pr>"
+   git push
+   ```
+
+4. CI runs again with the new workflow. Take `next:human-task` off the
+   ticket and merge.
+
+Apply it before merging, not after: a merged PR without its workflow change
+leaves docs on `main` that describe something that doesn't run (#158).
+
+A new UI test class is a workflow change too, because it joins a shard in
+`ci.yml`. Its PR fails the UI-shard check until the patch is applied.
