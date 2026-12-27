@@ -83,7 +83,7 @@ The configured number of spots that are simultaneously Active in a Game (default
 _Avoid_: active spots, active count
 
 **Overtime**:
-The state where an Active player's current play duration has exceeded the Preferred Play Time. Rendered in red both in-app and in the Live Activity.
+The state where an Active player's current play duration has exceeded the Preferred Play Time. Rendered in red both in-app and in the Live Activity. Each Active row goes into Overtime on its own Stint; the primary timer, in the app's header and in the Live Activity, goes into Overtime when its own reading passes the Preferred Play Time, so its colour always matches the number it shows.
 
 ### Substitution
 
