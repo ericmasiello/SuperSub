@@ -5,6 +5,8 @@ The software-factory workflows (`.github/workflows/agent-*.yml`, ADR-0014) were 
 - **On macOS:** `agent-implement`, `agent-review`, and the `implement` job of `agent-implement-spec`. They write code, so they have to build it and run `scripts/check.sh`.
 - **On Ubuntu:** `agent-explore`, and `survey`, `decompose` and `chain` in `agent-implement-spec`. They read issues and code and write comments or tickets.
 
+Explore can start macOS work itself: a collaborator's issue with nothing left to settle gets `agent:implement`, one implement job each, with no cap (ADR-0023). That ADR says when to add one.
+
 ## No screenshots from explore or decompose
 
 The course's explore and decompose runs attach screenshots of the current UI to their findings and tickets. That needs the iOS simulator, which needs macOS. We dropped the screenshots instead of moving these jobs to macOS. A screenshot of the bug isn't worth taking a runner from CI and adding a cold build (about 2 minutes) to every explore run. Explore verifies an issue's claims by reading the code and the tests that cover it. The macOS jobs still attach before-and-after screenshots to their PRs.

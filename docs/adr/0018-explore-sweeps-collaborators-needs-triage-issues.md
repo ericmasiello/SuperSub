@@ -19,4 +19,6 @@ The explore prompt no longer says the issues were hand-checked by a human. A swe
 
 Often enough that a ticket filed in the morning has findings by the evening, and rarely enough that each Opus run explores a batch rather than one issue. `:17` avoids the top of the hour, when GitHub's scheduled runs are most often late (ADR-0015). A tick with nothing to explore stops after listing the batch.
 
+The same author filter decides which explored issues chain into implement on their own (ADR-0023).
+
 Revisit if outsiders' issues should be swept too. That would need the prompt and the `agent-implement.yml` header rewritten to treat every issue as untrusted.

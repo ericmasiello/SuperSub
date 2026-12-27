@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 #
 # Fails when a change loosens the software factory's trust boundary
-# (ADR-0020, ADR-0021). The factory is safe only while two things hold: only
+# (ADR-0020, ADR-0021, ADR-0023). The factory is safe only while two things hold: only
 # a collaborator's words reach an agent, and an agent can't reach the
 # factory's tokens. Each rule below guards one piece of that, and its error
 # names the ADR to read before changing it. Changing the trust model is
@@ -104,14 +104,19 @@ WORKFLOWS.each do |path|
                   "collaborator's (authorAssociation OWNER, MEMBER or COLLABORATOR) (ADR-0020)."
       end
 
+      # A literal `agent:implement` label starts a build with no human in
+      # between. Only a collaborator's issue may get one (ADR-0023). The
+      # no-runner retries re-add the label a person already gave, through
+      # $TRIGGER, so they don't match.
+      if run.match?(/--add-label\s+"?agent:implement\b/) && !run.match?(ISSUE_FILTER)
+        errors << "#{path}: step \"#{name}\" hands an issue to the implementer without " \
+                  "checking a collaborator wrote it (author_association OWNER, MEMBER or " \
+                  "COLLABORATOR) (ADR-0023)."
+      end
+
       if run.include?("labels=needs-triage") && !run.match?(ISSUE_FILTER)
         errors << "#{path}: step \"#{name}\" sweeps needs-triage issues without keeping " \
                   "only those a collaborator wrote (ADR-0018, ADR-0020)."
-      end
-
-      if run.include?('--add-label "agent:implement"') && !run.match?(ISSUE_FILTER)
-        errors << "#{path}: step \"#{name}\" starts the implementer without checking " \
-                  "that a collaborator wrote the issue (ADR-0023, ADR-0020)."
       end
     end
   end
