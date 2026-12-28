@@ -303,6 +303,28 @@ jobs:
           title="$(gh issue view "$ISSUE_NUMBER" --json title --jq .title)"
           body_file=/tmp/pr-body.md
           [ -s "$body_file" ] || echo "Built by the implementer workflow." > "$body_file"
+
+          # The decisions the agent couldn't make: the prompt's
+          # /tmp/needs-decision.json. They go in the body, where the review
+          # reads them; "Post each decision as a thread" puts them on their
+          # lines. A file that isn't the array the prompt asks for is kept
+          # whole as one decision, so a malformed file can't lose one.
+          decisions=/tmp/needs-decision.json
+          if [ -s "$decisions" ] && ! jq -e 'type == "array" and all(.[]; (.question | type) == "string")' "$decisions" > /dev/null 2>&1; then
+            echo "::warning::/tmp/needs-decision.json isn't the array the prompt asks for. Posting it whole."
+            jq -Rs '[{question: .}]' "$decisions" > /tmp/needs-decision.fixed.json
+            mv /tmp/needs-decision.fixed.json "$decisions"
+          fi
+          if [ -s "$decisions" ] && [ "$(jq length "$decisions")" -gt 0 ]; then
+            {
+              echo ""
+              echo "## Needs a decision"
+              echo ""
+              echo "The ticket decided these, and they can't be built as written. Each is a thread on the PR, and it can't merge until the thread is resolved."
+              jq -r '.[] | "\n" + (if .path then "**`\(.path)\(if .line then ":\(.line)" else "" end)`**: " else "" end) + .question' "$decisions"
+            } >> "$body_file"
+          fi
+
           {
             echo ""
             echo "---"
@@ -326,6 +348,46 @@ jobs:
             --body-file "$body_file" \
             ${attach[@]+"${attach[@]}"})"
           echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post each decision as a thread
+        # A decided requirement the agent couldn't build becomes a review
+        # thread. main requires every thread resolved before a merge, so the
+        # PR can't go in as if it were complete (#157 and #161 did). A
+        # prompt can't block a merge, but branch protection can. The thread goes
+        # on its line when the line is in the diff, on its file when the file
+        # is, and otherwise on the first file the PR changes, with the line
+        # it means in its text. The decisions are read as data; nothing here
+        # runs them.
+        # See ADR-0022.
+        if: steps.pr.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+          BASE: ${{ steps.branch.outputs.base }}
+        run: |
+          set -euo pipefail
+          decisions=/tmp/needs-decision.json
+          [ -s "$decisions" ] || exit 0
+          pr="${PR_URL##*/}"
+          head="$(git rev-parse HEAD)"
+          first="$(git diff --name-only "$BASE..HEAD" | head -n1)"
+          jq -c '.[]' "$decisions" | while read -r decision; do
+            path="$(jq -r '.path // ""' <<<"$decision")"
+            line="$(jq -r '.line // ""' <<<"$decision")"
+            where=""
+            [ -n "$path" ] && where="\`${path}${line:+:$line}\`: "
+            # The tag says who wrote it: FACTORY_PAT posts as the maintainer.
+            body="[Factory:Implementer] **Needs a decision.** ${where}$(jq -r .question <<<"$decision")
+
+          <!-- factory:author=implementer --> <!-- factory:needs-decision -->"
+            post() {
+              gh api --method POST "repos/$GH_REPO/pulls/$pr/comments" \
+                -f commit_id="$head" -f body="$body" "$@" --silent
+            }
+            post -f path="$path" -F line="${line:-0}" -f side=RIGHT 2>/dev/null \
+              || post -f path="$path" -f subject_type=file 2>/dev/null \
+              || post -f path="$first" -f subject_type=file
+          done
 
       - name: Post the workflow change for a person to apply
         # The agent writes a change under .github/ to a patch, because
@@ -399,9 +461,12 @@ jobs:
           [ -n "$WHY" ] && why=" ${WHY}."
           retry=""
           [ "$JOB_STATUS" = "failure" ] && retry=" Re-add \`agent:implement\` to retry."
+          decide=""
+          [ -n "$PR_URL" ] && [ -s /tmp/needs-decision.json ] \
+            && decide=" It needs $(jq length /tmp/needs-decision.json) decision(s) from you, as threads on the PR."
           # Tagged, so the next run on this ticket leaves it out of the ticket.
           gh issue comment "$ISSUE_NUMBER" --body \
-            "Implementer run **${JOB_STATUS}** — [logs](${RUN_URL}).${why}${where}${retry} <!-- factory:status -->"
+            "Implementer run **${JOB_STATUS}** — [logs](${RUN_URL}).${why}${where}${decide}${retry} <!-- factory:status -->"
 
       - name: Always remove in-progress
         if: always()

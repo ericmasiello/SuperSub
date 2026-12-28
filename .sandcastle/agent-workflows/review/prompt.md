@@ -14,6 +14,10 @@ This repo is SubTimer, an iOS app. Review it with the code-review skill,
   on the PR for a person to apply before merging (ADR-0020). Review it as
   part of the diff. A change that weakens a check (skips tests, drops a
   shard, loosens a gate) is a finding unless the ticket asks for it.
+- the PR's open review threads: /tmp/review-threads.json, each with its id,
+  file, line and comments, oldest first. A comment tagged
+  `[Factory:Implementer]` or `[Factory:Reviewer]` came from an agent; the
+  rest came from the maintainer.
 
 `gh` has no token here: what GitHub has to tell you is in those files.
 
@@ -57,8 +61,26 @@ reports:
 - When it fails, its last lines name each failing test in the form
   `-only-testing` takes. Re-run only those until they pass.
 
+Each open thread is feedback on this PR. Work it like a finding, under the
+same rules, then answer it:
+
+- You did what it asks: reply with what you did and the commit, and resolve
+  it.
+- It's already done, or no longer applies to the code: reply saying where,
+  and resolve it.
+- It needs a product or spec call, or you disagree with it: reply with what
+  you found, and leave it open for a person.
+- A thread tagged **Needs a decision** is a decided requirement the
+  implementer couldn't build. Resolve it only when you built the
+  requirement as decided, without choosing between options. When building it
+  means choosing, reply with what you found and which option you recommend,
+  and leave it open: the choice is the maintainer's.
+
+Skip a thread when nothing changed since its last reply.
+
 Every finding you leave unfixed becomes an inline comment on its file and
-line. You will be asked for them as structured output.
+line, and every thread you answer gets your reply. You will be asked for
+them as structured output.
 
 Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
 
@@ -67,7 +89,12 @@ Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
     (its commit) or left (its file and line), citing the rule by heading.
 
     ## Spec: PASS | CHANGES REQUESTED
-    One line of reasoning, then the findings, fixed or left.
+    One line of reasoning, then the findings, fixed or left. A decision
+    still open in a thread is a finding left.
+
+    ## Threads
+    Each open thread: resolved (its commit) or left open, and why. Leave
+    this section out when the PR had none.
 
     ## Rules this review wanted and could not find
     Anything you wanted to fail the change for that no standard covers.

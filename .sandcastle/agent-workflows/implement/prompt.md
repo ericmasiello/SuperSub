@@ -52,6 +52,19 @@ This repo is SubTimer, an iOS app. Read CODING_STANDARDS.md and GLOSSARY.md.
   two share one build. This is best-effort: skip it rather than burn the run
   on it.
 
+When the ticket decided something you can't build as written, because it
+contradicts the code or itself, build the rest and leave the decision to a
+person. Write it to /tmp/needs-decision.json, a JSON array with one object
+per decision:
+
+    {"path": "SubTimer/Views/TimerView.swift", "line": 120,
+     "question": "What was decided, what stops it (file:line), and the options, with the one you recommend."}
+
+`path` and `line` point at the code the decision is about, best on a line you
+changed. The workflow posts each one as a thread on the pull request, and the
+PR can't merge until someone resolves it. A decision isn't something you
+chose to leave out: that goes in the PR body.
+
 Write /tmp/pr-body.md in the voice of .agents/skills/pr/SKILL.md: what the
 ticket asked for, what you built, what you deliberately left out. In its
 Evidence section, include the test results, and reference each screenshot by
