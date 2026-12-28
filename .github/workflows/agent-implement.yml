@@ -12,6 +12,13 @@ name: Agent — Implement A Ticket
 #   agent committed. Draft, always: the human checkpoint we removed from the
 #   *build* has not been removed from the *merge*.
 #
+#   Then it hands the PR to the reviewer: it adds `agent:review`, which
+#   starts agent-review.yml, the way agent-implement-spec.yml does for each
+#   ticket it builds. Nobody has to label the PR by hand. When that hand-off
+#   fails the run goes red, and the ticket's comment says to add
+#   `agent:review` to the PR rather than re-add `agent:implement`, which
+#   would build a second PR.
+#
 #   Every run pushes to a branch of its own, `agent/issue-<n>-<run id>`. A
 #   retry never pushes onto the branch an earlier run left behind, so nothing
 #   is there to reject the push and no run's work is lost. Two runs on one
@@ -32,7 +39,8 @@ name: Agent — Implement A Ticket
 #     step that talks to GitHub uses it: reading the ticket, pushing, opening
 #     the pull request, commenting. One token for the whole factory, because some
 #     hops need it anyway — by default the built-in GITHUB_TOKEN cannot open a
-#     pull request at all, and a label it applies starts no workflow.
+#     pull request at all, and a label it applies starts no workflow, so the
+#     `agent:review` hand-off would land and the reviewer never wake.
 #   secrets.GITHUB_TOKEN — supplied by Actions, and now used for one thing:
 #     the checkout. The `permissions:` block below shrinks it to match.
 #   The `agent:implement` label. A fresh clone of this repository does not
@@ -330,7 +338,7 @@ jobs:
             echo "---"
             echo ""
             echo "Closes #${ISSUE_NUMBER}. Built unattended by [this run](${RUN_URL})."
-            echo "Nobody has read this yet. That is what the draft state is for."
+            echo "The reviewer has been asked (\`agent:review\`). Until its verdict, nobody has read this; that is what the draft state is for."
           } >> "$body_file"
 
           # nullglob: no screenshots means no --attach, and the PR still opens.
@@ -423,6 +431,26 @@ jobs:
             --description "A step only the maintainer can take" || true
           gh issue edit "$ISSUE_NUMBER" --add-label "next:human-task"
 
+      - name: Hand the pull request to the reviewer
+        if: steps.pr.outputs.url != ''
+        env:
+          # agent-review.yml triggers on `pull_request: [labeled]`, and a label
+          # applied with the built-in token does not fire a workflow — GitHub
+          # suppresses that so a workflow cannot trigger itself. With
+          # GITHUB_TOKEN the label lands, the run goes green, and the reviewer
+          # never wakes. Copied from agent-implement-spec.yml.
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+        run: |
+          set -euo pipefail
+          gh label create "agent:review" --color 0052CC \
+            --description "Ask the review workflow to read this pull request" || true
+
+          # No `|| true` here, on purpose. If this fails the chain has stopped
+          # at its last hop, and a green tick over a chain that ended is worse
+          # than a red one.
+          gh pr edit "$PR_URL" --add-label "agent:review"
+
       - name: Explain the failure
         id: why
         if: failure()
@@ -460,7 +488,15 @@ jobs:
           why=""
           [ -n "$WHY" ] && why=" ${WHY}."
           retry=""
-          [ "$JOB_STATUS" = "failure" ] && retry=" Re-add \`agent:implement\` to retry."
+          if [ "$JOB_STATUS" = "failure" ]; then
+            # Once the PR exists, re-adding `agent:implement` would build a
+            # second one. What's left is the review, so point at that.
+            if [ -n "$PR_URL" ]; then
+              retry=" Add \`agent:review\` to it to have it reviewed."
+            else
+              retry=" Re-add \`agent:implement\` to retry."
+            fi
+          fi
           decide=""
           [ -n "$PR_URL" ] && [ -s /tmp/needs-decision.json ] \
             && decide=" It needs $(jq length /tmp/needs-decision.json) decision(s) from you, as threads on the PR."

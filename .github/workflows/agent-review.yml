@@ -4,7 +4,11 @@ name: Agent — Review A Pull Request
 # built.
 #
 # WHAT TRIGGERS IT
-#   Someone puts the `agent:review` label on a pull request.
+#   The `agent:review` label on a pull request. The implement workflows add
+#   it to the draft PR they open (agent-implement.yml for a single ticket,
+#   agent-implement-spec.yml for each spec ticket), with FACTORY_PAT, since a
+#   label applied with GITHUB_TOKEN starts no workflow. A person can add it
+#   too, to review any same-repo PR or to retry.
 #
 # THE POINT OF THIS FILE: IT IS MEMORY-LESS
 #   This workflow shares nothing with the implementer run. No session, no
