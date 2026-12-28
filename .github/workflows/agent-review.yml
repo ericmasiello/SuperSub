@@ -281,13 +281,18 @@ jobs:
 
           # 4. The PR's workflow change, when it has one. The factory can't
           #    push workflow files, so the implementer posts them as a patch
-          #    on the PR (ADR-0020). The newest one a collaborator posted
-          #    wins; the agent reads it as text.
-          gh pr view "$PR_NUMBER" --json comments --jq '
-              [.comments[] | select(
-                (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
-                and (.body | contains("<!-- factory:workflow-patch -->")))]
-              | last | .body // ""' \
+          #    on the PR (ADR-0020): a review thread, or a plain comment when
+          #    the PR has no file to hang one on. The newest one a
+          #    collaborator posted wins; the agent reads it as text.
+          {
+            gh pr view "$PR_NUMBER" --json comments --jq '
+              .comments[] | select(.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+              | {at: .createdAt, body}'
+            gh api "repos/$GH_REPO/pulls/$PR_NUMBER/comments" --paginate --jq '
+              .[] | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+              | {at: .created_at, body}'
+          } | jq -rs '[.[] | select(.body | contains("<!-- factory:workflow-patch -->"))]
+                | sort_by(.at) | last | .body // ""' \
             | awk '/^````diff$/ { inside = 1; next } /^````$/ { inside = 0 } inside' \
             > /tmp/workflow-patch.diff
           if [ -s /tmp/workflow-patch.diff ]; then
@@ -302,8 +307,9 @@ jobs:
         # maintainer's comments. The agent works them like findings. The same
         # filter as the ticket: a thread reaches the agent only when a
         # collaborator opened it, and only collaborators' comments in it do.
-        # A copy goes outside the checkout; review.ts answers only the
-        # threads in it.
+        # The workflow-patch thread is left out: only a person applies the
+        # patch, so only a person resolves its thread. A copy goes outside
+        # the checkout; review.ts answers only the threads in it.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -326,6 +332,7 @@ jobs:
             }' \
             | jq '[.data.repository.pullRequest.reviewThreads.nodes[]
                 | select(.isResolved | not)
+                | select(.comments.nodes[0].body | contains("<!-- factory:workflow-patch -->") | not)
                 | select(.comments.nodes[0].authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
                 | .comments = [.comments.nodes[]
                     | select(.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))]
