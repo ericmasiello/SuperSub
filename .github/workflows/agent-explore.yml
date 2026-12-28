@@ -51,7 +51,17 @@ name: Agent — Explore The Tickets
 #   you (grill, decide, design, split, wait, human-task; see
 #   docs/agents/triage-labels.md), or `ready-for-agent` when there is none, so
 #   the issue list shows what each ticket needs. You read the comment and make
-#   the call: label `agent:implement` to build it, or leave it. A plan the workflow cannot use is refused whole: nothing is
+#   the call: label `agent:implement` to build it, or leave it.
+#
+#   One exception, the chain (ADR-0022): when explore finds nothing left to
+#   settle on an issue a collaborator (OWNER, MEMBER or COLLABORATOR) wrote,
+#   apply labels it `agent:implement` as well as `ready-for-agent`, and the
+#   implementer starts building it. An issue anyone else wrote stops at
+#   `ready-for-agent`, however it reached explore, and waits for a
+#   collaborator's label. To stop the chain in an emergency, run
+#   `gh workflow disable agent-implement.yml`.
+#
+#   A plan the workflow cannot use is refused whole: nothing is
 #   written, the run goes red, and every issue in the batch is marked
 #   `agent:blocked`.
 #
@@ -404,6 +414,8 @@ jobs:
             --description "Waiting on time or data. The Waiting on: line says what" || true
           gh label create "next:human-task" --color C5DEF5 \
             --description "A step only the maintainer can take" || true
+          gh label create "agent:implement" --color 1D76DB \
+            --description "Hand this issue to the implementer agent" || true
 
           # Survivors first, so "closed as duplicate of #N" points at an issue
           # that already has its findings on it.
@@ -412,10 +424,22 @@ jobs:
             dup="$(jq -r '.duplicate_of // empty' <<< "$entry")"
             actions="$(jq -r '(.next_actions // []) | join(", ")' <<< "$entry")"
 
+            # The chain (ADR-0022): nothing left to settle, and a collaborator
+            # wrote the issue. The author is the check, as in the sweep
+            # (ADR-0018): a collaborator's `agent:explore` on someone else's
+            # issue approves reading it, not building it.
+            chain=false
+            if [ -z "$dup" ] && [ -z "$actions" ]; then
+              chain="$(gh api "repos/$GH_REPO/issues/$n" \
+                --jq '.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")')"
+            fi
+
             if [ -n "$dup" ]; then
               next="Closed as duplicate of #$dup."
             elif [ -n "$actions" ]; then
               next="Explored. Next: $actions. Then label \`agent:implement\` yourself."
+            elif [ "$chain" = "true" ]; then
+              next="Explored. Nothing left to settle, so the implementer is building it now."
             else
               next="Explored. Nothing left to settle: label \`agent:implement\` when you want it built."
             fi
@@ -444,6 +468,13 @@ jobs:
               else
                 gh issue edit "$n" --add-label "ready-for-agent"
               fi
+            fi
+
+            # FACTORY_PAT, not GITHUB_TOKEN: only a PAT's label starts
+            # agent-implement.yml. Last, so the issue already has its
+            # findings and labels when the implementer reads it.
+            if [ "$chain" = "true" ]; then
+              gh issue edit "$n" --add-label "agent:implement"
             fi
 
             if [ -n "$dup" ]; then
