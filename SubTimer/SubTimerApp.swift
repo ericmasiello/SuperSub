@@ -39,7 +39,7 @@ struct SubTimerApp: App {
     // MARK: - Model Container Setup
 
     private static func makeModelContainer() -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV3.self)
+        let schema = Schema(versionedSchema: SchemaV4.self)
 
         // Use in-memory storage for UI testing
         let isUITesting = CommandLine.arguments.contains("--uitesting")
@@ -165,49 +165,50 @@ struct SubTimerApp: App {
             activeOrder: [players[0].id, players[1].id],
             benchOrder: [players[2].id, players[3].id],
             temporarilyOut: [players[4].id],
+            runningTimeAccumulated: fixtureRunningTime,
+            primaryTimerStart: fixtureRunningTime,
             team: team
         )
         context.insert(game)
         return game
     }
 
+    /// The fixture Game's Running Time: paused, with the primary timer at 0:00.
+    private static let fixtureRunningTime: TimeInterval = 600
+
     /// Reproduces the old fixture's play durations per-`Stint`: each active
     /// player (`players[0]`/`players[1]`) gets a closed stint plus an open
     /// one (so their total matches the old `totalPlayTime` while their open
     /// segment matches the old `currentPlayDuration`); each benched/
     /// temporarily-out player gets one closed stint totaling their old
-    /// `totalPlayTime`.
+    /// `totalPlayTime`. Each Stint is stamped in Running Time, so the open
+    /// ones stand still until a UI test starts the timer.
     private static func seedStints(in context: ModelContext, game: Game, players: [Player]) {
-        // players[0] ("Alice"): closed 180s + open since 120s ago -> total 300s
-        context.insert(Stint(
-            startDate: Date().addingTimeInterval(-480), endDate: Date().addingTimeInterval(-300),
-            player: players[0], game: game
-        ))
-        context.insert(Stint(startDate: Date().addingTimeInterval(-120), player: players[0], game: game))
+        let now = fixtureRunningTime
+        func stint(_ player: Player, from start: TimeInterval, to end: TimeInterval? = nil) -> Stint {
+            Stint(
+                startDate: Date().addingTimeInterval(start - now),
+                endDate: end.map { Date().addingTimeInterval($0 - now) },
+                startRunningTime: start, endRunningTime: end,
+                player: player, game: game
+            )
+        }
 
-        // players[1] ("Bob"): closed 160s + open since 90s ago -> total 250s
-        context.insert(Stint(
-            startDate: Date().addingTimeInterval(-340), endDate: Date().addingTimeInterval(-180),
-            player: players[1], game: game
-        ))
-        context.insert(Stint(startDate: Date().addingTimeInterval(-90), player: players[1], game: game))
+        // players[0] ("Alice"): closed 180s + open for 120s -> total 300s
+        context.insert(stint(players[0], from: now - 480, to: now - 300))
+        context.insert(stint(players[0], from: now - 120))
+
+        // players[1] ("Bob"): closed 160s + open for 90s -> total 250s
+        context.insert(stint(players[1], from: now - 340, to: now - 180))
+        context.insert(stint(players[1], from: now - 90))
 
         // players[2] ("Charlie"): closed 180s
-        context.insert(Stint(
-            startDate: Date().addingTimeInterval(-500), endDate: Date().addingTimeInterval(-320),
-            player: players[2], game: game
-        ))
+        context.insert(stint(players[2], from: now - 500, to: now - 320))
 
         // players[3] ("Diana"): closed 200s
-        context.insert(Stint(
-            startDate: Date().addingTimeInterval(-400), endDate: Date().addingTimeInterval(-200),
-            player: players[3], game: game
-        ))
+        context.insert(stint(players[3], from: now - 400, to: now - 200))
 
         // players[4] ("Eve"): closed 150s
-        context.insert(Stint(
-            startDate: Date().addingTimeInterval(-450), endDate: Date().addingTimeInterval(-300),
-            player: players[4], game: game
-        ))
+        context.insert(stint(players[4], from: now - 450, to: now - 300))
     }
 }

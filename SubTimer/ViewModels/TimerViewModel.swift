@@ -6,39 +6,30 @@
 //
 
 import Foundation
-import SwiftData
 
+/// Ticks once a second while the current Game's timer runs, so the primary
+/// timer redraws and `onTimerTick` fires. Holds no time of its own: the
+/// primary timer and every Stint are read from the Game's Running Time
+/// (`GameManager.primaryTimerReading`), which survives a relaunch (#137).
 @Observable
 class TimerViewModel {
-    var isRunning = false
-    private(set) var elapsedTime: TimeInterval = 0
+    private(set) var isTicking = false
+    /// The latest tick's time. A view that passes it to
+    /// `GameManager.primaryTimerReading` redraws on every tick.
+    private(set) var now = Date()
     var onTimerTick: (() -> Void)?
 
-    private(set) var timerStartDate: Date?
-    private(set) var accumulatedTime: TimeInterval = 0
-
     private var displayTimer: Timer?
-    private var players: [Player]
 
-    init(players: [Player]) {
-        self.players = players
-    }
+    func startTicking() {
+        guard !isTicking else { return }
 
-    private func computeElapsedTime() -> TimeInterval {
-        guard let start = timerStartDate else { return accumulatedTime }
-        return accumulatedTime + Date().timeIntervalSince(start)
-    }
-
-    func startTimer() {
-        guard !isRunning else { return }
-
-        isRunning = true
-        timerStartDate = Date()
-        elapsedTime = computeElapsedTime()
+        isTicking = true
+        now = Date()
 
         let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self else { return }
-            self.elapsedTime = self.computeElapsedTime()
+            self.now = Date()
             self.onTimerTick?()
         }
         displayTimer = timer
@@ -46,22 +37,9 @@ class TimerViewModel {
         RunLoop.current.add(timer, forMode: .common)
     }
 
-    func pauseTimer() {
-        if let start = timerStartDate {
-            accumulatedTime += Date().timeIntervalSince(start)
-        }
-        isRunning = false
-        timerStartDate = nil
-        elapsedTime = accumulatedTime
-        displayTimer?.invalidate()
-        displayTimer = nil
-    }
-
-    func resetTimer() {
-        isRunning = false
-        accumulatedTime = 0
-        timerStartDate = nil
-        elapsedTime = 0
+    func stopTicking() {
+        isTicking = false
+        now = Date()
         displayTimer?.invalidate()
         displayTimer = nil
     }

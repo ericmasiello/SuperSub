@@ -215,6 +215,39 @@ final class TimerViewUITests: XCTestCase {
         }
     }
 
+    // MARK: - Active row times (#137)
+
+    /// An Active row's Stint time stands still while the timer is paused,
+    /// even while a finger is held on the row, and counts up on its own
+    /// once the timer runs.
+    @MainActor
+    func testActiveRowTimeStandsStillWhilePausedAndCountsWhileRunning() {
+        let alice = activeRow("Alice Johnson")
+        XCTAssertTrue(alice.waitForExistence(timeout: UITestTimeout.launch), "Fixture should show Alice as Active")
+        let stint = alice.descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@", "(Stint|Overtime): \\d+ (minute|second).*")
+        ).firstMatch
+        XCTAssertTrue(stint.exists, "Alice's row should show her Stint time")
+        let pausedLabel = stint.label
+
+        XCTContext.runActivity(named: "Paused: the time doesn't move, untouched or held") { _ in
+            XCTAssertFalse(
+                waitForLabelChange(of: stint, from: pausedLabel, timeout: 3),
+                "A paused timer's Active row time should stand still"
+            )
+            alice.press(forDuration: 2)
+            XCTAssertEqual(stint.label, pausedLabel, "Holding a finger on the row shouldn't move a paused time")
+        }
+
+        XCTContext.runActivity(named: "Running: the time counts up without a touch") { _ in
+            app.buttons.matching(identifier: "timer.play.pause").firstMatch.tap()
+            XCTAssertTrue(
+                waitForLabelChange(of: stint, from: pausedLabel, timeout: UITestTimeout.standard),
+                "A running timer's Active row time should count up on its own"
+            )
+        }
+    }
+
     // MARK: - Row Swipe Actions (ADR-0017)
 
     /// A short swipe on an Active row reveals "Out" and "Sub Out"; on a

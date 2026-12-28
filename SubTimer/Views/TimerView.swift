@@ -41,6 +41,7 @@ struct TimerView: View {
     private static let title: LocalizedStringKey = "Super Sub"
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @CurrentTeam private var team: Team
     @Query private var games: [Game]
     @Query private var allPlayers: [Player]
@@ -50,6 +51,11 @@ struct TimerView: View {
     @State private var currentGame: Game?
     @State private var showPinnedButton = false
     @State private var overtimeUpdateWork: DispatchWorkItem?
+    /// When the app was minimized with the timer running. Running Time pauses
+    /// there, so a quit or a shutdown by iOS comes back paused; coming back
+    /// to the foreground starts it again from this moment, counting the time
+    /// away.
+    @State private var minimizedWhileRunningAt: Date?
     /// Reorder mode: the `List` is in edit mode, showing drag handles, only
     /// while this is on. Outside it a long press drags a row (ADR-0017).
     @State private var isReordering = false
@@ -63,6 +69,17 @@ struct TimerView: View {
 
     var gameManager: GameManager { GameManager(context: modelContext) }
     var teamManager: TeamManager { TeamManager(context: modelContext) }
+
+    /// Whether the current Game's timer is running.
+    private var isRunning: Bool {
+        currentGame.map(gameManager.isRunning) ?? false
+    }
+
+    /// The primary timer's reading, redrawn on each of the ticker's ticks.
+    private var primaryTimerReading: TimeInterval {
+        guard let game = currentGame else { return 0 }
+        return gameManager.primaryTimerReading(in: game, now: timerViewModel?.now ?? Date())
+    }
 
     /// The Preferred Play Time in force: the current Game's, else the Team's.
     private var preferredPlayTimeSeconds: Int {
@@ -149,8 +166,11 @@ struct TimerView: View {
             .toolbar { toolbarContent }
             .tint(AthleticColor.primary)
             .onAppear {
-                initializeViewModel(allPlayers: roster)
+                initializeViewModel()
                 syncGameToCurrentTeam()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                handleScenePhase(phase)
             }
             .onChange(of: team.id) {
                 isReordering = false
@@ -321,7 +341,7 @@ struct TimerView: View {
             scrolledDistance: Double(scrolledDistance), timerHeight: Double(timerHeaderHeight),
             largeTitleTextHeight: Double(screenHeaderHeight)
         )
-        let elapsed = timerViewModel?.elapsedTime ?? 0
+        let elapsed = primaryTimerReading
         let isOvertime = PlayTimeStatus(elapsed: elapsed, preferredPlayTimeSeconds: preferredPlayTimeSeconds).isOvertime
         // Each item leaves the view while it's invisible, so VoiceOver and
         // UI tests only find what's on screen.
@@ -367,9 +387,9 @@ struct TimerView: View {
 
     private var timerCard: some View {
         TimerCardView(
-            currentPlayDuration: timerViewModel?.elapsedTime ?? 0,
+            currentPlayDuration: primaryTimerReading,
             preferredPlayTimeSeconds: preferredPlayTimeSeconds,
-            isRunning: timerViewModel?.isRunning ?? false,
+            isRunning: isRunning,
             onToggle: toggleTimer,
             onReset: resetTimer
         )
@@ -380,7 +400,8 @@ struct TimerView: View {
         return ActivePlayersSectionView(
             players: activePlayers,
             maxActiveCount: maxActive,
-            currentPlayDuration: { resolvedCurrentPlayDuration(for: $0) },
+            currentPlayDuration: { resolvedCurrentPlayDuration(for: $0, now: $1) },
+            isRunning: isRunning,
             preferredPlayTimeSeconds: preferredPlayTimeSeconds,
             onMove: { reorderPlayers(activePlayers, fromOffsets: $0, toOffset: $1, role: .active) },
             currentPosition: { resolvedCurrentPosition(for: $0) },
@@ -420,9 +441,9 @@ struct TimerView: View {
         )
     }
 
-    private func resolvedCurrentPlayDuration(for player: Player) -> TimeInterval {
+    private func resolvedCurrentPlayDuration(for player: Player, now: Date) -> TimeInterval {
         guard let game = currentGame else { return 0 }
-        return gameManager.currentPlayDuration(playerId: player.id, in: game)
+        return gameManager.currentPlayDuration(playerId: player.id, in: game, now: now)
     }
 
     private func resolvedTotalPlayTime(for player: Player) -> TimeInterval {
@@ -485,11 +506,34 @@ struct TimerView: View {
 }
 
 extension TimerView {
-    func initializeViewModel(allPlayers: [Player]) {
+    func initializeViewModel() {
         if timerViewModel == nil {
-            timerViewModel = TimerViewModel(players: allPlayers)
+            timerViewModel = TimerViewModel()
         }
-        timerViewModel?.onTimerTick = { updatePlayerTimes() }
+        timerViewModel?.onTimerTick = { checkPreferredTimeAlert() }
+    }
+
+    /// Minimizing pauses Running Time at that moment and coming back starts
+    /// it again from there, so the timer keeps running while minimized or
+    /// locked, but a quit (or a shutdown by iOS) comes back paused, frozen at
+    /// the moment the app was minimized.
+    func handleScenePhase(_ phase: ScenePhase) {
+        guard let game = currentGame else { return }
+        switch phase {
+        case .background:
+            guard gameManager.isRunning(game) else { return }
+            let now = Date()
+            gameManager.pauseRunningTime(in: game, at: now)
+            minimizedWhileRunningAt = now
+            try? modelContext.save()
+        case .active:
+            guard let minimizedAt = minimizedWhileRunningAt else { return }
+            minimizedWhileRunningAt = nil
+            gameManager.startRunningTime(in: game, at: minimizedAt)
+            timerViewModel?.startTicking()
+        default:
+            break
+        }
     }
 
     /// Points `currentGame` at the Current Team's open Game. When the coach has
@@ -516,10 +560,21 @@ extension TimerView {
 
         if let openGame = games.first(where: { $0.team?.id == resolvedTeam.id && $0.endDate == nil }) {
             currentGame = openGame
+            resumeTimerState(of: openGame)
             return
         }
 
         currentGame = gameManager.createGame(for: resolvedTeam, bench: roster)
+    }
+
+    /// An open Game found still running when nothing here started it was
+    /// left that way by a crash: it comes back paused, as after a quit. The
+    /// Live Activity left behind is corrected to match.
+    private func resumeTimerState(of game: Game) {
+        if gameManager.isRunning(game), timerViewModel?.isTicking != true {
+            gameManager.pauseRunningTime(in: game)
+        }
+        updateLiveActivity()
     }
 
     /// Overrides the open Game's settings (never the Team's defaults). A new
@@ -533,7 +588,7 @@ extension TimerView {
             activePlayersCount: activePlayersCount ?? game.activePlayersCount
         )
         updateLiveActivity()
-        if timerViewModel?.isRunning == true {
+        if isRunning {
             scheduleOvertimeUpdate()
         }
     }
@@ -550,27 +605,28 @@ extension TimerView {
     }
 
     func toggleTimer() {
-        guard let viewModel = timerViewModel else { return }
-        if viewModel.isRunning {
-            viewModel.pauseTimer()
+        guard let game = currentGame else { return }
+        if gameManager.isRunning(game) {
+            gameManager.pauseRunningTime(in: game)
+            timerViewModel?.stopTicking()
             cancelOvertimeUpdate()
             updateLiveActivity()
         } else {
             autoActivateInitialPlayersIfNeeded()
-            viewModel.startTimer()
+            gameManager.startRunningTime(in: game)
+            timerViewModel?.startTicking()
             startLiveActivity()
         }
     }
 
-    // "Reset Timer" only resets the running clock, matching its original
-    // (pre-#62) behavior - it never ended the old `Session`, and must not end
-    // `currentGame` either, or the next `toggleTimer()` would have no game to
-    // activate players into (`syncGameToCurrentTeam()` only re-resolves it on
-    // appear or when the Current Team changes).
-    // Ending a Game's occasion is "Clear Current Session" in SettingsView.
+    // "Reset Timer" zeroes and stops the primary timer and pauses Running
+    // Time; it never ends `currentGame`, so Active players' times freeze
+    // rather than end. Ending a Game is "Clear Current Session" in SettingsView.
     func resetTimer() {
-        guard let viewModel = timerViewModel else { return }
-        viewModel.resetTimer()
+        if let game = currentGame {
+            gameManager.resetPrimaryTimer(in: game)
+        }
+        timerViewModel?.stopTicking()
         endLiveActivity()
     }
 
@@ -591,16 +647,8 @@ extension TimerView {
         }
     }
 
-    private func updatePlayerTimes() {
-        let now = Date()
-        if let game = currentGame {
-            game.duration = now.timeIntervalSince(game.startDate)
-        }
-        checkPreferredTimeAlert()
-    }
-
     private func checkPreferredTimeAlert() {
-        guard let timerElapsed = timerViewModel?.elapsedTime else { return }
+        let timerElapsed = primaryTimerReading
         let preferredTime = TimeInterval(preferredPlayTimeSeconds)
         if preferredTime > 0, timerElapsed == preferredTime {
             triggerPreferredTimeAlert()
@@ -633,26 +681,14 @@ extension TimerView {
         activeSheet = nil
     }
 
-    /// Pauses the timer around `swap`, then restarts the Stint clock and
-    /// refreshes the Live Activity.
+    /// Runs `swap`, which zeroes the primary timer through `GameManager`,
+    /// then refreshes the Live Activity.
     private func performSubstitution(_ swap: () -> Void) {
-        let wasRunning = timerViewModel?.isRunning ?? false
-
-        if wasRunning {
-            timerViewModel?.pauseTimer()
-        }
-
         swap()
-
-        timerViewModel?.resetTimer()
-
-        if wasRunning {
-            timerViewModel?.startTimer()
-        }
 
         provideHapticFeedback()
         updateLiveActivity()
-        if wasRunning {
+        if isRunning {
             scheduleOvertimeUpdate()
         }
     }
@@ -710,16 +746,7 @@ extension TimerView {
             sessionName = formatter.string(from: game.startDate)
 
             LiveActivityManager.shared.startActivity(
-                sessionName: sessionName,
-                isRunning: timerViewModel?.isRunning ?? false,
-                timerStartDate: timerViewModel?.timerStartDate ?? Date(),
-                accumulatedTime: timerViewModel?.accumulatedTime ?? 0,
-                preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
-                activeCount: activePlayers.count,
-                activePlayersCount: game.activePlayersCount,
-                benchedPlayersCount: benchedPlayers.count,
-                subOutPlayerName: activePlayers.first?.name,
-                subInPlayerName: benchedPlayers.first?.name
+                sessionName: sessionName, contentState: liveActivityState(for: game)
             )
             scheduleOvertimeUpdate()
         }
@@ -728,18 +755,25 @@ extension TimerView {
     private func updateLiveActivity() {
         guard let game = currentGame else { return }
         if #available(iOS 16.2, *) {
-            LiveActivityManager.shared.updateActivity(
-                isRunning: timerViewModel?.isRunning ?? false,
-                timerStartDate: timerViewModel?.timerStartDate ?? Date(),
-                accumulatedTime: timerViewModel?.accumulatedTime ?? 0,
-                preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
-                activeCount: activePlayers.count,
-                activePlayersCount: game.activePlayersCount,
-                benchedPlayersCount: benchedPlayers.count,
-                subOutPlayerName: activePlayers.first?.name,
-                subInPlayerName: benchedPlayers.first?.name
-            )
+            LiveActivityManager.shared.updateActivity(liveActivityState(for: game))
         }
+    }
+
+    /// What the Live Activity shows for `game` now: the primary timer, the
+    /// Active and Bench counts and the Swap Recommendation.
+    private func liveActivityState(for game: Game) -> ActiveBenchAttributes.ContentState {
+        let now = Date()
+        return ActiveBenchAttributes.ContentState(
+            isRunning: gameManager.isRunning(game),
+            timerStartDate: now,
+            accumulatedTime: gameManager.primaryTimerReading(in: game, now: now),
+            preferredPlayTimeSeconds: game.preferredPlayTimeSeconds,
+            activeCount: activePlayers.count,
+            activePlayersCount: game.activePlayersCount,
+            benchedPlayersCount: benchedPlayers.count,
+            subOutPlayerName: activePlayers.first?.name,
+            subInPlayerName: benchedPlayers.first?.name
+        )
     }
 
     private func endLiveActivity() {
@@ -756,11 +790,11 @@ extension TimerView {
         let preferredSeconds = game.preferredPlayTimeSeconds
         guard preferredSeconds > 0 else { return }
 
-        // Elapsed including the running segment, so a Preferred Play Time
-        // changed mid-run (#94) still lands the update on the Overtime instant.
-        let accumulated = timerViewModel?.accumulatedTime ?? 0
-        let runningSegment = timerViewModel?.timerStartDate.map { Date().timeIntervalSince($0) } ?? 0
-        let delay = TimeInterval(preferredSeconds) - accumulated - runningSegment
+        // Measured in Running Time now, so a Preferred Play Time changed
+        // mid-run (#94) still lands the update on the Overtime instant, and a
+        // paused timer schedules nothing.
+        guard gameManager.isRunning(game) else { return }
+        let delay = TimeInterval(preferredSeconds) - gameManager.primaryTimerReading(in: game)
         guard delay > 0 else { return }
 
         let work = DispatchWorkItem { [self] in
