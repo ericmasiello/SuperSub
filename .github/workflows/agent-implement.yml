@@ -400,13 +400,17 @@ jobs:
       - name: Post the workflow change for a person to apply
         # The agent writes a change under .github/ to a patch, because
         # FACTORY_PAT can't push workflow files (ADR-0020). The patch goes on
-        # the PR, where `agent:review` reads it and the apply-workflow-patch
-        # skill finds it by its marker, and the ticket gets `next:human-task`.
-        # The patch is posted as text; nothing here runs it.
+        # the PR as a review thread, so main's branch protection holds the
+        # merge until the maintainer applies it and resolves the thread, the
+        # same as a decision the agent couldn't make. `agent:review` reads it
+        # and the apply-workflow-patch skill finds it by its marker. The PR
+        # and the ticket get `next:human-task`. The patch is posted as text;
+        # nothing here runs it.
         if: steps.pr.outputs.url != ''
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PR_URL: ${{ steps.pr.outputs.url }}
+          BASE: ${{ steps.branch.outputs.base }}
         run: |
           set -euo pipefail
           patch=/tmp/github.patch
@@ -418,17 +422,29 @@ jobs:
           fi
           {
             echo "**This PR needs a workflow change the factory can't push** (ADR-0020)."
-            echo "Read it, then apply it on this branch before merging: run the"
-            echo "\`apply-workflow-patch\` skill, or follow README's \"Changing a workflow\"."
+            echo "Apply it on this branch, then resolve this thread. It can't merge until you do."
+            echo "Run the \`apply-workflow-patch\` skill, or follow README's \"Changing a workflow\"."
             echo ""
-            echo "<!-- factory:workflow-patch -->"
+            echo "<!-- factory:author=implementer --> <!-- factory:workflow-patch -->"
             echo '````diff'
             cat "$patch"
             echo '````'
           } > /tmp/patch-comment.md
-          gh pr comment "$PR_URL" --body-file /tmp/patch-comment.md
+          pr="${PR_URL##*/}"
+          first="$(git diff --name-only "$BASE..HEAD" | head -n1)"
+          if [ -n "$first" ]; then
+            gh api --method POST "repos/$GH_REPO/pulls/$pr/comments" \
+              -f commit_id="$(git rev-parse HEAD)" -F body=@/tmp/patch-comment.md \
+              -f path="$first" -f subject_type=file --silent
+          else
+            # Nothing in the diff to hang a thread on. A plain comment can't
+            # hold the merge, but the label still says it is waiting.
+            echo "::warning::The PR changes no file, so the patch is a comment, not a thread."
+            gh pr comment "$PR_URL" --body-file /tmp/patch-comment.md
+          fi
           gh label create "next:human-task" --color C5DEF5 \
             --description "A step only the maintainer can take" || true
+          gh pr edit "$PR_URL" --add-label "next:human-task"
           gh issue edit "$ISSUE_NUMBER" --add-label "next:human-task"
 
       - name: Hand the pull request to the reviewer

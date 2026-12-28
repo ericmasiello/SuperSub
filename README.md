@@ -320,9 +320,9 @@ change always gets read by a person before it runs. Change one yourself the
 usual way, with your own `gh` login. When an agent needs one:
 
 1. The implementer writes the change to a patch instead of committing it.
-   The workflow posts the patch on the PR in a comment marked
-   `<!-- factory:workflow-patch -->`, and adds `next:human-task` to the
-   ticket.
+   The workflow posts the patch on the PR as a review thread marked
+   `<!-- factory:workflow-patch -->`, so the PR can't merge until the thread
+   is resolved, and adds `next:human-task` to the PR and the ticket.
 2. `agent:review` reviews the patch with the rest of the PR. It can't
    change the patch; its verdict lists what should change.
 3. Before merging, apply the patch on the PR's branch. The
@@ -339,8 +339,8 @@ usual way, with your own `gh` login. When an agent needs one:
    git push
    ```
 
-4. CI runs again with the new workflow. Take `next:human-task` off the
-   ticket and merge.
+4. CI runs again with the new workflow. Resolve the patch's thread, take
+   `next:human-task` off the PR and the ticket, and merge.
 
 Apply it before merging, not after: a merged PR without its workflow change
 leaves docs on `main` that describe something that doesn't run (#158).
