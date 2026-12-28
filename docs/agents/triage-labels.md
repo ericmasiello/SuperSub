@@ -20,7 +20,7 @@ Twice a day the explore workflow adds to its batch the open `needs-triage` issue
 
 ## Next-action labels
 
-A `next:*` label says what the maintainer does next with a ticket, so the issue list shows it without opening the ticket. The explore workflow (`.github/workflows/agent-explore.yml`) applies them from its plan. The implement workflows add `next:human-task` when a PR carries a workflow change for the maintainer to apply ([ADR-0020](../adr/0020-factory-agents-cannot-push-workflow-files.md)). A ticket can carry several, in no order; the explore comment's open questions give the order.
+A `next:*` label says what the maintainer does next with a ticket, so the issue list shows it without opening the ticket. The explore workflow (`.github/workflows/agent-explore.yml`) applies them from its plan. The implement workflows add `next:human-task` to the PR and the ticket when a PR carries a workflow change for the maintainer to apply ([ADR-0020](../adr/0020-factory-agents-cannot-push-workflow-files.md)). A ticket can carry several, in no order; the explore comment's open questions give the order.
 
 | Label             | Meaning                                                                    | Cleared by                                         |
 | ----------------- | -------------------------------------------------------------------------- | -------------------------------------------------- |
