@@ -277,13 +277,13 @@ explored. When GitHub finds no macOS runner for an
 implement or review run, the workflow puts the trigger label back on to
 retry, at most twice in two hours (ADR-0015).
 
-The factory chains itself from issue to reviewed PR (ADR-0022). When explore
+The factory chains itself from issue to reviewed PR (ADR-0023). When explore
 finds nothing left to settle on an issue a collaborator wrote, it adds
 `agent:implement` next to `ready-for-agent`; an issue anyone else wrote stops
 at `ready-for-agent`. Implement hands its PR to `agent:review`. Merging stays
 yours. To stop the chain, run `gh workflow disable agent-implement.yml`.
 
-They need two repository secrets:
+The workflows need two repository secrets:
 
 - `CLAUDE_CODE_OAUTH_TOKEN`: from `claude setup-token`.
 - `FACTORY_PAT`: a fine-grained personal access token on this repository

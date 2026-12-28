@@ -32,6 +32,6 @@ A `next:*` label says what the maintainer does next with a ticket, so the issue 
 | `next:human-task` | A step only the maintainer can take (hardware, secrets, branch protection, a workflow patch) | `/next-action`, once the maintainer confirms it    |
 
 - Every `next:*` label except `next:wait` means the ticket waits on a human. `needs-a-human` stays the factory's general "stopped here" flag; `next:*` says why.
-- A ticket with any `next:*` label is not `ready-for-agent`. When explore finds nothing left to settle, it applies `ready-for-agent` instead, and on an issue a collaborator wrote it adds `agent:implement` too, so the implementer builds it (ADR-0022).
+- A ticket with any `next:*` label is not `ready-for-agent`. When explore finds nothing left to settle, it applies `ready-for-agent` instead, and on an issue a collaborator wrote it adds `agent:implement` too, so the implementer builds it (ADR-0023).
 - **When you finish the action a `next:*` label names, remove that label**, and add what comes next: another `next:*` label, `ready-for-agent`, or nothing. This holds in any session, whichever skill it ran.
 - `/next-action <issue>` is the entry point when you don't know what to do with a ticket: it reads the labels and either does the action with you or hands it to the right skill.
