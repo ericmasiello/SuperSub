@@ -1,9 +1,9 @@
 #!/usr/bin/env ruby
 #
 # Fails when a change loosens the software factory's trust boundary
-# (ADR-0020, ADR-0021, ADR-0023). The factory is safe only while two things hold: only
-# a collaborator's words reach an agent, and an agent can't reach the
-# factory's tokens. Each rule below guards one piece of that, and its error
+# (ADR-0020, ADR-0021, ADR-0023). The factory is safe only while two things
+# hold: only a collaborator's words reach an agent, and an agent can't reach
+# the factory's tokens. Each rule below guards one piece of that, and its error
 # names the ADR to read before changing it. Changing the trust model is
 # allowed; it means changing this script on purpose.
 #
