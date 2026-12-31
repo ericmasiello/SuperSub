@@ -34,7 +34,7 @@ export const explorePlanSchema = z
             .array(z.enum(NEXT_ACTIONS))
             .optional()
             .describe(
-              "Only on a survivor: what the maintainer does next, unordered. Each becomes a `next:<action>` label. An empty list means nothing is left to settle, and the issue gets `ready-for-agent`. Leave it out on a duplicate."
+              "Only on a survivor: what the maintainer does next, unordered. Each becomes a `next:<action>` label. An empty list means nothing is left to settle, and the issue gets `ready-for-agent`; a collaborator's issue then goes straight to the implementer. Never empty on a one-way door. Leave it out on a duplicate."
             ),
         })
       )

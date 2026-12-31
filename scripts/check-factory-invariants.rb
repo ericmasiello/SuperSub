@@ -108,6 +108,11 @@ WORKFLOWS.each do |path|
         errors << "#{path}: step \"#{name}\" sweeps needs-triage issues without keeping " \
                   "only those a collaborator wrote (ADR-0018, ADR-0020)."
       end
+
+      if run.include?('--add-label "agent:implement"') && !run.match?(ISSUE_FILTER)
+        errors << "#{path}: step \"#{name}\" starts the implementer without checking " \
+                  "that a collaborator wrote the issue (ADR-0022, ADR-0020)."
+      end
     end
   end
 end
