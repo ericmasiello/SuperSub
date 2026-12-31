@@ -35,4 +35,10 @@ Include filenames, and lines of code. Remember that the agent that implements wi
    - `human-task`: a step only the maintainer can take: buying hardware, adding a secret, changing branch protection.
    Leave the list empty only when nothing is left to settle and you'd be happy for the pull request to land without the maintainer reading the plan first. The issue then gets `ready-for-agent`, and when a collaborator wrote it, the implementer starts building it straight away. A one-way door is never empty. Leave it out on a duplicate.
 
+6. VERDICT. When in doubt, an empty list isn't empty: add `decide` or `grill`. Leave it empty only when all of these hold:
+   - the change is clear: an implementer could build it from the issue and your comment alone;
+   - nobody would disagree with a decision in it: no copy, behaviour or design choice a maintainer might want made differently;
+   - you'd be happy for the PR to land without you reading the plan first.
+   A one-way door (a schema change, a migration, a removed feature, anything hard to undo) is never empty.
+
 You and every subagent are read-only. The plan is your only output, and you will be asked for it as structured output. The workflow checks it, posts every comment, applies the labels and closes every duplicate.

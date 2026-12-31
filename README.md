@@ -263,7 +263,7 @@ are the only reason this repo has a `package.json` (see ADR-0014).
 
 | Label | On | Workflow | What happens |
 | --- | --- | --- | --- |
-| `agent:explore` | issue | `agent-explore.yml` | Reads every issue with the label as one batch, posts findings on each, and closes duplicates. Read-only. Twice a day it also sweeps up `needs-triage` issues a collaborator wrote (ADR-0018). |
+| `agent:explore` | issue | `agent-explore.yml` | Reads every issue with the label as one batch, posts findings on each, and closes duplicates. Read-only. Twice a day it also sweeps up `needs-triage` issues a collaborator wrote (ADR-0018). A collaborator's issue with nothing left to settle gets `agent:implement` as well (ADR-0023). |
 | `agent:implement` | issue | `agent-implement.yml` | Builds the ticket on macOS, opens a draft PR, and hands it to review by adding `agent:review`. |
 | `agent:review` | PR | `agent-review.yml` | Added by the implement workflows to each PR they open, or by hand. Reviews the PR against `CODING_STANDARDS.md` and the issue it closes, commits fixes, answers and resolves the open threads, leaves inline comments, and marks it ready. |
 | `agent:implement-spec` | issue | `agent-implement-spec.yml` | Splits a spec into a queue of `spec:<n>` tickets, then builds them one at a time, handing each PR to review. |
