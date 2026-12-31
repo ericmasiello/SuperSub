@@ -111,7 +111,7 @@ WORKFLOWS.each do |path|
 
       if run.include?('--add-label "agent:implement"') && !run.match?(ISSUE_FILTER)
         errors << "#{path}: step \"#{name}\" starts the implementer without checking " \
-                  "that a collaborator wrote the issue (ADR-0022, ADR-0020)."
+                  "that a collaborator wrote the issue (ADR-0023, ADR-0020)."
       end
     end
   end
